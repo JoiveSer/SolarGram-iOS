@@ -168,9 +168,32 @@ func chatHistoryEntriesForView(
         }
     }
     
+    let solarSettings = SolarSettingsStore.shared.snapshot
+    let solarFilterDeadline = Date.timeIntervalSinceReferenceDate + 0.03
+    let solarShouldFilterRegex: Bool = {
+        guard solarSettings.regexFiltersEnabled, !solarSettings.regexPatterns.isEmpty, subject == nil, selectedMessages == nil, let peerId = location.peerId, peerId.namespace != Namespaces.Peer.SecretChat else {
+            return false
+        }
+        if !solarSettings.regexIncludeChats {
+            if let channel = chatPeer as? TelegramChannel, case .broadcast = channel.info {
+                return true
+            }
+            return false
+        }
+        return true
+    }()
+
     var count = 0
     loop: for entry in view.entries {
         var message = entry.message.withAppliedEphemeralReplacementMessage()
+        if message.solarIsExpiredSessionOnly {
+            continue loop
+        }
+        if solarShouldFilterRegex, message.id.namespace == Namespaces.Message.Cloud, message.adAttribute == nil, !message.media.contains(where: { $0 is TelegramMediaAction }) {
+            if SolarRegexMatcher.shared.matches(message.text, patterns: solarSettings.regexPatterns, caseInsensitive: solarSettings.regexCaseInsensitive, deadline: solarFilterDeadline) {
+                continue loop
+            }
+        }
         var isRead = entry.isRead
         
         var pinToTop = false
@@ -698,7 +721,7 @@ func chatHistoryEntriesForView(
             }
         }
         
-        if !dynamicAdMessages.isEmpty {
+        if !solarSettings.disableAds && !dynamicAdMessages.isEmpty {
             assert(entries.sorted() == entries)
             for message in dynamicAdMessages {
                 entries.append(.MessageEntry(message, presentationData, false, nil, .none, ChatMessageEntryAttributes(rank: nil, isContact: false, contentTypeHint: .generic, updatingMedia: nil, isPlaying: false, isCentered: false, authorStoryStats: nil, displayContinueThreadFooter: false, pinToTop: false)))
@@ -706,7 +729,7 @@ func chatHistoryEntriesForView(
             entries.sort()
         }
 
-        if view.laterId == nil && !view.isLoading {
+        if !solarSettings.disableAds && view.laterId == nil && !view.isLoading {
             if !entries.isEmpty, case let .MessageEntry(lastMessage, _, _, _, _, _) = entries[entries.count - 1], let message = adMessage {
                 var nextAdMessageId: Int32 = 10000
                 let updatedMessage = Message(

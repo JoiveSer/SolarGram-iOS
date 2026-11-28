@@ -2262,21 +2262,25 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     }
                     
                     self.rawStorySubscriptions = rawStorySubscriptions
+                    let solarSettings = SolarSettingsStore.shared.snapshot
                     var items: [EngineStorySubscriptions.Item] = []
-                    if self.shouldFixStorySubscriptionOrder {
-                        for peerId in self.fixedStorySubscriptionOrder {
-                            if let item = rawStorySubscriptions.items.first(where: { $0.peer.id == peerId }) {
+                    if !solarSettings.disableStories {
+                        let hiddenFeedPeers = Set(solarSettings.storyFeedHiddenPeerIds)
+                        if self.shouldFixStorySubscriptionOrder {
+                            for peerId in self.fixedStorySubscriptionOrder {
+                                if !hiddenFeedPeers.contains(peerId.toInt64()), let item = rawStorySubscriptions.items.first(where: { $0.peer.id == peerId }) {
+                                    items.append(item)
+                                }
+                            }
+                        }
+                        for item in rawStorySubscriptions.items {
+                            if !hiddenFeedPeers.contains(item.peer.id.toInt64()), !items.contains(where: { $0.peer.id == item.peer.id }) {
                                 items.append(item)
                             }
                         }
                     }
-                    for item in rawStorySubscriptions.items {
-                        if !items.contains(where: { $0.peer.id == item.peer.id }) {
-                            items.append(item)
-                        }
-                    }
                     self.orderedStorySubscriptions = EngineStorySubscriptions(
-                        accountItem: rawStorySubscriptions.accountItem,
+                        accountItem: solarSettings.disableStories ? nil : rawStorySubscriptions.accountItem,
                         items: items,
                         hasMoreToken: rawStorySubscriptions.hasMoreToken
                     )

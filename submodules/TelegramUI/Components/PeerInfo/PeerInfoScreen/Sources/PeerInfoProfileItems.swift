@@ -16,6 +16,7 @@ import WebUI
 import AvatarNode
 import PeerNameColorItem
 import BoostLevelIconComponent
+import UndoUI
 
 private let enabledPublicBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag]
 private let enabledPrivateBioEntities: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
@@ -132,6 +133,9 @@ func infoItems(
         let ItemAgentAddProvider = 9101
         let ItemAgentProvidersInfo = 9102
         let ItemCommunity = 10000
+        let ItemSolarPeerId = 11000
+        let ItemSolarStreak = 11001
+        let ItemSolarActions = 11002
         
         if let cachedUserData = data.cachedData as? CachedUserData, cachedUserData.flags.contains(.unofficialSecurityRisk) {
             items[.unofficial]!.append(PeerInfoScreenInfoItem(id: 0, title: "", text: .plain(presentationData.strings.PeerInfo_UnofficialSecurityRisk(EnginePeer(user).compactDisplayTitle).string), style: .compact, linkAction: nil))
@@ -440,6 +444,36 @@ func infoItems(
                 }
             }
         }
+
+        let solarPeerIdText = context.engine.peers.solarFormatPeerIdText(peerId: user.id)
+        if !solarPeerIdText.isEmpty {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(
+                id: ItemSolarPeerId,
+                label: "Peer ID",
+                text: solarPeerIdText,
+                textColor: .primary,
+                action: { [weak interaction] _, _ in
+                    UIPasteboard.general.string = solarPeerIdText
+                    interaction?.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID скопирован: \(solarPeerIdText)"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
+                },
+                requestLayout: { [weak interaction] animated in
+                    interaction?.requestLayout(animated)
+                }
+            ))
+        }
+
+        if let streak = SolarStreakStore.shared.info(for: user.id.toInt64()) {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(
+                id: ItemSolarStreak,
+                label: "Огонёк (Streak)",
+                text: "🔥 \(streak.current) дн. (рекорд: \(streak.best))",
+                textColor: .primary,
+                action: nil,
+                requestLayout: { [weak interaction] animated in
+                    interaction?.requestLayout(animated)
+                }
+            ))
+        }
         
         if !isMyProfile {
             if !data.isContact, user.botInfo == nil {
@@ -447,6 +481,122 @@ func infoItems(
                     interaction.openAddContact()
                 }))
             }
+
+            let targetPeerId64 = user.id.toInt64()
+            let targetRawId = user.id.id._internalGetInt64Value()
+            let peerTitle = EnginePeer(user).compactDisplayTitle
+            items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(id: ItemSolarActions, text: "SolarGram: Защита и Сторис", color: .accent, action: { [weak interaction] in
+                guard let controller = interaction?.getController() else {
+                    return
+                }
+                let settings = SolarSettingsStore.shared.snapshot
+                let isStoryHiddenFromUser = settings.autoHideStoryUserIds.contains(targetPeerId64)
+                let isStoryFeedHidden = settings.storyFeedHiddenPeerIds.contains(targetPeerId64)
+                let isChatHidden = settings.hiddenChatIds.contains(targetPeerId64)
+                let rawIdString = "\(targetRawId)"
+
+                let actionSheet = ActionSheetController(presentationData: presentationData)
+                var sheetItems: [ActionSheetItem] = []
+
+                sheetItems.append(ActionSheetButtonItem(
+                    title: isStoryHiddenFromUser ? "Разрешить просмотр моих сторис" : "Скрывать мои сторис от контакта",
+                    color: .accent,
+                    action: { [weak actionSheet, weak controller] in
+                        actionSheet?.dismissAnimated()
+                        SolarSettingsStore.shared.update { s in
+                            if isStoryHiddenFromUser {
+                                s.autoHideStoryUserIds.removeAll { $0 == targetPeerId64 }
+                            } else if !s.autoHideStoryUserIds.contains(targetPeerId64) {
+                                s.autoHideStoryUserIds.append(targetPeerId64)
+                            }
+                        }
+                        if !isStoryHiddenFromUser {
+                            let _ = (context.engine.messages.solarApplyStoryAutoHideToAll()
+                            |> deliverOnMainQueue).startStandalone(next: { updatedStories in
+                                let msg = updatedStories > 0 ? "Сторис скрыты от \(peerTitle) (обновлено историй: \(updatedStories))" : "Добавлен в чёрный список моих сторис"
+                                controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: msg, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                            })
+                        } else {
+                            controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: "Удалён из скрытия моих сторис", timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        }
+                    }
+                ))
+
+                sheetItems.append(ActionSheetButtonItem(
+                    title: isStoryFeedHidden ? "Показывать сторис контакта в ленте" : "Скрыть сторис контакта в ленте",
+                    color: .accent,
+                    action: { [weak actionSheet, weak controller] in
+                        actionSheet?.dismissAnimated()
+                        SolarSettingsStore.shared.update { s in
+                            if isStoryFeedHidden {
+                                s.storyFeedHiddenPeerIds.removeAll { $0 == targetPeerId64 }
+                            } else if !s.storyFeedHiddenPeerIds.contains(targetPeerId64) {
+                                s.storyFeedHiddenPeerIds.append(targetPeerId64)
+                            }
+                        }
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isStoryFeedHidden ? "Истории возвращены в ленту" : "Истории скрыты из ленты", timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                    }
+                ))
+
+                sheetItems.append(ActionSheetButtonItem(
+                    title: isChatHidden ? "Вернуть чат в общий список" : "Скрыть чат (Hidden Chats)",
+                    color: .accent,
+                    action: { [weak actionSheet, weak controller] in
+                        actionSheet?.dismissAnimated()
+                        SolarSettingsStore.shared.update { s in
+                            if isChatHidden {
+                                s.hiddenChatIds.removeAll { $0 == targetPeerId64 }
+                            } else if !s.hiddenChatIds.contains(targetPeerId64) {
+                                s.hiddenChatIds.append(targetPeerId64)
+                            }
+                        }
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isChatHidden ? "Чат возвращён" : "Чат скрыт из списка", timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                    }
+                ))
+
+                sheetItems.append(ActionSheetButtonItem(
+                    title: "Скопировать Raw ID (\(rawIdString))",
+                    color: .accent,
+                    action: { [weak actionSheet, weak controller] in
+                        actionSheet?.dismissAnimated()
+                        UIPasteboard.general.string = rawIdString
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "Raw ID скопирован: \(rawIdString)"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
+                    }
+                ))
+
+                sheetItems.append(ActionSheetButtonItem(
+                    title: "Забанить во всех моих каналах",
+                    color: .destructive,
+                    action: { [weak actionSheet, weak controller] in
+                        actionSheet?.dismissAnimated()
+                        SolarSettingsStore.shared.update { s in
+                            if !s.channelBlockedUserIds.contains(targetRawId) {
+                                s.channelBlockedUserIds.append(targetRawId)
+                            }
+                        }
+                        let _ = (context.engine.peers.solarBanUserInAllOwnedChannels(userId: targetRawId)
+                        |> deliverOnMainQueue).startStandalone(next: { bannedCount in
+                            SolarActivityRadarStore.shared.record(SolarActivityEvent(
+                                peerId: targetPeerId64,
+                                peerTitle: peerTitle,
+                                kind: .autoBan,
+                                details: "Auto-Ban в \(bannedCount) каналах"
+                            ))
+                            controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: "Забанен в \(bannedCount) каналах", timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        })
+                    }
+                ))
+
+                actionSheet.setItemGroups([
+                    ActionSheetItemGroup(items: sheetItems),
+                    ActionSheetItemGroup(items: [
+                        ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                            actionSheet?.dismissAnimated()
+                        })
+                    ])
+                ])
+                controller.present(actionSheet, in: .window(.root))
+            }))
 
             if let reactionSourceMessageId = reactionSourceMessageId {
                 if canDeleteReaction {
@@ -616,6 +766,7 @@ func infoItems(
         let ItemEdit = 10
         let ItemPeerPersonalChannel = 11
         let ItemCommunity = 12
+        let ItemSolarPeerId = 100
         
         if let _ = data.threadData {
             let mainUsername: String
@@ -875,7 +1026,25 @@ func infoItems(
                 }
             }
         }
+
+        let channelPeerIdText = context.engine.peers.solarFormatPeerIdText(peerId: channel.id)
+        if !channelPeerIdText.isEmpty {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(
+                id: ItemSolarPeerId,
+                label: "Peer ID",
+                text: channelPeerIdText,
+                textColor: .primary,
+                action: { [weak interaction] _, _ in
+                    UIPasteboard.general.string = channelPeerIdText
+                    interaction?.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID скопирован: \(channelPeerIdText)"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
+                },
+                requestLayout: { [weak interaction] animated in
+                    interaction?.requestLayout(animated)
+                }
+            ))
+        }
     } else if case let .legacyGroup(group) = data.peer {
+        let ItemSolarGroupPeerId = 100
         if let cachedData = data.cachedData as? CachedGroupData {
             let aboutText: String?
             if group.isFake {
@@ -895,6 +1064,23 @@ func infoItems(
                     interaction.requestLayout(animated)
                 }))
             }
+        }
+
+        let groupPeerIdText = context.engine.peers.solarFormatPeerIdText(peerId: group.id)
+        if !groupPeerIdText.isEmpty {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(
+                id: ItemSolarGroupPeerId,
+                label: "Peer ID",
+                text: groupPeerIdText,
+                textColor: .primary,
+                action: { [weak interaction] _, _ in
+                    UIPasteboard.general.string = groupPeerIdText
+                    interaction?.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID скопирован: \(groupPeerIdText)"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
+                },
+                requestLayout: { [weak interaction] animated in
+                    interaction?.requestLayout(animated)
+                }
+            ))
         }
     }
     

@@ -62,6 +62,23 @@ extension ReplayContext {
                 }
             } else {
                 presences[peerId] = status
+                if SolarSettingsStore.shared.snapshot.activityRadarEnabled {
+                    let peerTitle: String
+                    if let user = transaction.getPeer(peerId) as? TelegramUser {
+                        let parts = [user.firstName, user.lastName].compactMap { $0 }.filter { !$0.isEmpty }
+                        peerTitle = parts.isEmpty ? (user.username ?? "User \(peerId.toInt64())") : parts.joined(separator: " ")
+                    } else {
+                        peerTitle = "Peer \(peerId.toInt64())"
+                    }
+                    switch status.status {
+                    case .userStatusOnline:
+                        SolarActivityRadarStore.shared.recordPresenceTransition(peerId: peerId.toInt64(), peerTitle: peerTitle, isOnline: true)
+                    case .userStatusOffline:
+                        SolarActivityRadarStore.shared.recordPresenceTransition(peerId: peerId.toInt64(), peerTitle: peerTitle, isOnline: false)
+                    default:
+                        break
+                    }
+                }
             }
         }
         updatePeerPresencesClean(transaction: transaction, accountPeerId: accountPeerId, peerPresences: presences)

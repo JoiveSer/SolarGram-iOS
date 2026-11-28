@@ -270,6 +270,9 @@ public extension Peer {
     }
     
     var isCopyProtectionEnabled: Bool {
+        if self.id.namespace != Namespaces.Peer.SecretChat && SolarSettingsStore.shared.snapshot.forcedCopy {
+            return false
+        }
         switch self {
         case let group as TelegramGroup:
             return group.flags.contains(.copyProtectionEnabled)

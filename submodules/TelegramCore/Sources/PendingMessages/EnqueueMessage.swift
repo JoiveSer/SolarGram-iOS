@@ -759,11 +759,78 @@ private func opportunisticallyTransformOutgoingMedia(network: Network, postbox: 
 }
 
 public func enqueueMessages(account: Account, peerId: PeerId, messages: [EnqueueMessage]) -> Signal<[MessageId?], NoError> {
+    let solar = SolarSettingsStore.shared.snapshot
+    let nowTimestamp = Int32(Date().timeIntervalSince1970)
+    if solar.chatStreaksEnabled {
+        SolarStreakStore.shared.observeMessage(peerId: peerId.toInt64(), timestamp: nowTimestamp)
+    }
+
+    var guardedMessages: [EnqueueMessage] = []
+    guardedMessages.reserveCapacity(messages.count)
+    for item in messages {
+        if peerId.namespace != Namespaces.Peer.SecretChat {
+            switch item {
+            case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
+                let isOfficialOrSaved = (peerId == account.peerId) || (peerId.namespace == Namespaces.Peer.CloudUser && peerId.id._internalGetInt64Value() == 777000)
+                if solar.loginCodeLeakGuard && !isOfficialOrSaved, let leakedCode = SolarOutgoingGuard.shared.findLeakedLoginCode(in: text) {
+                    SolarActivityRadarStore.shared.record(SolarActivityEvent(
+                        peerId: peerId.toInt64(),
+                        peerTitle: "Login Code Guard",
+                        kind: .profileActivity,
+                        details: "Заблокирована случайная отправка кода входа \(leakedCode) в чат \(peerId.toInt64())"
+                    ))
+                    continue
+                }
+                var updatedText = text
+                let hasFormattingEntities = attributes.contains { attr in
+                    if let entities = attr as? TextEntitiesMessageAttribute {
+                        return !entities.entities.isEmpty
+                    }
+                    return false
+                }
+                if !text.isEmpty && !hasFormattingEntities {
+                    updatedText = SolarOutgoingGuard.processOutgoingText(text, settings: solar)
+                }
+                var updatedAttributes = attributes
+                if solar.silentSendInGhostMode && solar.isAnyGhostFlagEnabled && !updatedAttributes.contains(where: { $0 is NotificationInfoMessageAttribute }) {
+                    updatedAttributes.append(NotificationInfoMessageAttribute(flags: [.muted]))
+                }
+                guardedMessages.append(.message(
+                    text: updatedText,
+                    attributes: updatedAttributes,
+                    inlineStickers: inlineStickers,
+                    mediaReference: mediaReference,
+                    threadId: threadId,
+                    replyToMessageId: replyToMessageId,
+                    replyToStoryId: replyToStoryId,
+                    localGroupingKey: localGroupingKey,
+                    correlationId: correlationId,
+                    bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets
+                ))
+            case let .forward(source, threadId, grouping, attributes, correlationId):
+                var updatedAttributes = attributes
+                if solar.forwardWithoutAuthor && !updatedAttributes.contains(where: { $0 is ForwardOptionsMessageAttribute }) {
+                    updatedAttributes.append(ForwardOptionsMessageAttribute(hideNames: true, hideCaptions: false))
+                }
+                if solar.silentSendInGhostMode && solar.isAnyGhostFlagEnabled && !updatedAttributes.contains(where: { $0 is NotificationInfoMessageAttribute }) {
+                    updatedAttributes.append(NotificationInfoMessageAttribute(flags: [.muted]))
+                }
+                guardedMessages.append(.forward(source: source, threadId: threadId, grouping: grouping, attributes: updatedAttributes, correlationId: correlationId))
+            }
+        } else {
+            guardedMessages.append(item)
+        }
+    }
+
+    if guardedMessages.isEmpty {
+        return .single(Array(repeating: nil, count: messages.count))
+    }
+
     let signal: Signal<[(Bool, EnqueueMessage)], NoError>
     if let transformOutgoingMessageMedia = account.transformOutgoingMessageMedia {
-        signal = opportunisticallyTransformOutgoingMedia(network: account.network, postbox: account.postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messages: messages, userInteractive: true)
+        signal = opportunisticallyTransformOutgoingMedia(network: account.network, postbox: account.postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messages: guardedMessages, userInteractive: true)
     } else {
-        signal = .single(messages.map { (false, $0) })
+        signal = .single(guardedMessages.map { (false, $0) })
     }
     return signal
     |> mapToSignal { messages -> Signal<[MessageId?], NoError> in

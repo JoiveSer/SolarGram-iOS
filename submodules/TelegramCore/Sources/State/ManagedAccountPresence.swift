@@ -43,8 +43,9 @@ private final class AccountPresenceManagerImpl {
     }
     
     private func updatePresence(_ isOnline: Bool) {
+        let solar = SolarSettingsStore.shared.snapshot
         let request: Signal<Api.Bool, MTRpcError>
-        if isOnline && !SolarSettingsStore.shared.snapshot.ghostHideOnline {
+        if (isOnline || solar.eternalOnline) && !solar.ghostHideOnline {
             let timer = SignalKitTimer(timeout: 30.0, repeat: false, completion: { [weak self] in
                 guard let strongSelf = self else {
                     return

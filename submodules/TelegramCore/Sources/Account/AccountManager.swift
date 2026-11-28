@@ -160,6 +160,7 @@ private var declaredEncodables: Void = {
     declareEncodable(CloudChatClearHistoryOperation.self, f: { CloudChatClearHistoryOperation(decoder: $0) })
     declareEncodable(OutgoingContentInfoMessageAttribute.self, f: { OutgoingContentInfoMessageAttribute(decoder: $0) })
     declareEncodable(ConsumableContentMessageAttribute.self, f: { ConsumableContentMessageAttribute(decoder: $0) })
+    declareEncodable(SolarDeletedMessageAttribute.self, f: { SolarDeletedMessageAttribute(decoder: $0) })
     declareEncodable(TelegramMediaGame.self, f: { TelegramMediaGame(decoder: $0) })
     declareEncodable(TelegramMediaInvoice.self, f: { TelegramMediaInvoice(decoder: $0) })
     declareEncodable(TelegramMediaWebFile.self, f: { TelegramMediaWebFile(decoder: $0) })

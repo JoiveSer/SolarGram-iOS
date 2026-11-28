@@ -536,6 +536,9 @@ public extension Message {
     }
     
     func isCopyProtected() -> Bool {
+        if self.id.peerId.namespace != Namespaces.Peer.SecretChat && SolarSettingsStore.shared.snapshot.forcedCopy {
+            return false
+        }
         if self.flags.contains(.CopyProtected) {
             return true
         } else if let group = self.peers[self.id.peerId] as? TelegramGroup, group.flags.contains(.copyProtectionEnabled) {

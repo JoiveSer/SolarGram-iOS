@@ -2527,6 +2527,58 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 break
             }
         }
+
+        let editRecords = SolarMessageVault.shared.editedRecords(peerId: message.id.peerId.toInt64(), messageId: message.id.id)
+        if !editRecords.isEmpty {
+            actions.append(.separator)
+            actions.append(.action(ContextMenuActionItem(text: "История правок (\(editRecords.count))", icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
+            }, action: { c, _ in
+                c?.dismiss(completion: {
+                    let formatter = DateFormatter()
+                    formatter.dateFormat = "dd.MM HH:mm:ss"
+                    var blocks: [String] = []
+                    for (index, record) in editRecords.enumerated() {
+                        let dateString = formatter.string(from: Date(timeIntervalSince1970: TimeInterval(record.capturedAt)))
+                        let author = record.authorName.isEmpty ? "" : " • \(record.authorName)"
+                        let body = record.text.isEmpty ? "[без текста]" : record.text
+                        blocks.append("[\(index + 1)] \(dateString)\(author)\n\(body)")
+                    }
+                    let fullText = blocks.joined(separator: "\n\n──────────────\n\n")
+                    controllerInteraction.presentController(textAlertController(
+                        context: context,
+                        title: "История правок (SolarGram)",
+                        text: fullText,
+                        actions: [
+                            TextAlertAction(type: .defaultAction, title: "Копировать всё", action: {
+                                UIPasteboard.general.string = fullText
+                                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                                controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .copy(text: "История правок скопирована"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
+                            }),
+                            TextAlertAction(type: .genericAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})
+                        ],
+                        actionLayout: .vertical
+                    ), nil)
+                })
+            })))
+        }
+
+        if let deletedAttr = message.solarDeletedAttribute {
+            if editRecords.isEmpty {
+                actions.append(.separator)
+            }
+            let modeTag = deletedAttr.isSessionOnly ? "до перезахода" : "навсегда"
+            actions.append(.action(ContextMenuActionItem(text: "Удалено • \(modeTag)", icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+            }, action: { c, _ in
+                c?.dismiss(completion: {
+                    let copiedText = message.text.isEmpty ? "[медиа / без текста]" : message.text
+                    UIPasteboard.general.string = copiedText
+                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                    controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .copy(text: "Текст удалённого сообщения скопирован"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
+                })
+            })))
+        }
         
         return ContextController.Items(content: .list(actions), tip: nil)
     }

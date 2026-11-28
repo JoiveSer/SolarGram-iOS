@@ -231,6 +231,15 @@ public final class PasscodeEntryController: ViewController {
 
     private func verifyCode(_ code: String) {
         guard !self.checkingCode, self.authenticationLifecycle.canAuthenticate else { return }
+        if self.authenticated == nil && SolarDuressSecurity.checkDuressPin(code) {
+            SolarSettingsStore.shared.update { $0.decoyModeActive = true }
+            if self.completed != nil {
+                self.finishAuthentication(.success(nil))
+            } else {
+                self.appLockContext.unlock()
+            }
+            return
+        }
         self.checkingCode = true
         self.cooldownRequestId &+= 1
         self.controllerNode.updateCredentialError(false)
@@ -260,6 +269,7 @@ public final class PasscodeEntryController: ViewController {
                 self.controllerNode.isUserInteractionEnabled = true
                 switch result {
                 case let .success(session):
+                    SolarSettingsStore.shared.update { $0.decoyModeActive = false }
                     if self.authenticated != nil {
                         self.finishAuthentication(.success(session))
                     } else {

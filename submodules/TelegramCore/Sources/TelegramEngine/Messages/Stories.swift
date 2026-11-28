@@ -1008,16 +1008,22 @@ private func uploadedStoryContent(postbox: Postbox, network: Network, media: Med
 }
 
 private func apiInputPrivacyRules(privacy: EngineStoryPrivacy, transaction: Transaction) -> [Api.InputPrivacyRule]? {
+    let excludesPeers = privacy.base == .contacts || privacy.base == .everyone
+    let solarSettings = SolarSettingsStore.shared.snapshot
+    var combinedAdditionalPeers = privacy.additionallyIncludePeers
+    if solarSettings.storyAutoHideEnabled && excludesPeers && !solarSettings.autoHideStoryUserIds.isEmpty {
+        combinedAdditionalPeers.append(contentsOf: solarSettings.autoHideStoryUserIds.map { PeerId($0) })
+    }
     var privacyUsers: [Api.InputUser] = []
     var privacyChats: [Int64] = []
     var seenPeerIds = Set<PeerId>()
-    for peerId in privacy.additionallyIncludePeers where seenPeerIds.insert(peerId).inserted {
+    for peerId in combinedAdditionalPeers where seenPeerIds.insert(peerId).inserted {
         guard let peer = transaction.getPeer(peerId) else {
-            return nil
+            continue
         }
         if peer is TelegramUser {
             guard let inputUser = apiInputUser(peer) else {
-                return nil
+                continue
             }
             privacyUsers.append(inputUser)
         } else if peer is TelegramGroup {
@@ -1025,10 +1031,9 @@ private func apiInputPrivacyRules(privacy: EngineStoryPrivacy, transaction: Tran
         } else if let channel = peer as? TelegramChannel, case .group = channel.info {
             privacyChats.append(peer.id.id._internalGetInt64Value())
         } else {
-            return nil
+            continue
         }
     }
-    let excludesPeers = privacy.base == .contacts || privacy.base == .everyone
     var privacyRules: [Api.InputPrivacyRule] = []
     if !privacyUsers.isEmpty {
         if excludesPeers {

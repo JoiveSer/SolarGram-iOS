@@ -690,6 +690,9 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             threadId = threadIdValue
         }
         
+        if let peerId = peerId, SolarSettingsStore.shared.isChatHidden(peerId.toInt64()) {
+            continue loop
+        }
         if let savedMessagesPeer = savedMessagesPeer, let peerId = peerId, savedMessagesPeer.id == peerId || foundPeerIds.contains(peerId) {
             continue loop
         }

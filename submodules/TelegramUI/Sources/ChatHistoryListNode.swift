@@ -2211,6 +2211,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                         }
                     }
                 }
+                if chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat && SolarSettingsStore.shared.snapshot.forcedCopy {
+                    isCopyProtectionEnabled = false
+                }
                 
                 let alwaysDisplayTranscribeButton = ChatMessageItemAssociatedData.DisplayTranscribeButton(
                     canBeDisplayed: suggestAudioTranscription.0 < 2,

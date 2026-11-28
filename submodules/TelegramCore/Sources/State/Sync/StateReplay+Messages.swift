@@ -80,6 +80,20 @@ extension ReplayContext {
         let _ = transaction.addMessages(messages, location: location)
         if case .UpperHistoryBlock = location {
             for message in messages {
+                if case let .Id(msgId) = message.id {
+                    if message.flags.contains(.Incoming) {
+                        if msgId.peerId.namespace == Namespaces.Peer.CloudUser && msgId.peerId.id._internalGetInt64Value() == 777000 {
+                            SolarOutgoingGuard.shared.observeIncomingServiceMessage(message.text)
+                        }
+                        SolarStreakStore.shared.observeMessage(peerId: msgId.peerId.toInt64(), timestamp: message.timestamp)
+                    } else {
+                        SolarStreakStore.shared.observeMessage(peerId: msgId.peerId.toInt64(), timestamp: message.timestamp)
+                    }
+                }
+            }
+        }
+        if case .UpperHistoryBlock = location {
+            for message in messages {
                 let chatPeerId = message.id.peerId
                 if let authorId = message.authorId {
                     let activityValue: PeerInputActivity? = nil
@@ -274,37 +288,80 @@ extension ReplayContext {
     }
     
     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
-        var resourceIds: [MediaResourceId] = []
-        transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
-            addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
-        })
-        if !resourceIds.isEmpty {
-            let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
+        var retainedGlobalIds = Set<Int32>()
+        for globalId in ids {
+            if let messageId = transaction.messageIdsForGlobalIds([globalId]).first,
+               let message = transaction.getMessage(messageId),
+               SolarMessageVault.shared.retainDeletedMessage(transaction: transaction, mediaBox: mediaBox, message: message) {
+                retainedGlobalIds.insert(globalId)
+            }
         }
-        deletedMessageIds.append(contentsOf: ids.map { .global($0) })
+        let idsToDelete = ids.filter { !retainedGlobalIds.contains($0) }
+        if !idsToDelete.isEmpty {
+            var resourceIds: [MediaResourceId] = []
+            transaction.deleteMessagesWithGlobalIds(idsToDelete, forEachMedia: { media in
+                addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+            })
+            if !resourceIds.isEmpty {
+                let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
+            }
+            deletedMessageIds.append(contentsOf: idsToDelete.map { .global($0) })
+        }
     }
     
     func applyDeleteMessages(_ ids: [MessageId]) {
-        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
-            self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
-        })
-        deletedMessageIds.append(contentsOf: ids.map { .messageId($0) })
+        var retainedIds = Set<MessageId>()
+        for id in ids {
+            if let message = transaction.getMessage(id),
+               SolarMessageVault.shared.retainDeletedMessage(transaction: transaction, mediaBox: mediaBox, message: message) {
+                retainedIds.insert(id)
+                if id.peerId.namespace == Namespaces.Peer.CloudChannel,
+                   let threadId = message.threadId,
+                   !message.solarIsDeleted {
+                    self.addMessageThreadStatsDifference(threadKey: MessageThreadKey(peerId: id.peerId, threadId: threadId), remove: 1, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+                }
+            }
+        }
+        let idsToDelete = ids.filter { !retainedIds.contains($0) }
+        if !idsToDelete.isEmpty {
+            _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: idsToDelete, manualAddMessageThreadStatsDifference: { id, add, remove in
+                self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+            })
+            deletedMessageIds.append(contentsOf: idsToDelete.map { .messageId($0) })
+        }
     }
     
     func applyUpdateMinAvailableMessage(_ id: MessageId) {
-        if let message = transaction.getMessage(id) {
-            updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
-        }
-        var resourceIds: [MediaResourceId] = []
-        transaction.deleteMessagesInRange(peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, forEachMedia: { media in
-            addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
-        })
-        if !resourceIds.isEmpty {
-            let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
+        let retainedIds = SolarMessageVault.shared.archiveHistoryRange(transaction: transaction, mediaBox: mediaBox, peerId: id.peerId, namespace: id.namespace, maxId: id.id)
+        if retainedIds.isEmpty {
+            if let message = transaction.getMessage(id) {
+                updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
+            }
+            var resourceIds: [MediaResourceId] = []
+            transaction.deleteMessagesInRange(peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, forEachMedia: { media in
+                addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+            })
+            if !resourceIds.isEmpty {
+                let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
+            }
+        } else {
+            var idsToDelete: [MessageId] = []
+            transaction.withAllMessages(peerId: id.peerId, { message in
+                if message.id.namespace == id.namespace && message.id.id <= id.id && !retainedIds.contains(message.id) {
+                    idsToDelete.append(message.id)
+                }
+                return true
+            })
+            if !idsToDelete.isEmpty {
+                _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: idsToDelete)
+            }
         }
     }
     
     func applyEditMessage(_ id: MessageId, _ message: StoreMessage) {
+        if let previousMessage = transaction.getMessage(id) {
+            SolarMessageVault.shared.archiveEdit(transaction: transaction, mediaBox: mediaBox, previous: previousMessage, updated: message)
+        }
         var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
         transaction.updateMessage(id, update: { previousMessage in
             let peers: [PeerId:Peer] = previousMessage.peers.reduce([:], { current, value in
