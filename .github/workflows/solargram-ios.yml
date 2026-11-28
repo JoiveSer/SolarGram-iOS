@@ -138,10 +138,19 @@ jobs:
             --template build-system/solargram-sideload-configuration.json \
             --output build-system/ci-configuration.json
 
+      - name: Refresh fake provisioning profile expiration dates
+        run: |
+          set -euo pipefail
+          CODESIGN_DIR="${RUNNER_TEMP}/solargram-codesigning"
+          python3 build-system/Make/SolarCiHelper.py refresh-codesigning \
+            --source build-system/fake-codesigning \
+            --output "$CODESIGN_DIR"
+          echo "SOLARGRAM_CODESIGN_DIR=$CODESIGN_DIR" >> "$GITHUB_ENV"
+
       - name: Import fake codesigning certificates
         run: |
           python3 build-system/Make/ImportCertificates.py \
-            --path build-system/fake-codesigning/certs
+            --path "${SOLARGRAM_CODESIGN_DIR}/certs"
 
       - name: Build SolarGram iOS IPA
         env:
@@ -160,7 +169,7 @@ jobs:
               --cacheDir="$BAZEL_CACHE_DIR" \
               build \
               --configurationPath=build-system/ci-configuration.json \
-              --codesigningInformationPath=build-system/fake-codesigning \
+              --codesigningInformationPath="${SOLARGRAM_CODESIGN_DIR}" \
               --configuration="$BUILD_CONFIGURATION" \
               --buildNumber="$BUILD_NUMBER" \
               $EXTENSION_FLAG \

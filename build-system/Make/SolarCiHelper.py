@@ -5,8 +5,10 @@ import json
 import os
 import plistlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 from pathlib import Path
@@ -121,6 +123,118 @@ def verify_ipa(ipa_path: Path, expected_bundle_id: str) -> dict:
         }
 
 
+def _extract_signing_identity(certs_dir: Path, p12_path: Path, password: str = '') -> str:
+    public_cer = certs_dir / 'Public.cer'
+    if public_cer.is_file():
+        subject = subprocess.check_output(
+            ['openssl', 'x509', '-inform', 'DER', '-in', str(public_cer), '-noout', '-subject', '-nameopt', 'oneline,-esc_msb'],
+            text=True,
+        ).strip()
+        if 'CN = ' in subject:
+            return subject.split('CN = ')[-1].split(',')[0].strip()
+
+    for extra_flags in (['-legacy'], []):
+        proc = subprocess.run(
+            ['openssl', 'pkcs12', '-in', str(p12_path), '-passin', f'pass:{password}', '-nokeys', *extra_flags],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        if proc.returncode != 0 or not proc.stdout:
+            continue
+        subject = subprocess.check_output(
+            ['openssl', 'x509', '-noout', '-subject', '-nameopt', 'oneline,-esc_msb'],
+            input=proc.stdout,
+            text=True,
+        ).strip()
+        if 'CN = ' in subject:
+            return subject.split('CN = ')[-1].split(',')[0].strip()
+
+    raise SystemExit(f'Could not extract CN signing identity from {certs_dir}')
+
+
+def refresh_codesigning(
+    source_dir: Path,
+    output_dir: Path,
+    creation_iso: str = '2026-01-01T00:00:00Z',
+    expiration_iso: str = '2030-10-20T00:00:00Z',
+    ttl_days: int = 1750,
+) -> None:
+    if not source_dir.is_dir():
+        raise SystemExit(f'Source codesigning directory does not exist: {source_dir}')
+    p12_path = source_dir / 'certs' / 'SelfSigned.p12'
+    if not p12_path.is_file():
+        raise SystemExit(f'Missing SelfSigned.p12 in {p12_path}')
+
+    if output_dir.exists():
+        shutil.rmtree(output_dir)
+    shutil.copytree(source_dir, output_dir)
+
+    profiles_dir = output_dir / 'profiles'
+    profiles = sorted(profiles_dir.glob('*.mobileprovision'))
+    if not profiles:
+        raise SystemExit(f'No .mobileprovision files found in {profiles_dir}')
+
+    signing_identity = _extract_signing_identity(source_dir / 'certs', p12_path)
+    keychain_name = 'solargram-refresh-profiles.keychain'
+    keychain_pass = 'temp-solar-profiles'
+
+    existing_raw = subprocess.check_output(
+        ['security', 'list-keychains', '-d', 'user'],
+        text=True,
+    )
+    existing_keychains = [
+        line.strip().strip('"')
+        for line in existing_raw.splitlines()
+        if line.strip() and keychain_name not in line
+    ]
+
+    subprocess.run(['security', 'delete-keychain', keychain_name], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.check_call(['security', 'create-keychain', '-p', keychain_pass, keychain_name])
+    try:
+        subprocess.check_call(['security', 'list-keychains', '-d', 'user', '-s', keychain_name, *existing_keychains])
+        subprocess.check_call(['security', 'set-keychain-settings', keychain_name])
+        subprocess.check_call(['security', 'unlock-keychain', '-p', keychain_pass, keychain_name])
+        subprocess.check_call([
+            'security', 'import', str(p12_path),
+            '-k', keychain_name, '-P', '',
+            '-T', '/usr/bin/codesign', '-T', '/usr/bin/security',
+        ])
+        subprocess.check_call([
+            'security', 'set-key-partition-list',
+            '-S', 'apple-tool:,apple:', '-k', keychain_pass, keychain_name,
+        ])
+
+        for profile in profiles:
+            decoded_xml = subprocess.check_output(['security', 'cms', '-D', '-i', str(profile)])
+            with tempfile.NamedTemporaryFile(suffix='.plist', delete=False) as tf:
+                tmp_plist = Path(tf.name)
+                tf.write(decoded_xml)
+            try:
+                subprocess.check_call(['plutil', '-replace', 'CreationDate', '-date', creation_iso, str(tmp_plist)])
+                subprocess.check_call(['plutil', '-replace', 'ExpirationDate', '-date', expiration_iso, str(tmp_plist)])
+                subprocess.check_call(['plutil', '-replace', 'TimeToLive', '-integer', str(ttl_days), str(tmp_plist)])
+                subprocess.run(['plutil', '-remove', 'DER-Encoded-Profile', str(tmp_plist)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.check_call([
+                    'security', 'cms', '-S',
+                    '-k', keychain_name, '-N', signing_identity,
+                    '-i', str(tmp_plist), '-o', str(profile),
+                ])
+            finally:
+                tmp_plist.unlink(missing_ok=True)
+
+            verified_xml = subprocess.check_output(['security', 'cms', '-D', '-i', str(profile)])
+            verified = plistlib.loads(verified_xml)
+            exp = verified.get('ExpirationDate')
+            if exp is None or exp.year < 2030:
+                raise SystemExit(f'Failed to update ExpirationDate on {profile.name}: {exp}')
+
+        print(f'Refreshed {len(profiles)} provisioning profiles under {profiles_dir} (ExpirationDate={expiration_iso})')
+    finally:
+        if existing_keychains:
+            subprocess.run(['security', 'list-keychains', '-d', 'user', '-s', *existing_keychains], check=False)
+        subprocess.run(['security', 'delete-keychain', keychain_name], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description='SolarGram-iOS CI build helper')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -137,6 +251,10 @@ def main() -> int:
     p_ver.add_argument('--ipa', type=Path, required=True)
     p_ver.add_argument('--bundle-id', type=str, default='ph.telegra.Telegraph')
 
+    p_ref = sub.add_parser('refresh-codesigning')
+    p_ref.add_argument('--source', type=Path, required=True)
+    p_ref.add_argument('--output', type=Path, required=True)
+
     args = parser.parse_args()
     if args.command == 'prepare-config':
         prepare_config(args.template, args.output)
@@ -151,6 +269,9 @@ def main() -> int:
     if args.command == 'verify-ipa':
         meta = verify_ipa(args.ipa, args.bundle_id)
         print('Verified IPA:', json.dumps(meta, indent=2))
+        return 0
+    if args.command == 'refresh-codesigning':
+        refresh_codesigning(args.source, args.output)
         return 0
     return 1
 
