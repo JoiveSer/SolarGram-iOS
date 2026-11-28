@@ -56,7 +56,11 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 360
     permissions:
-      contents: ${{ inputs.create_release && 'write' || 'read' }}
+      contents: read
+    outputs:
+      app_version: ${{ steps.meta.outputs.app_version }}
+      build_number: ${{ steps.meta.outputs.build_number }}
+      ipa_name: ${{ steps.meta.outputs.ipa_name }}
     env:
       BUILD_CONFIGURATION: ${{ inputs.build_configuration }}
       BAZEL_USER_ROOT: /private/var/tmp/_bazel_solargram_ios
@@ -228,10 +232,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Publish GitHub prerelease
-        if: ${{ success() && inputs.create_release }}
+  publish:
+    name: Publish GitHub Prerelease
+    needs: build
+    if: ${{ success() && inputs.create_release }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SolarGram-iOS-Sideload
+          path: artifacts
+
+      - name: Create GitHub prerelease
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_VERSION: ${{ needs.build.outputs.app_version }}
+          BUILD_NUMBER: ${{ needs.build.outputs.build_number }}
+          IPA_NAME: ${{ needs.build.outputs.ipa_name }}
         run: |
           set -euo pipefail
           TAG="ios-v${APP_VERSION}-${BUILD_NUMBER}"
