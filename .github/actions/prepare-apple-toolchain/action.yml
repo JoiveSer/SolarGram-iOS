@@ -1,0 +1,73 @@
+name: Prepare Apple toolchain
+description: Select Xcode pinned in versions.json, clean runner caches, prepare MetalToolchain, and install ccache.
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode and clean unused SDKs
+      shell: bash
+      run: |
+        set -euo pipefail
+        XCODE_VERSION="$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
+        DEVELOPER_DIR="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+        if [[ ! -d "$DEVELOPER_DIR" ]]; then
+          CANDIDATE="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [[ -z "$CANDIDATE" ]]; then
+            echo "::error::Required Xcode ${XCODE_VERSION} (or Xcode 27.x) not found under /Applications"
+            ls -d /Applications/Xcode*.app 2>/dev/null || true
+            exit 1
+          fi
+          DEVELOPER_DIR="${CANDIDATE}/Contents/Developer"
+        fi
+
+        sudo xcode-select -s "$DEVELOPER_DIR"
+        echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+        xcodebuild -version
+        xcrun --sdk iphoneos --show-sdk-version
+
+        df -h /
+        KEEP="$(cd "${DEVELOPER_DIR%/Contents/Developer}" && pwd -P)"
+        for app in /Applications/Xcode*.app; do
+          if [[ -e "$app" && ! -L "$app" && "$(cd "$app" && pwd -P)" != "$KEEP" ]]; then
+            sudo rm -rf "$app" &
+          fi
+        done
+        xcrun simctl shutdown all 2>/dev/null || true
+        xcrun simctl delete all 2>/dev/null || true
+        xcrun simctl runtime delete all 2>/dev/null || true
+        sudo rm -rf \
+          ~/Library/Android \
+          /usr/local/lib/android \
+          /usr/local/share/dotnet \
+          ~/.dotnet \
+          ~/Library/Developer/CoreSimulator/Caches &
+        wait || true
+        df -h /
+        sysctl -n hw.memsize hw.ncpu || true
+
+    - name: Ensure Metal toolchain is mounted
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! xcrun metal -v >/dev/null 2>&1; then
+          sudo xcodebuild -downloadComponent MetalToolchain
+          rm -f "$(getconf DARWIN_USER_TEMP_DIR)/xcrun_db" || true
+        fi
+        for attempt in $(seq 1 60); do
+          if xcrun metal -v >/dev/null 2>&1; then
+            echo "metal ready: $(xcrun -f metal)"
+            xcrun metal -v
+            exit 0
+          fi
+          sleep 5
+        done
+        echo "::error::MetalToolchain failed to become ready"
+        exit 1
+
+    - name: Ensure ccache is installed
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! command -v ccache >/dev/null 2>&1; then
+          brew install ccache
+        fi
+        ccache --version

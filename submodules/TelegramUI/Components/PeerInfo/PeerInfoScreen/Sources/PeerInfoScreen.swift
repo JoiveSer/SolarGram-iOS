@@ -199,6 +199,7 @@ enum PeerInfoSettingsSection {
     case stars
     case ton
     case wallet
+    case solarGram
 }
 
 enum PeerInfoReportType {

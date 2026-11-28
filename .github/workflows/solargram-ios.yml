@@ -1,0 +1,242 @@
+name: SolarGram iOS (Sideload IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_configuration:
+        description: Device build configuration
+        type: choice
+        options:
+          - release_arm64
+          - debug_arm64
+        default: release_arm64
+      disable_extensions:
+        description: Disable app extensions for free Apple ID / SideStore / Sideloadly / E-Sign installs
+        type: boolean
+        default: true
+      generate_dsym:
+        description: Generate debug symbols (slower and much larger build)
+        type: boolean
+        default: false
+      create_release:
+        description: Publish prerelease on GitHub Releases when build succeeds
+        type: boolean
+        default: false
+
+concurrency:
+  group: solargram-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  precheck:
+    name: Pre-build Integrity Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify Postbox import boundaries and CI helper syntax
+        run: |
+          python3 build-system/Make/PostboxImportCheck.py .
+          python3 -m py_compile build-system/Make/Make.py build-system/Make/SolarCiHelper.py
+          python3 build-system/Make/Make.py build --help >/dev/null
+
+  build:
+    name: Build SolarGram IPA (xcode-27)
+    needs: precheck
+    runs-on: xcode-27
+    timeout-minutes: 360
+    permissions:
+      contents: ${{ inputs.create_release && 'write' || 'read' }}
+    env:
+      BUILD_CONFIGURATION: ${{ inputs.build_configuration }}
+      BAZEL_USER_ROOT: /private/var/tmp/_bazel_solargram_ios
+      BAZEL_CACHE_DIR: ${{ github.workspace }}/.solargram-bazel-cache
+      BAZEL_REPO_CACHE: /private/var/tmp/solargram-bazel-repo-cache
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Fix submodule URLs and checkout shallow submodules
+        run: |
+          set -euo pipefail
+          git config --file=.gitmodules submodule.submodules/TgVoipWebrtc/tgcalls.url \
+            https://github.com/TelegramMessenger/tgcalls.git
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1 --jobs 8
+
+      - name: Prepare Apple toolchain & reclaim disk space
+        uses: ./.github/actions/prepare-apple-toolchain
+
+      - name: Restore Bazel cache
+        id: bazel-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ env.BAZEL_CACHE_DIR }}
+            ${{ env.BAZEL_REPO_CACHE }}
+          key: solargram-bazel-xcode27-${{ inputs.build_configuration }}-${{ hashFiles('versions.json', 'MODULE.bazel', 'MODULE.bazel.lock') }}-${{ github.run_id }}
+          restore-keys: |
+            solargram-bazel-xcode27-${{ inputs.build_configuration }}-${{ hashFiles('versions.json', 'MODULE.bazel', 'MODULE.bazel.lock') }}-
+            solargram-bazel-xcode27-${{ inputs.build_configuration }}-
+
+      - name: Compute build metadata
+        id: meta
+        run: |
+          set -euo pipefail
+          BUILD_NUMBER_OFFSET="$(cat build_number_offset)"
+          APP_VERSION="$(python3 -c 'import json; print(json.load(open("versions.json"))["app"])')"
+          BUILD_NUMBER="$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER))"
+          IPA_NAME="SolarGram-iOS-${APP_VERSION}-${BUILD_NUMBER}-sideload.ipa"
+          {
+            echo "APP_VERSION=$APP_VERSION"
+            echo "BUILD_NUMBER=$BUILD_NUMBER"
+            echo "IPA_NAME=$IPA_NAME"
+          } >> "$GITHUB_ENV"
+          {
+            echo "app_version=$APP_VERSION"
+            echo "build_number=$BUILD_NUMBER"
+            echo "ipa_name=$IPA_NAME"
+          } >> "$GITHUB_OUTPUT"
+          echo "Target: SolarGram iOS ${APP_VERSION} (${BUILD_NUMBER})"
+
+      - name: Apply CI Bazel resource & warning settings
+        run: |
+          cat >> .bazelrc <<'EOF'
+
+          # Temporary SolarGram CI runner tuning (reverted in cleanup step)
+          build --action_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+          build --jobs=2
+          build --worker_max_instances=SwiftCompile=1
+          build --experimental_ui_max_stdouterr_bytes=-1
+          build --@build_bazel_rules_swift//swift:copt=-no-warnings-as-errors
+          EOF
+
+      - name: Write SolarGram CI configuration
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          set -euo pipefail
+          python3 build-system/Make/SolarCiHelper.py prepare-config \
+            --template build-system/solargram-sideload-configuration.json \
+            --output build-system/ci-configuration.json
+
+      - name: Import fake codesigning certificates
+        run: |
+          python3 build-system/Make/ImportCertificates.py \
+            --path build-system/fake-codesigning/certs
+
+      - name: Build SolarGram iOS IPA
+        env:
+          EXTENSION_FLAG: ${{ inputs.disable_extensions && '--disableExtensions' || '' }}
+          DSYM_FLAG: ${{ inputs.generate_dsym && '' || '--skipDsym' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$BAZEL_CACHE_DIR" "$BAZEL_REPO_CACHE" artifacts build/artifacts
+          python3 -u build-system/Make/SolarCiHelper.py run-filtered \
+            --log artifacts/release-build.log \
+            -- \
+            python3 -u build-system/Make/Make.py \
+              --overrideXcodeVersion \
+              --bazelUserRoot="$BAZEL_USER_ROOT" \
+              --cacheDir="$BAZEL_CACHE_DIR" \
+              build \
+              --configurationPath=build-system/ci-configuration.json \
+              --codesigningInformationPath=build-system/fake-codesigning \
+              --configuration="$BUILD_CONFIGURATION" \
+              --buildNumber="$BUILD_NUMBER" \
+              $EXTENSION_FLAG \
+              $DSYM_FLAG \
+              --continueOnError \
+              --outputBuildArtifactsPath=build/artifacts
+
+      - name: Save Bazel cache (even on partial/failed run)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ env.BAZEL_CACHE_DIR }}
+            ${{ env.BAZEL_REPO_CACHE }}
+          key: solargram-bazel-xcode27-${{ inputs.build_configuration }}-${{ hashFiles('versions.json', 'MODULE.bazel', 'MODULE.bazel.lock') }}-${{ github.run_id }}
+
+      - name: Verify and package IPA artifact
+        run: |
+          set -euo pipefail
+          SRC=""
+          for candidate in build/artifacts/Telegram.ipa bazel-bin/Telegram/Telegram.ipa; do
+            if [[ -f "$candidate" ]]; then
+              SRC="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$SRC" ]]; then
+            echo "::error::Telegram.ipa was not produced"
+            exit 1
+          fi
+          cp -f "$SRC" "artifacts/${IPA_NAME}"
+          python3 build-system/Make/SolarCiHelper.py verify-ipa \
+            --ipa "artifacts/${IPA_NAME}" \
+            --bundle-id "ph.telegra.Telegraph"
+          (cd artifacts && shasum -a 256 "${IPA_NAME}" > SHA256SUMS.txt)
+          ls -lh "artifacts/${IPA_NAME}"
+
+      - name: Report compiler errors on failure
+        if: failure()
+        run: |
+          if [[ -f artifacts/release-build.log ]]; then
+            grep -E '(^| )error:' artifacts/release-build.log | tail -30 || true
+            grep -E 'ld: |Undefined symbols|duplicate symbol' artifacts/release-build.log | tail -20 || true
+          fi
+
+      - name: Cleanup sensitive CI files and temporary .bazelrc
+        if: always()
+        run: |
+          rm -f build-system/ci-configuration.json || true
+          git checkout -- .bazelrc || true
+
+      - name: Upload SolarGram IPA artifact
+        if: ${{ !failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SolarGram-iOS-Sideload
+          path: |
+            artifacts/*.ipa
+            artifacts/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Upload failure build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SolarGram-iOS-Failed-Log
+          path: artifacts/release-build.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publish GitHub prerelease
+        if: ${{ success() && inputs.create_release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="ios-v${APP_VERSION}-${BUILD_NUMBER}"
+          gh release create "$TAG" "artifacts/${IPA_NAME}" artifacts/SHA256SUMS.txt \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "SolarGram iOS ${APP_VERSION} (${BUILD_NUMBER})" \
+            --notes "Sideload IPA built on Xcode 27.1 (fake-signed). Re-sign via Sideloadly, SideStore, AltStore, or E-Sign before installing on iOS."

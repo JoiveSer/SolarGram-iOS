@@ -47,7 +47,9 @@ class BazelCommandLine:
         self.continue_on_error = False
         self.show_actions = False
         self.enable_sandbox = False
+        self.disable_extensions = False
         self.disable_provisioning_profiles = False
+        self.skip_dsym = False
         self.profile_swift = False
         self.embed_watch_app = False
         self.watch_api_id = None
@@ -140,8 +142,14 @@ class BazelCommandLine:
     def set_split_swiftmodules(self, value):
         self.split_submodules = value
 
+    def set_disable_extensions(self, value):
+        self.disable_extensions = value
+
     def set_disable_provisioning_profiles(self):
         self.disable_provisioning_profiles = True
+
+    def set_skip_dsym(self, value):
+        self.skip_dsym = value
 
     def set_profile_swift(self, value):
         self.profile_swift = value
@@ -181,6 +189,13 @@ class BazelCommandLine:
                 '--watchos_cpus=arm64_32'
             ] + self.common_debug_args
         elif configuration == 'release_arm64':
+            dsym_args = [] if self.skip_dsym else [
+                # Generate DSYM files when building.
+                '--apple_generate_dsym',
+
+                # Require DSYM files as build output.
+                '--output_groups=+dsyms',
+            ]
             self.configuration_args = [
                 # bazel optimized build configuration
                 '-c', 'opt',
@@ -190,13 +205,7 @@ class BazelCommandLine:
 
                 # Always build universal Watch binaries.
                 '--watchos_cpus=arm64_32',
-
-                # Generate DSYM files when building.
-                '--apple_generate_dsym',
-
-                # Require DSYM files as build output.
-                '--output_groups=+dsyms',
-            ] + self.common_release_args
+            ] + dsym_args + self.common_release_args
         else:
             raise Exception('Unknown configuration {}'.format(configuration))
 
@@ -300,6 +309,9 @@ class BazelCommandLine:
 
         if self.enable_sandbox:
             combined_arguments += ['--spawn_strategy=sandboxed']
+
+        if self.disable_extensions:
+            combined_arguments += ['--//Telegram:disableExtensions']
 
         if self.disable_provisioning_profiles:
             combined_arguments += ['--//Telegram:disableProvisioningProfiles']
@@ -633,6 +645,11 @@ def build(bazel, arguments):
         additional_codesigning_output_path=None
     )
 
+    if getattr(arguments, 'disableExtensions', False):
+        bazel_command_line.set_disable_extensions(True)
+    if getattr(arguments, 'skipDsym', False):
+        bazel_command_line.set_skip_dsym(True)
+
     bazel_command_line.set_configuration(arguments.configuration)
     if arguments.embedWatchApp:
         if arguments.configuration in ('debug_arm64', 'release_arm64'):
@@ -684,18 +701,19 @@ def build(bazel, arguments):
         shutil.copyfile(ipa_paths[0], artifacts_path + '/Telegram.ipa')
 
         dsym_paths = glob.glob('bazel-bin/Telegram/*.dSYM')
-        for dsym_path in dsym_paths:
-            file_name = os.path.basename(dsym_path)
-            shutil.copytree(dsym_path, artifacts_path + '/DSYMs/{}'.format(file_name))
-        previous_directory = os.getcwd()
-        os.chdir(artifacts_path)
-        run_executable_with_output('zip', arguments=[
-            '-r',
-            'Telegram.DSYMs.zip',
-            './DSYMs'
-        ], check_result=True)
-        os.chdir(previous_directory)
-        shutil.rmtree(artifacts_path + '/DSYMs')
+        if len(dsym_paths) > 0:
+            for dsym_path in dsym_paths:
+                file_name = os.path.basename(dsym_path)
+                shutil.copytree(dsym_path, artifacts_path + '/DSYMs/{}'.format(file_name))
+            previous_directory = os.getcwd()
+            os.chdir(artifacts_path)
+            run_executable_with_output('zip', arguments=[
+                '-r',
+                'Telegram.DSYMs.zip',
+                './DSYMs'
+            ], check_result=True)
+            os.chdir(previous_directory)
+        shutil.rmtree(artifacts_path + '/DSYMs', ignore_errors=True)
 
 
 def test(bazel, arguments):
@@ -1133,6 +1151,18 @@ if __name__ == '__main__':
         type=str,
         help='Absolute path to the watchkitapp .mobileprovision file.',
         metavar='path'
+    )
+    buildParser.add_argument(
+        '--disableExtensions',
+        action='store_true',
+        default=False,
+        help='Disable app extensions when packaging a sideload IPA.'
+    )
+    buildParser.add_argument(
+        '--skipDsym',
+        action='store_true',
+        default=False,
+        help='Skip dSYM generation during release_arm64 builds to reduce CI time and size.'
     )
 
     remote_build_parser = subparsers.add_parser('remote-build', help='Build the app using a remote environment.')

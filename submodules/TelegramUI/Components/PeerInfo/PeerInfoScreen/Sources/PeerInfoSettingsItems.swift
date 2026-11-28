@@ -252,6 +252,9 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         interaction.openSettings(.chatFolders)
     }))
     
+    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 99, label: .text(SolarSettingsStore.shared.snapshot.isAnyGhostFlagEnabled ? "Ghost" : ""), text: "SolarGram Settings", icon: PresentationResourcesSettings.security, action: {
+        interaction.openSettings(.solarGram)
+    }))
     let notificationsWarning: Bool
     if let settings = data.globalSettings {
         notificationsWarning = shouldDisplayNotificationsPermissionWarning(status: settings.notificationAuthorizationStatus, suppressed:  settings.notificationWarningSuppressed)
