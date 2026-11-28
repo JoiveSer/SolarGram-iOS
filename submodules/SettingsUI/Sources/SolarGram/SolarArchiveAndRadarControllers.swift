@@ -503,7 +503,7 @@ private enum SolarIdListEntry: ItemListNodeEntry {
     case batchButton(String)
     case footer(String)
     case listHeader(Int)
-    case idRow(Int32, Int64, Bool)
+    case idRow(Int32, Int64, String, Bool)
     case emptyNotice
 
     var section: ItemListSectionId {
@@ -524,7 +524,7 @@ private enum SolarIdListEntry: ItemListNodeEntry {
         case .footer: return 4
         case .listHeader: return 10
         case .emptyNotice: return 11
-        case let .idRow(idx, _, _): return 100 + idx
+        case let .idRow(idx, _, _, _): return 100 + idx
         }
     }
 
@@ -585,11 +585,11 @@ private enum SolarIdListEntry: ItemListNodeEntry {
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         case let .listHeader(count):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "АКТИВНЫЙ СПИСОК (\(count))", sectionId: self.section)
-        case let .idRow(_, idValue, supportsBan):
+        case let .idRow(_, idValue, displayTitle, supportsBan):
             return ItemListDisclosureItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: "\(idValue)",
+                title: displayTitle,
                 label: supportsBan ? "Действия" : "Удалить",
                 labelStyle: .detailText,
                 sectionId: self.section,
@@ -614,7 +614,8 @@ public func solarIdListManagerController(
     title: String,
     footer: String,
     keyPath: WritableKeyPath<SolarSettings, [Int64]>,
-    batchAction: SolarIdListBatchAction
+    batchAction: SolarIdListBatchAction,
+    storesEncodedPeerIds: Bool = false
 ) -> ViewController {
     let draftAtomic = Atomic<String>(value: "")
     let draftPromise = ValuePromise<String>("", ignoreRepeated: true)
@@ -624,8 +625,8 @@ public func solarIdListManagerController(
 
     let addAction: () -> Void = {
         let trimmed = draftAtomic.with { $0 }.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let parsedId = Int64(trimmed) else {
-            presentUndoImpl?(.info(title: nil, text: "Введите корректный числовой ID", timeout: nil, customUndoText: nil))
+        guard let parsedId = context.engine.peers.solarParseStoredPeerId(trimmed, asEncodedPeerId: storesEncodedPeerIds) else {
+            presentUndoImpl?(.info(title: nil, text: "Введите корректный числовой ID (например: 123456789 или -100...)", timeout: nil, customUndoText: nil))
             return
         }
         SolarSettingsStore.shared.update { settings in
@@ -637,7 +638,7 @@ public func solarIdListManagerController(
         }
         _ = draftAtomic.swap("")
         draftPromise.set("")
-        presentUndoImpl?(.succeed(text: "ID \(parsedId) добавлен", timeout: nil, customUndoText: nil))
+        presentUndoImpl?(.succeed(text: "ID \(trimmed) добавлен", timeout: nil, customUndoText: nil))
     }
 
     let arguments = SolarIdListArguments(
@@ -717,7 +718,8 @@ public func solarIdListManagerController(
             entries.append(.emptyNotice)
         } else {
             for (idx, value) in ids.enumerated() {
-                entries.append(.idRow(Int32(idx), value, batchAction == .banInAllChannels))
+                let displayTitle = context.engine.peers.solarFormatStoredIdForDisplay(value, isEncodedPeerId: storesEncodedPeerIds)
+                entries.append(.idRow(Int32(idx), value, displayTitle, batchAction == .banInAllChannels))
             }
         }
 

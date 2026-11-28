@@ -948,9 +948,10 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
             pushControllerImpl?(solarIdListManagerController(
                 context: context,
                 title: "Скрыть сторис в ленте",
-                footer: "Истории этих пользователей и каналов не отображаются в верхней ленте чатов.",
+                footer: "Истории этих пользователей и каналов не отображаются в верхней ленте чатов (поддерживаются Bot API ID с -100...).",
                 keyPath: \.storyFeedHiddenPeerIds,
-                batchAction: .none
+                batchAction: .none,
+                storesEncodedPeerIds: true
             ))
         },
         openAutoBanList: {
@@ -966,9 +967,10 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
             pushControllerImpl?(solarIdListManagerController(
                 context: context,
                 title: "Скрытые чаты",
-                footer: "Чаты из этого списка скрыты из списка диалогов, если не включён тумблер временного показа.",
+                footer: "Чаты из этого списка скрыты из списка диалогов, если не включён тумблер временного показа (поддерживаются ID пользователей и -100... каналов/групп).",
                 keyPath: \.hiddenChatIds,
-                batchAction: .none
+                batchAction: .none,
+                storesEncodedPeerIds: true
             ))
         }
     )

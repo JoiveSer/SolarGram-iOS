@@ -1012,7 +1012,9 @@ private func apiInputPrivacyRules(privacy: EngineStoryPrivacy, transaction: Tran
     let solarSettings = SolarSettingsStore.shared.snapshot
     var combinedAdditionalPeers = privacy.additionallyIncludePeers
     if solarSettings.storyAutoHideEnabled && excludesPeers && !solarSettings.autoHideStoryUserIds.isEmpty {
-        combinedAdditionalPeers.append(contentsOf: solarSettings.autoHideStoryUserIds.map { PeerId($0) })
+        combinedAdditionalPeers.append(contentsOf: solarSettings.autoHideStoryUserIds.map {
+            PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value($0))
+        })
     }
     var privacyUsers: [Api.InputUser] = []
     var privacyChats: [Int64] = []

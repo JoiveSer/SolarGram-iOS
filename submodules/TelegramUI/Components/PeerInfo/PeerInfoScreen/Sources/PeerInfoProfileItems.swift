@@ -490,7 +490,7 @@ func infoItems(
                     return
                 }
                 let settings = SolarSettingsStore.shared.snapshot
-                let isStoryHiddenFromUser = settings.autoHideStoryUserIds.contains(targetPeerId64)
+                let isStoryHiddenFromUser = settings.autoHideStoryUserIds.contains(targetRawId)
                 let isStoryFeedHidden = settings.storyFeedHiddenPeerIds.contains(targetPeerId64)
                 let isChatHidden = settings.hiddenChatIds.contains(targetPeerId64)
                 let rawIdString = "\(targetRawId)"
@@ -505,9 +505,9 @@ func infoItems(
                         actionSheet?.dismissAnimated()
                         SolarSettingsStore.shared.update { s in
                             if isStoryHiddenFromUser {
-                                s.autoHideStoryUserIds.removeAll { $0 == targetPeerId64 }
-                            } else if !s.autoHideStoryUserIds.contains(targetPeerId64) {
-                                s.autoHideStoryUserIds.append(targetPeerId64)
+                                s.autoHideStoryUserIds.removeAll { $0 == targetRawId }
+                            } else if !s.autoHideStoryUserIds.contains(targetRawId) {
+                                s.autoHideStoryUserIds.append(targetRawId)
                             }
                         }
                         if !isStoryHiddenFromUser {

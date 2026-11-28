@@ -5,7 +5,9 @@ internal import TelegramApi
 
 public extension TelegramEngine.Messages {
     func solarApplyStoryAutoHideToAll() -> Signal<Int, NoError> {
-        let hiddenIds = SolarSettingsStore.shared.snapshot.autoHideStoryUserIds.map { PeerId($0) }
+        let hiddenIds = SolarSettingsStore.shared.snapshot.autoHideStoryUserIds.map {
+            PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value($0))
+        }
         guard !hiddenIds.isEmpty else {
             return .single(0)
         }
@@ -45,13 +47,13 @@ public extension TelegramEngine.Messages {
 public extension TelegramEngine.Peers {
     func solarBanUserInAllOwnedChannels(userId: Int64) -> Signal<Int, NoError> {
         let account = self.account
-        let targetUserPeerId = PeerId(userId)
+        let targetUserPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
         let banFlags = TelegramChatBannedRightsFlags(rawValue: TelegramChatBannedRightsFlags.banReadMessages.rawValue)
         let bannedRights = TelegramChatBannedRights(flags: banFlags, untilDate: Int32.max)
 
-        let publicSignal = _internal_adminedPublicChannels(account: account, scope: .all)
-        |> map { channels -> [PeerId] in
-            return channels.compactMap { item in
+        let publicSignal: Signal<[PeerId], NoError> = _internal_adminedPublicChannels(account: account, scope: .all)
+        |> map { (channels: [TelegramAdminedPublicChannel]) -> [PeerId] in
+            return channels.compactMap { item -> PeerId? in
                 if case let .channel(channel) = item.peer,
                    channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canBanUsers) == true) {
                     return channel.id
@@ -60,10 +62,10 @@ public extension TelegramEngine.Peers {
             }
         }
 
-        let chatListSignal = account.viewTracker.tailChatListView(groupId: .root, count: 250)
+        let chatListSignal: Signal<[PeerId], NoError> = account.viewTracker.tailChatListView(groupId: .root, count: 250)
         |> take(1)
-        |> map { view, _ -> [PeerId] in
-            let engineList = EngineChatList(view, accountPeerId: account.peerId)
+        |> map { (pair: (ChatListView, ViewUpdateType)) -> [PeerId] in
+            let engineList = EngineChatList(pair.0, accountPeerId: account.peerId)
             return engineList.items.compactMap { item -> PeerId? in
                 if case let .channel(channel) = item.renderedPeer.chatMainPeer,
                    channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canBanUsers) == true) {
@@ -74,7 +76,7 @@ public extension TelegramEngine.Peers {
         }
 
         return combineLatest(publicSignal, chatListSignal)
-        |> mapToSignal { publicIds, listIds -> Signal<Int, NoError> in
+        |> mapToSignal { (publicIds: [PeerId], listIds: [PeerId]) -> Signal<Int, NoError> in
             let uniqueIds = Array(Set(publicIds + listIds))
             guard !uniqueIds.isEmpty else {
                 return .single(0)
@@ -91,7 +93,44 @@ public extension TelegramEngine.Peers {
                 }
             }
             return combineLatest(signals)
-            |> map { results in results.reduce(0, +) }
+            |> map { (results: [Int]) -> Int in
+                return results.reduce(0, +)
+            }
+        }
+    }
+
+    func solarParseStoredPeerId(_ input: String, asEncodedPeerId: Bool) -> Int64? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if !asEncodedPeerId {
+            guard let raw = Int64(trimmed), raw > 0 else { return nil }
+            return raw
+        }
+        if trimmed.hasPrefix("-100"), let raw = Int64(trimmed.dropFirst(4)), raw > 0 {
+            return PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(raw)).toInt64()
+        }
+        if trimmed.hasPrefix("-"), let raw = Int64(trimmed.dropFirst(1)), raw > 0 {
+            return PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(raw)).toInt64()
+        }
+        if let raw = Int64(trimmed), raw > 0 {
+            return PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(raw)).toInt64()
+        }
+        return nil
+    }
+
+    func solarFormatStoredIdForDisplay(_ storedId: Int64, isEncodedPeerId: Bool) -> String {
+        guard isEncodedPeerId else {
+            return "\(storedId)"
+        }
+        let peerId = PeerId(storedId)
+        let raw = peerId.id._internalGetInt64Value()
+        switch peerId.namespace {
+        case Namespaces.Peer.CloudChannel:
+            return "-100\(raw)"
+        case Namespaces.Peer.CloudGroup:
+            return "-\(raw)"
+        default:
+            return "\(raw)"
         }
     }
 
