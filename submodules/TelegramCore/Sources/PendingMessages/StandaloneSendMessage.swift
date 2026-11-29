@@ -392,6 +392,12 @@ private func sendUploadedMessageContent(
             var suggestedPost: Api.SuggestedPost?
             
             var flags: Int32 = 0
+            let solarStandaloneSettings = SolarSettingsStore.shared.snapshot
+            let isServerPremiumStandalone = transaction.getPeer(accountPeerId)?.isServerPremium ?? false
+            let reverseStandaloneEmoji = solarStandaloneSettings.localPremium && !isServerPremiumStandalone && peer.id != accountPeerId
+            if solarStandaloneSettings.outgoingNoForwards && peer.id != accountPeerId {
+                flags |= Int32(1 << 14)
+            }
 
             for attribute in attributes {
                 if let replyAttribute = attribute as? ReplyMessageAttribute {
@@ -418,7 +424,7 @@ private func sendUploadedMessageContent(
                             associatedPeers[peer.id] = peer
                         }
                     }
-                    messageEntities = apiTextAttributeEntities(attribute, associatedPeers: associatedPeers)
+                    messageEntities = apiTextAttributeEntities(attribute, associatedPeers: associatedPeers, reverseLocalPremiumEmoji: reverseStandaloneEmoji)
                 } else if let attribute = attribute as? OutgoingContentInfoMessageAttribute {
                     if attribute.flags.contains(.disableLinkPreviews) {
                         flags |= Int32(1 << 1)
@@ -517,6 +523,9 @@ private func sendUploadedMessageContent(
                 
                     if suggestedPost != nil {
                         flags |= 1 << 22
+                    }
+                    if solarStandaloneSettings.disableLinkPreviews {
+                        flags |= Int32(1 << 1)
                     }
                 
                     sendMessageRequest = network.requestWithAdditionalInfo(Api.functions.messages.sendMessage(flags: flags, peer: inputPeer, replyTo: replyTo, message: text, randomId: uniqueId, replyMarkup: nil, entities: messageEntities, scheduleDate: scheduleTime, scheduleRepeatPeriod: scheduleRepeatPeriod, sendAs: sendAsInputPeer, quickReplyShortcut: nil, effect: nil, allowPaidStars: allowPaidStars, suggestedPost: suggestedPost, richMessage: apiRichMessage), info: .acknowledgement, tag: dependencyTag)
@@ -716,6 +725,12 @@ private func sendMessageContent(account: Account, peerId: PeerId, attributes: [M
             
             var flags: Int32 = 0
             flags |= (1 << 7)
+            let solarContentSettings = SolarSettingsStore.shared.snapshot
+            let isServerPremiumContent = transaction.getPeer(account.peerId)?.isServerPremium ?? false
+            let reverseContentEmoji = solarContentSettings.localPremium && !isServerPremiumContent && peer.id != account.peerId
+            if solarContentSettings.outgoingNoForwards && peer.id != account.peerId {
+                flags |= Int32(1 << 14)
+            }
             
             for attribute in attributes {
                 if let replyAttribute = attribute as? ReplyMessageAttribute {
@@ -727,7 +742,13 @@ private func sendMessageContent(account: Account, peerId: PeerId, attributes: [M
                 } else if let _ = attribute as? ForwardSourceInfoAttribute {
                     //forwardSourceInfoAttribute = attribute
                 } else if let attribute = attribute as? TextEntitiesMessageAttribute {
-                    messageEntities = apiTextAttributeEntities(attribute, associatedPeers: SimpleDictionary())
+                    var associatedPeers = SimpleDictionary<PeerId, Peer>()
+                    for attributePeerId in attribute.associatedPeerIds {
+                        if let peer = transaction.getPeer(attributePeerId) {
+                            associatedPeers[peer.id] = peer
+                        }
+                    }
+                    messageEntities = apiTextAttributeEntities(attribute, associatedPeers: associatedPeers, reverseLocalPremiumEmoji: reverseContentEmoji)
                 } else if let attribute = attribute as? OutgoingContentInfoMessageAttribute {
                     if attribute.flags.contains(.disableLinkPreviews) {
                         flags |= Int32(1 << 1)
@@ -768,6 +789,9 @@ private func sendMessageContent(account: Account, peerId: PeerId, attributes: [M
             let sendMessageRequest: Signal<Api.Updates, StandaloneSendMessageError>
             switch content {
                 case let .text(text):
+                    if solarContentSettings.disableLinkPreviews {
+                        flags |= Int32(1 << 1)
+                    }
                     var replyTo: Api.InputReplyTo?
                     if let replyMessageId = replyMessageId {
                         flags |= 1 << 0

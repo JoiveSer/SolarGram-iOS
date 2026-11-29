@@ -2222,14 +2222,27 @@ public final class ChatListNode: ListViewImpl {
         } else {
             sideListParentPeer = .single(nil)
         }
+        let solarNodeState = SolarSettingsStore.shared.signal
+        |> map { ($0.localPremium, $0.hiddenChatIds, $0.hiddenChatsRevealed, $0.chatStreaksEnabled, $0.streakMinDays, $0.streakOnlyPrivate, $0.streakPinnedPeerIds, $0.unreadChatsFirst) }
+        |> distinctUntilChanged { lhs, rhs in
+            return lhs.0 == rhs.0
+                && lhs.1 == rhs.1
+                && lhs.2 == rhs.2
+                && lhs.3 == rhs.3
+                && lhs.4 == rhs.4
+                && lhs.5 == rhs.5
+                && lhs.6 == rhs.6
+                && lhs.7 == rhs.7
+        }
         let accountIsPremium = combineLatest(
             context.engine.data.subscribe(
                 TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
             ),
-            sideListParentPeer
+            sideListParentPeer,
+            solarNodeState
         )
-        |> map { accountPeer, parentPeer -> ChatListNodeAccountPeerState in
-            return ChatListNodeAccountPeerState(isPremium: accountPeer?.isPremium ?? false, parentPeer: parentPeer)
+        |> map { accountPeer, parentPeer, solar -> ChatListNodeAccountPeerState in
+            return ChatListNodeAccountPeerState(isPremium: (accountPeer?.isPremium ?? false) || solar.0, parentPeer: parentPeer)
         }
         |> distinctUntilChanged
         

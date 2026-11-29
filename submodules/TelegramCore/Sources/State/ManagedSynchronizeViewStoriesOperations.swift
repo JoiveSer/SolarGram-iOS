@@ -119,7 +119,7 @@ func managedSynchronizeViewStoriesOperations(postbox: Postbox, network: Network,
 }
 
 private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager: AccountStateManager, peer: Peer, operation: SynchronizeViewStoriesOperation) -> Signal<Void, NoError> {
-    if SolarSettingsStore.shared.snapshot.ghostHideStoryViews {
+    if SolarSettingsStore.shared.shouldHideStoryViews(peerId: peer.id.toInt64()) {
         return .complete()
     }
     guard let inputPeer = apiInputPeer(peer) else {

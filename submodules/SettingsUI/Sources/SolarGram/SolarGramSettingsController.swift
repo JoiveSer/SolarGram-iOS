@@ -8,66 +8,93 @@ import ItemListUI
 import PresentationDataUtils
 import AccountContext
 import UndoUI
+import LocalAuth
 
 // MARK: - Root Hub Controller
 
 private final class SolarHubArguments {
-    let openGhostMode: () -> Void
+    let openAnonymousControls: () -> Void
+    let enableFullAnonymity: () -> Void
+    let disableGhostFlags: () -> Void
     let openAntiRecall: () -> Void
+    let openStreaksManager: () -> Void
     let openOutgoingGuard: () -> Void
     let openExclusives: () -> Void
     let openFilters: () -> Void
     let openAppearance: () -> Void
     let openArchive: () -> Void
     let openRadar: () -> Void
+    let exportBackup: () -> Void
+    let importBackup: () -> Void
 
     init(
-        openGhostMode: @escaping () -> Void,
+        openAnonymousControls: @escaping () -> Void,
+        enableFullAnonymity: @escaping () -> Void,
+        disableGhostFlags: @escaping () -> Void,
         openAntiRecall: @escaping () -> Void,
+        openStreaksManager: @escaping () -> Void,
         openOutgoingGuard: @escaping () -> Void,
         openExclusives: @escaping () -> Void,
         openFilters: @escaping () -> Void,
         openAppearance: @escaping () -> Void,
         openArchive: @escaping () -> Void,
-        openRadar: @escaping () -> Void
+        openRadar: @escaping () -> Void,
+        exportBackup: @escaping () -> Void,
+        importBackup: @escaping () -> Void
     ) {
-        self.openGhostMode = openGhostMode
+        self.openAnonymousControls = openAnonymousControls
+        self.enableFullAnonymity = enableFullAnonymity
+        self.disableGhostFlags = disableGhostFlags
         self.openAntiRecall = openAntiRecall
+        self.openStreaksManager = openStreaksManager
         self.openOutgoingGuard = openOutgoingGuard
         self.openExclusives = openExclusives
         self.openFilters = openFilters
         self.openAppearance = openAppearance
         self.openArchive = openArchive
         self.openRadar = openRadar
+        self.exportBackup = exportBackup
+        self.importBackup = importBackup
     }
 }
 
 private enum SolarHubSection: Int32 {
+    case quickShield
     case categories
     case quickVault
     case about
 }
 
 private enum SolarHubEntry: ItemListNodeEntry {
-    case header
-    case ghostMode(String)
+    case shieldHeader
+    case shieldEnableAll
+    case shieldDisableGhost(Bool)
+    case shieldFooter(Int, Bool, Int)
+
+    case categoriesHeader
+    case anonymousControls(String, String?)
     case antiRecall(String)
-    case outgoingGuard(String)
+    case streaksManager(String)
     case exclusives(String)
-    case filters(String)
+    case outgoingGuard(String)
+    case filters(String, String?)
     case appearance(String)
     case categoriesFooter
 
     case vaultHeader
     case archive(String)
     case radar(String)
+    case exportBackup
+    case importBackup
     case aboutText
 
     var section: ItemListSectionId {
         switch self {
-        case .header, .ghostMode, .antiRecall, .outgoingGuard, .exclusives, .filters, .appearance, .categoriesFooter:
+        case .shieldHeader, .shieldEnableAll, .shieldDisableGhost, .shieldFooter:
+            return SolarHubSection.quickShield.rawValue
+        case .categoriesHeader, .anonymousControls, .antiRecall, .streaksManager, .exclusives, .outgoingGuard, .filters, .appearance, .categoriesFooter:
             return SolarHubSection.categories.rawValue
-        case .vaultHeader, .archive, .radar:
+        case .vaultHeader, .archive, .radar, .exportBackup, .importBackup:
             return SolarHubSection.quickVault.rawValue
         case .aboutText:
             return SolarHubSection.about.rawValue
@@ -76,18 +103,25 @@ private enum SolarHubEntry: ItemListNodeEntry {
 
     var stableId: Int32 {
         switch self {
-        case .header: return 0
-        case .ghostMode: return 1
-        case .antiRecall: return 2
-        case .outgoingGuard: return 3
-        case .exclusives: return 4
-        case .filters: return 5
-        case .appearance: return 6
-        case .categoriesFooter: return 7
-        case .vaultHeader: return 10
-        case .archive: return 11
-        case .radar: return 12
-        case .aboutText: return 20
+        case .shieldHeader: return 0
+        case .shieldEnableAll: return 1
+        case .shieldDisableGhost: return 2
+        case .shieldFooter: return 3
+        case .categoriesHeader: return 10
+        case .anonymousControls: return 11
+        case .antiRecall: return 12
+        case .streaksManager: return 13
+        case .exclusives: return 14
+        case .outgoingGuard: return 15
+        case .filters: return 16
+        case .appearance: return 17
+        case .categoriesFooter: return 18
+        case .vaultHeader: return 30
+        case .archive: return 31
+        case .radar: return 32
+        case .exportBackup: return 33
+        case .importBackup: return 34
+        case .aboutText: return 50
         }
     }
 
@@ -98,47 +132,60 @@ private enum SolarHubEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let arguments = arguments as! SolarHubArguments
         switch self {
-        case .header:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "МОДУЛИ SOLARGRAM", sectionId: self.section)
-        case let .ghostMode(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Режим призрака (Ghost Mode)", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openGhostMode() })
+        case .shieldHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ЩИТ ПРИВАТНОСТИ • SOLARGRAM v1.1", sectionId: self.section)
+        case .shieldEnableAll:
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "🛡 Включить максимальную анонимность", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.enableFullAnonymity() })
+        case let .shieldDisableGhost(anyGhost):
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Сбросить флаги невидимки", kind: anyGhost ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+                if anyGhost {
+                    arguments.disableGhostFlags()
+                }
+            })
+        case let .shieldFooter(activeCount, localPrem, vaultCount):
+            let premState = localPrem ? "ON" : "OFF"
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Активных защит Anonymous Controls: \(activeCount)/12 • Local Premium: \(premState) • В архиве: \(vaultCount) зап."), sectionId: self.section)
+
+        case .categoriesHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "РАЗДЕЛЫ SOLARGRAM", sectionId: self.section)
+        case let .anonymousControls(status, badge):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.security, title: "Anonymous Controls", titleBadge: badge, label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAnonymousControls() })
         case let .antiRecall(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Анти-удаление и история", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAntiRecall() })
-        case let .outgoingGuard(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Защита исходящих (OutgoingGuard)", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openOutgoingGuard() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.deleteChats, title: "Анти-удаление и Медиа", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAntiRecall() })
+        case let .streaksManager(status):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.stories, title: "Огоньки в чатах 🔥", titleBadge: "ADMIN", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStreaksManager() })
         case let .exclusives(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Эксклюзивы SolarGram", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openExclusives() })
-        case let .filters(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Фильтры и контент", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openFilters() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.notifications, title: "Радар, Сторис, ЧС и PIN", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openExclusives() })
+        case let .outgoingGuard(status):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.privateChats, title: "Исходящий фильтр (OutgoingGuard)", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openOutgoingGuard() })
+        case let .filters(status, badge):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.premium, title: "Фильтры и Local Premium", titleBadge: badge, label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openFilters() })
         case let .appearance(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Интерфейс и подтверждения", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAppearance() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.appearance, title: "Интерфейс и подтверждения", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAppearance() })
         case .categoriesFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Нативный iOS-порт SolarGram v1.0.2 с прямыми хуками в TelegramCore, Postbox и UI без промежуточных обёрток."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain("SolarGram v1.1 • 1:1 паритет iOS и Desktop: прямые хуки в TelegramCore и UI без сторонних прослоек."), sectionId: self.section)
 
         case .vaultHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ХРАНИЛИЩЕ И ЖУРНАЛЫ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "АРХИВ И РЕЗЕРВНАЯ КОПИЯ", sectionId: self.section)
         case let .archive(summary):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Архив сообщений (удалённые / правки)", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.savedMessages, title: "Архив сообщений (удалённые / правки)", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
         case let .radar(summary):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Радар активности", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadar() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.clock, title: "Журнал Радара активности", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadar() })
+        case .exportBackup:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.dataAndStorage, title: "Экспорт настроек SolarGram (JSON)", label: "Поделиться", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.exportBackup() })
+        case .importBackup:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.devices, title: "Импорт настроек SolarGram (JSON)", label: "Вставить", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.importBackup() })
 
         case .aboutText:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("SolarGram iOS • 1:1 Parity • release-13.2 Core"), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain("SolarGram v1.1 • iOS / Desktop Parity Build"), sectionId: self.section)
         }
     }
 }
 
 private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
-    let ghostCount = [
-        settings.ghostHideReadReceipts,
-        settings.ghostHideStoryViews,
-        settings.ghostHideOnline,
-        settings.ghostHideTyping,
-        settings.ghostHideUploadProgress,
-        settings.eternalOnline,
-        settings.silentSendInGhostMode
-    ].filter { $0 }.count
-    let ghostStatus = ghostCount == 0 ? "Выкл" : "\(ghostCount) вкл"
+    let activeAnon = settings.activeAnonymousControlCount
+    let anonStatus = settings.anonymousSectionPasscodeEnabled ? "🔒 \(activeAnon) вкл" : "\(activeAnon) вкл"
+    let anonBadge: String? = settings.anonymousSectionPasscodeEnabled ? "PIN" : (settings.isFullGhostEnabled ? "FULL" : nil)
 
     let outgoingCount = [
         settings.stripTrackingOnSend,
@@ -154,6 +201,7 @@ private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
     let exclusiveCount = [
         settings.chatStreaksEnabled,
         settings.activityRadarEnabled,
+        settings.presenceOnlineAlerts,
         settings.storyAutoHideEnabled,
         settings.channelAutoBanEnabled,
         settings.duressPasscodeEnabled
@@ -170,51 +218,193 @@ private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
     ].filter { $0 }.count
 
     let stats = SolarMessageVault.shared.statsSummary()
+    let vaultCount = stats.deletedCount + stats.editedCount
     let radarCount = SolarActivityRadarStore.shared.events().count
+    let streakCount = SolarStreakStore.shared.allStreaks().count
 
     return [
-        .header,
-        .ghostMode(ghostStatus),
-        .antiRecall(settings.deletedSaveMode.title),
-        .outgoingGuard("\(outgoingCount) актив."),
+        .shieldHeader,
+        .shieldEnableAll,
+        .shieldDisableGhost(settings.isAnyGhostFlagEnabled),
+        .shieldFooter(activeAnon, settings.localPremium, vaultCount),
+        .categoriesHeader,
+        .anonymousControls(anonStatus, anonBadge),
+        .antiRecall("\(settings.deletedSaveMode.title) • \(settings.attachmentsMaxSizeMb) МБ"),
+        .streaksManager(settings.chatStreaksEnabled ? "\(streakCount) актив." : "Выкл"),
         .exclusives("\(exclusiveCount) актив."),
-        .filters("\(filterCount) актив."),
+        .outgoingGuard("\(outgoingCount) актив."),
+        .filters("\(filterCount) актив.", settings.localPremium ? "PREM" : nil),
         .appearance(settings.peerIdDisplayMode.title),
         .categoriesFooter,
         .vaultHeader,
-        .archive("\(stats.deletedCount + stats.editedCount)"),
+        .archive("\(vaultCount)"),
         .radar("\(radarCount)"),
+        .exportBackup,
+        .importBackup,
         .aboutText
     ]
 }
 
 public func solarGramSettingsController(context: AccountContext) -> ViewController {
-    var pushControllerImpl: ((ViewController) -> Void)?
+    let controllerBox = SolarControllerBox()
+    let unlockedAnonAtomic = Atomic<Bool>(value: false)
+
+    let presentUndo: (UndoOverlayContent) -> Void = { content in
+        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+        controllerBox.controller?.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, action: { _ in return false }), in: .current)
+    }
+
+    let promptAnonPasscodeAndOpen: () -> Void = {
+        let settings = SolarSettingsStore.shared.snapshot
+        if !settings.anonymousSectionPasscodeEnabled || unlockedAnonAtomic.with({ $0 }) {
+            controllerBox.controller?.push(solarAnonymousControlsController(context: context))
+            return
+        }
+        if !settings.anonymousPasscodeHash.isEmpty {
+            guard let host = solarTopMostHost(from: controllerBox.controller) else { return }
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            let alert = UIAlertController(
+                title: "Anonymous Controls 🔒",
+                message: "Введите PIN-код раздела для доступа к настройкам анонимности.",
+                preferredStyle: .alert
+            )
+            alert.addTextField { tf in
+                tf.placeholder = "PIN-код"
+                tf.isSecureTextEntry = true
+                tf.keyboardType = .numberPad
+            }
+            alert.addAction(UIAlertAction(title: "Открыть", style: .default) { [weak alert] _ in
+                let entered = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if SolarDuressSecurity.checkAnonymousPin(entered) {
+                    _ = unlockedAnonAtomic.swap(true)
+                    controllerBox.controller?.push(solarAnonymousControlsController(context: context))
+                } else {
+                    presentUndo(.info(title: nil, text: "Неверный PIN-код Anonymous Controls", timeout: nil, customUndoText: nil))
+                }
+            })
+            if LocalAuth.biometricAuthentication != nil {
+                alert.addAction(UIAlertAction(title: "Face ID / Touch ID", style: .default) { _ in
+                    let _ = (LocalAuth.auth(reason: "Доступ к Anonymous Controls SolarGram")
+                    |> deliverOnMainQueue).startStandalone(next: { ok, _ in
+                        if ok {
+                            _ = unlockedAnonAtomic.swap(true)
+                            controllerBox.controller?.push(solarAnonymousControlsController(context: context))
+                        }
+                    })
+                })
+            }
+            alert.addAction(UIAlertAction(title: presentationData.strings.Common_Cancel, style: .cancel, handler: nil))
+            host.present(alert, animated: true)
+            return
+        }
+        if LocalAuth.biometricAuthentication != nil {
+            let _ = (LocalAuth.auth(reason: "Доступ к Anonymous Controls SolarGram")
+            |> deliverOnMainQueue).startStandalone(next: { ok, _ in
+                if ok {
+                    _ = unlockedAnonAtomic.swap(true)
+                    controllerBox.controller?.push(solarAnonymousControlsController(context: context))
+                }
+            })
+        } else {
+            controllerBox.controller?.push(solarAnonymousControlsController(context: context))
+        }
+    }
 
     let arguments = SolarHubArguments(
-        openGhostMode: { pushControllerImpl?(solarGhostModeController(context: context)) },
-        openAntiRecall: { pushControllerImpl?(solarAntiRecallController(context: context)) },
-        openOutgoingGuard: { pushControllerImpl?(solarOutgoingGuardController(context: context)) },
-        openExclusives: { pushControllerImpl?(solarExclusivesController(context: context)) },
-        openFilters: { pushControllerImpl?(solarFiltersController(context: context)) },
-        openAppearance: { pushControllerImpl?(solarAppearanceController(context: context)) },
-        openArchive: { pushControllerImpl?(solarMessageArchiveController(context: context)) },
-        openRadar: { pushControllerImpl?(solarActivityRadarController(context: context)) }
+        openAnonymousControls: promptAnonPasscodeAndOpen,
+        enableFullAnonymity: {
+            SolarSettingsStore.shared.update { s in
+                s.ghostHideReadReceipts = true
+                s.ghostHideStoryViews = true
+                s.ghostHideOnline = true
+                s.ghostHideTyping = true
+                s.ghostHideUploadProgress = true
+                s.eternalOnline = false
+                s.sendOfflinePacketAfterOnline = false
+                s.forceRelayCalls = true
+                s.stripImageExif = true
+                s.disableLinkPreviews = true
+                s.confirmExternalLinks = true
+                s.outgoingNoForwards = true
+            }
+            presentUndo(.succeed(text: "Максимальная анонимность включена", timeout: nil, customUndoText: nil))
+        },
+        disableGhostFlags: {
+            SolarSettingsStore.shared.setAllGhostFlags(false)
+            presentUndo(.info(title: nil, text: "Флаги сетевой невидимки сброшены", timeout: nil, customUndoText: nil))
+        },
+        openAntiRecall: { controllerBox.controller?.push(solarAntiRecallController(context: context)) },
+        openStreaksManager: { controllerBox.controller?.push(solarStreaksManagerController(context: context)) },
+        openOutgoingGuard: { controllerBox.controller?.push(solarOutgoingGuardController(context: context)) },
+        openExclusives: { controllerBox.controller?.push(solarExclusivesController(context: context)) },
+        openFilters: { controllerBox.controller?.push(solarFiltersController(context: context)) },
+        openAppearance: { controllerBox.controller?.push(solarAppearanceController(context: context)) },
+        openArchive: { controllerBox.controller?.push(solarMessageArchiveController(context: context)) },
+        openRadar: { controllerBox.controller?.push(solarActivityRadarController(context: context)) },
+        exportBackup: {
+            guard let json = SolarSettingsStore.shared.exportBackupJsonString() else {
+                presentUndo(.info(title: nil, text: "Не удалось сформировать JSON", timeout: nil, customUndoText: nil))
+                return
+            }
+            UIPasteboard.general.string = json
+            let tempUrl = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("solargram_settings_v1.1.json")
+            try? json.data(using: .utf8)?.write(to: tempUrl, options: [.atomic])
+            if let host = solarTopMostHost(from: controllerBox.controller) {
+                let activity = UIActivityViewController(activityItems: [tempUrl], applicationActivities: nil)
+                if let popover = activity.popoverPresentationController {
+                    popover.sourceView = host.view
+                    popover.sourceRect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.midY, width: 1, height: 1)
+                }
+                host.present(activity, animated: true)
+            }
+            presentUndo(.copy(text: "JSON настроек скопирован и готов к экспорту"))
+        },
+        importBackup: {
+            guard let host = solarTopMostHost(from: controllerBox.controller) else { return }
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            let alert = UIAlertController(
+                title: "Импорт настроек SolarGram",
+                message: "Вставьте JSON резервной копии ниже или нажмите «Из буфера обмена».",
+                preferredStyle: .alert
+            )
+            alert.addTextField { tf in
+                tf.placeholder = "{ \"ghostHideOnline\": true, ... }"
+            }
+            alert.addAction(UIAlertAction(title: "Импортировать", style: .default) { [weak alert] _ in
+                let text = alert?.textFields?.first?.text ?? ""
+                if SolarSettingsStore.shared.importBackupJsonString(text) {
+                    presentUndo(.succeed(text: "Настройки SolarGram импортированы", timeout: nil, customUndoText: nil))
+                } else {
+                    presentUndo(.info(title: nil, text: "Некорректный формат JSON", timeout: nil, customUndoText: nil))
+                }
+            })
+            alert.addAction(UIAlertAction(title: "Из буфера обмена", style: .default) { _ in
+                let clip = UIPasteboard.general.string ?? ""
+                if SolarSettingsStore.shared.importBackupJsonString(clip) {
+                    presentUndo(.succeed(text: "Настройки импортированы из буфера", timeout: nil, customUndoText: nil))
+                } else {
+                    presentUndo(.info(title: nil, text: "Буфер не содержит валидный JSON", timeout: nil, customUndoText: nil))
+                }
+            })
+            alert.addAction(UIAlertAction(title: presentationData.strings.Common_Cancel, style: .cancel, handler: nil))
+            host.present(alert, animated: true)
+        }
     )
 
     let signal = combineLatest(queue: .mainQueue(),
         context.sharedContext.presentationData,
-        SolarSettingsStore.shared.signal
+        SolarSettingsStore.shared.signal,
+        SolarStreakStore.shared.updatedSignal
     )
     |> deliverOnMainQueue
-    |> map { presentationData, settings -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { presentationData, settings, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
         var updatedPresentationData = presentationData
         updatedPresentationData = updatedPresentationData.withUpdated(theme: updatedPresentationData.theme.withModalBlocksBackground())
         let itemListPresentationData = ItemListPresentationData(updatedPresentationData)
 
         let controllerState = ItemListControllerState(
             presentationData: itemListPresentationData,
-            title: .text("SolarGram Settings"),
+            title: .text("SolarGram v1.1"),
             leftNavigationButton: nil,
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -229,13 +419,11 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
     }
 
     let controller = ItemListController(context: context, state: signal)
-    pushControllerImpl = { [weak controller] c in
-        controller?.push(c)
-    }
+    controllerBox.controller = controller
     return controller
 }
 
-// MARK: - 1. Ghost Mode Controller
+// MARK: - 1. Anonymous Controls Controller (Ghost Mode + Privacy Hardening)
 
 private final class SolarBoolArguments {
     let toggle: (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void
@@ -247,29 +435,91 @@ private final class SolarBoolArguments {
     }
 }
 
+private final class SolarAnonArguments {
+    let toggle: (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void
+    let updatePinDraft: (String) -> Void
+    let savePin: () -> Void
+    let clearPin: () -> Void
+    let openPerChatExclusions: (SolarPerChatPrivacyKind) -> Void
+    let applyPreset: (Bool) -> Void
+
+    init(
+        toggle: @escaping (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void,
+        updatePinDraft: @escaping (String) -> Void,
+        savePin: @escaping () -> Void,
+        clearPin: @escaping () -> Void,
+        openPerChatExclusions: @escaping (SolarPerChatPrivacyKind) -> Void,
+        applyPreset: @escaping (Bool) -> Void
+    ) {
+        self.toggle = toggle
+        self.updatePinDraft = updatePinDraft
+        self.savePin = savePin
+        self.clearPin = clearPin
+        self.openPerChatExclusions = openPerChatExclusions
+        self.applyPreset = applyPreset
+    }
+}
+
 private enum SolarGhostSection: Int32 {
-    case toggles
+    case stealth
+    case hardening
+    case perChat
+    case passcode
     case presets
 }
 
 private enum SolarGhostEntry: ItemListNodeEntry {
-    case header
+    case stealthHeader
     case hideRead(Bool)
     case hideStories(Bool)
     case hideOnline(Bool)
+    case sendOfflineAfterOnline(Bool)
     case hideTyping(Bool)
     case hideUpload(Bool)
     case eternalOnline(Bool)
     case markReadAfterSend(Bool)
     case silentSend(Bool)
-    case footer
+    case spySaveReadMarks(Bool)
+    case stealthFooter
+
+    case hardeningHeader
+    case forceRelayCalls(Bool)
+    case callConfirmation(Bool)
+    case stripImageExif(Bool)
+    case disableLinkPreviews(Bool)
+    case autoRejectSecretChats(Bool)
+    case confirmExternalLinks(Bool)
+    case hideFromBlocked(Bool)
+    case outgoingNoForwards(Bool)
+    case suggestGhostBeforeStory(Bool)
+    case hardeningFooter
+
+    case perChatHeader
+    case readExclusions(Int)
+    case typingExclusions(Int)
+    case storyExclusions(Int)
+    case perChatFooter
+
+    case passcodeHeader
+    case passcodeEnabled(Bool)
+    case passcodeInput(String, Bool)
+    case savePasscode
+    case clearPasscode(Bool)
+    case passcodeFooter
+
     case enableAll
     case disableAll
 
     var section: ItemListSectionId {
         switch self {
-        case .header, .hideRead, .hideStories, .hideOnline, .hideTyping, .hideUpload, .eternalOnline, .markReadAfterSend, .silentSend, .footer:
-            return SolarGhostSection.toggles.rawValue
+        case .stealthHeader, .hideRead, .hideStories, .hideOnline, .sendOfflineAfterOnline, .hideTyping, .hideUpload, .eternalOnline, .markReadAfterSend, .silentSend, .spySaveReadMarks, .stealthFooter:
+            return SolarGhostSection.stealth.rawValue
+        case .hardeningHeader, .forceRelayCalls, .callConfirmation, .stripImageExif, .disableLinkPreviews, .autoRejectSecretChats, .confirmExternalLinks, .hideFromBlocked, .outgoingNoForwards, .suggestGhostBeforeStory, .hardeningFooter:
+            return SolarGhostSection.hardening.rawValue
+        case .perChatHeader, .readExclusions, .typingExclusions, .storyExclusions, .perChatFooter:
+            return SolarGhostSection.perChat.rawValue
+        case .passcodeHeader, .passcodeEnabled, .passcodeInput, .savePasscode, .clearPasscode, .passcodeFooter:
+            return SolarGhostSection.passcode.rawValue
         case .enableAll, .disableAll:
             return SolarGhostSection.presets.rawValue
         }
@@ -277,18 +527,46 @@ private enum SolarGhostEntry: ItemListNodeEntry {
 
     var stableId: Int32 {
         switch self {
-        case .header: return 0
+        case .stealthHeader: return 0
         case .hideRead: return 1
         case .hideStories: return 2
         case .hideOnline: return 3
-        case .hideTyping: return 4
-        case .hideUpload: return 5
-        case .eternalOnline: return 6
-        case .markReadAfterSend: return 7
-        case .silentSend: return 8
-        case .footer: return 9
-        case .enableAll: return 10
-        case .disableAll: return 11
+        case .sendOfflineAfterOnline: return 4
+        case .hideTyping: return 5
+        case .hideUpload: return 6
+        case .eternalOnline: return 7
+        case .markReadAfterSend: return 8
+        case .silentSend: return 9
+        case .spySaveReadMarks: return 10
+        case .stealthFooter: return 11
+
+        case .hardeningHeader: return 20
+        case .forceRelayCalls: return 21
+        case .callConfirmation: return 22
+        case .stripImageExif: return 23
+        case .disableLinkPreviews: return 24
+        case .autoRejectSecretChats: return 25
+        case .confirmExternalLinks: return 26
+        case .hideFromBlocked: return 27
+        case .outgoingNoForwards: return 28
+        case .suggestGhostBeforeStory: return 29
+        case .hardeningFooter: return 30
+
+        case .perChatHeader: return 40
+        case .readExclusions: return 41
+        case .typingExclusions: return 42
+        case .storyExclusions: return 43
+        case .perChatFooter: return 44
+
+        case .passcodeHeader: return 60
+        case .passcodeEnabled: return 61
+        case .passcodeInput: return 62
+        case .savePasscode: return 63
+        case .clearPasscode: return 64
+        case .passcodeFooter: return 65
+
+        case .enableAll: return 80
+        case .disableAll: return 81
         }
     }
 
@@ -297,16 +575,18 @@ private enum SolarGhostEntry: ItemListNodeEntry {
     }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        let arguments = arguments as! SolarBoolArguments
+        let arguments = arguments as! SolarAnonArguments
         switch self {
-        case .header:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "СЕТЕВАЯ НЕВИДИМОСТЬ", sectionId: self.section)
+        case .stealthHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "СЕТЕВАЯ НЕВИДИМКА (GHOST)", sectionId: self.section)
         case let .hideRead(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Не читать сообщения (readHistory)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideReadReceipts, $0) })
         case let .hideStories(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Не отправлять просмотры сторис", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideStoryViews, $0) })
         case let .hideOnline(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать онлайн-статус", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideOnline, $0) })
+        case let .sendOfflineAfterOnline(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Вспышка онлайн (~1.5с при входе)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.sendOfflinePacketAfterOnline, $0) })
         case let .hideTyping(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать «печатает...»", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideTyping, $0) })
         case let .hideUpload(v):
@@ -316,61 +596,197 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case let .markReadAfterSend(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Читать чат при отправке ответа", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.markReadAfterSend, $0) })
         case let .silentSend(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Отправка без звука в Ghost-режиме", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.silentSendInGhostMode, $0) })
-        case .footer:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Подавляет исходящие MTProto-запросы прямо в TelegramCore. При включённом «Скрывать онлайн» вечный онлайн блокируется."), sectionId: self.section)
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Отправка без звука в режиме призрака", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.silentSendInGhostMode, $0) })
+        case let .spySaveReadMarks(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Локально сохранять мои прочитанные сообщения", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.spySaveReadMarks, $0) })
+        case .stealthFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Отключение «Читать чат при отправке ответа» позволяет отвечать в личке, оставляя собеседника с непрочитанными (тролль-режим). При «Скрывать онлайн» вечный онлайн блокируется."), sectionId: self.section)
+
+        case .hardeningHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПРИВАТНОСТЬ И ЗАЩИТА ОТ УТЕЧЕК", sectionId: self.section)
+        case let .forceRelayCalls(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Звонки только через Relay (без P2P / IP)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forceRelayCalls, $0) })
+        case let .callConfirmation(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать исходящие звонки", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.callConfirmation, $0) })
+        case let .stripImageExif(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Вырезать EXIF / GPS из отправляемых фото", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripImageExif, $0) })
+        case let .disableLinkPreviews(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Блокировать серверный превью ссылок", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableLinkPreviews, $0) })
+        case let .autoRejectSecretChats(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Автоматически отклонять секретные чаты", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.autoRejectSecretChats, $0) })
+        case let .confirmExternalLinks(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать открытие внешних ссылок", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.confirmExternalLinks, $0) })
+        case let .hideFromBlocked(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать сообщения от заблокированных", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideFromBlocked, $0) })
+        case let .outgoingNoForwards(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Запрещать пересылку моих исходящих", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.outgoingNoForwards, $0) })
+        case let .suggestGhostBeforeStory(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Предупреждать перед сторис без призрака", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.suggestGhostModeBeforeViewingStory, $0) })
+        case .hardeningFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("«Запрещать пересылку моих исходящих» добавляет флаг NoForwards при отправке в поддерживаемых чатах, ограничивая пересылку и сохранение на стороне клиента."), sectionId: self.section)
+
+        case .perChatHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПЕРСОНАЛЬНЫЕ ПРАВИЛА ПО ЧАТАМ", sectionId: self.section)
+        case let .readExclusions(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Исключения отметок прочтения", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.readReceipts) })
+        case let .typingExclusions(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Исключения статуса «печатает...»", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.typingIndicator) })
+        case let .storyExclusions(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Исключения просмотра сторис", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.storyViews) })
+        case .perChatFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Вы также можете настраивать правила чтения и набора прямо на экране профиля нужного контакта или группы."), sectionId: self.section)
+
+        case .passcodeHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "БЛОКИРОВКА РАЗДЕЛА (PIN / FACE ID)", sectionId: self.section)
+        case let .passcodeEnabled(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Запрашивать код / Face ID при входе", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.anonymousSectionPasscodeEnabled, $0) })
+        case let .passcodeInput(draft, hasSaved):
+            return ItemListSingleLineInputItem(
+                presentationData: presentationData,
+                systemStyle: .glass,
+                title: NSAttributedString(string: "PIN", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
+                text: draft,
+                placeholder: hasSaved ? "Задан (введите новый для смены)" : "Введите 4-12 цифр",
+                type: .password,
+                returnKeyType: .done,
+                clearType: .always,
+                maxLength: 16,
+                sectionId: self.section,
+                textUpdated: { arguments.updatePinDraft($0) },
+                action: { arguments.savePin() }
+            )
+        case .savePasscode:
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранить PIN Anonymous Controls", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.savePin() })
+        case let .clearPasscode(hasSaved):
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: hasSaved ? "Удалить сохранённый PIN" : "PIN не задан", kind: hasSaved ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+                if hasSaved {
+                    arguments.clearPin()
+                }
+            })
+        case .passcodeFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Хранится локально в виде SHA-256 хеша. Если на устройстве активен Face ID / Touch ID, вход поддерживается и по биометрии."), sectionId: self.section)
+
         case .enableAll:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Включить полный Ghost Mode", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.customAction?(1) })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Включить полный Anonymous Preset", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.applyPreset(true) })
         case .disableAll:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Отключить все флаги призрака", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.customAction?(0) })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Отключить все флаги невидимки", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.applyPreset(false) })
         }
     }
 }
 
-public func solarGhostModeController(context: AccountContext) -> ViewController {
-    var presentUndoImpl: ((UndoOverlayContent) -> Void)?
+public func solarAnonymousControlsController(context: AccountContext) -> ViewController {
+    let controllerBox = SolarControllerBox()
+    let pinAtomic = Atomic<String>(value: "")
+    let pinPromise = ValuePromise<String>("", ignoreRepeated: true)
 
-    let arguments = SolarBoolArguments(
+    let presentUndo: (UndoOverlayContent) -> Void = { content in
+        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+        controllerBox.controller?.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, action: { _ in return false }), in: .current)
+    }
+
+    let arguments = SolarAnonArguments(
         toggle: { keyPath, next in
             SolarSettingsStore.shared.update { s in s[keyPath: keyPath] = next }
         },
-        customAction: { action in
-            let enable = action == 1
-            SolarSettingsStore.shared.update { s in
-                s.ghostHideReadReceipts = enable
-                s.ghostHideStoryViews = enable
-                s.ghostHideOnline = enable
-                s.ghostHideTyping = enable
-                s.ghostHideUploadProgress = enable
-                if enable {
-                    s.eternalOnline = false
-                }
+        updatePinDraft: { next in
+            _ = pinAtomic.swap(next)
+            pinPromise.set(next)
+        },
+        savePin: {
+            let code = pinAtomic.with { $0 }.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard code.count >= 4 else {
+                presentUndo(.info(title: nil, text: "Минимум 4 символа для PIN", timeout: nil, customUndoText: nil))
+                return
             }
-            presentUndoImpl?(.succeed(text: enable ? "Полный Ghost Mode включён" : "Ghost Mode отключён", timeout: nil, customUndoText: nil))
+            let hash = SolarDuressSecurity.hashPin(code)
+            SolarSettingsStore.shared.update { s in
+                s.anonymousPasscodeHash = hash
+                s.anonymousSectionPasscodeEnabled = true
+            }
+            _ = pinAtomic.swap("")
+            pinPromise.set("")
+            presentUndo(.succeed(text: "PIN для Anonymous Controls сохранён", timeout: nil, customUndoText: nil))
+        },
+        clearPin: {
+            SolarSettingsStore.shared.update { s in
+                s.anonymousPasscodeHash = ""
+                s.anonymousSectionPasscodeEnabled = false
+            }
+            presentUndo(.info(title: nil, text: "PIN удалён", timeout: nil, customUndoText: nil))
+        },
+        openPerChatExclusions: { kind in
+            controllerBox.controller?.push(solarPerChatPrivacyController(context: context, kind: kind))
+        },
+        applyPreset: { enable in
+            if enable {
+                SolarSettingsStore.shared.update { s in
+                    s.ghostHideReadReceipts = true
+                    s.ghostHideStoryViews = true
+                    s.ghostHideOnline = true
+                    s.ghostHideTyping = true
+                    s.ghostHideUploadProgress = true
+                    s.eternalOnline = false
+                    s.sendOfflinePacketAfterOnline = false
+                    s.forceRelayCalls = true
+                    s.stripImageExif = true
+                    s.disableLinkPreviews = true
+                    s.confirmExternalLinks = true
+                    s.outgoingNoForwards = true
+                }
+                presentUndo(.succeed(text: "Максимальный режим анонимности включён", timeout: nil, customUndoText: nil))
+            } else {
+                SolarSettingsStore.shared.setAllGhostFlags(false)
+                presentUndo(.info(title: nil, text: "Сетевая невидимка отключена", timeout: nil, customUndoText: nil))
+            }
         }
     )
 
     let signal = combineLatest(queue: .mainQueue(),
         context.sharedContext.presentationData,
-        SolarSettingsStore.shared.signal
+        SolarSettingsStore.shared.signal,
+        pinPromise.get()
     )
     |> deliverOnMainQueue
-    |> map { presentationData, settings -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { presentationData, settings, pinDraft -> (ItemListControllerState, (ItemListNodeState, Any)) in
         var updatedPresentationData = presentationData
         updatedPresentationData = updatedPresentationData.withUpdated(theme: updatedPresentationData.theme.withModalBlocksBackground())
         let itemListPresentationData = ItemListPresentationData(updatedPresentationData)
 
         let entries: [SolarGhostEntry] = [
-            .header,
+            .stealthHeader,
             .hideRead(settings.ghostHideReadReceipts),
             .hideStories(settings.ghostHideStoryViews),
             .hideOnline(settings.ghostHideOnline),
+            .sendOfflineAfterOnline(settings.sendOfflinePacketAfterOnline),
             .hideTyping(settings.ghostHideTyping),
             .hideUpload(settings.ghostHideUploadProgress),
             .eternalOnline(settings.eternalOnline),
             .markReadAfterSend(settings.markReadAfterSend),
             .silentSend(settings.silentSendInGhostMode),
-            .footer,
+            .spySaveReadMarks(settings.spySaveReadMarks),
+            .stealthFooter,
+            .hardeningHeader,
+            .forceRelayCalls(settings.forceRelayCalls),
+            .callConfirmation(settings.callConfirmation),
+            .stripImageExif(settings.stripImageExif),
+            .disableLinkPreviews(settings.disableLinkPreviews),
+            .autoRejectSecretChats(settings.autoRejectSecretChats),
+            .confirmExternalLinks(settings.confirmExternalLinks),
+            .hideFromBlocked(settings.hideFromBlocked),
+            .outgoingNoForwards(settings.outgoingNoForwards),
+            .suggestGhostBeforeStory(settings.suggestGhostModeBeforeViewingStory),
+            .hardeningFooter,
+            .perChatHeader,
+            .readExclusions(settings.readExclusionModes.count),
+            .typingExclusions(settings.typingExclusionModes.count),
+            .storyExclusions(settings.storyExclusionModes.count),
+            .perChatFooter,
+            .passcodeHeader,
+            .passcodeEnabled(settings.anonymousSectionPasscodeEnabled),
+            .passcodeInput(pinDraft, !settings.anonymousPasscodeHash.isEmpty),
+            .savePasscode,
+            .clearPasscode(!settings.anonymousPasscodeHash.isEmpty),
+            .passcodeFooter,
             .enableAll,
             .disableAll
         ]
@@ -378,7 +794,7 @@ public func solarGhostModeController(context: AccountContext) -> ViewController 
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Режим призрака"),
+                title: .text("Anonymous Controls"),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -388,11 +804,12 @@ public func solarGhostModeController(context: AccountContext) -> ViewController 
     }
 
     let controller = ItemListController(context: context, state: signal)
-    presentUndoImpl = { [weak controller] content in
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        controller?.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, action: { _ in return false }), in: .current)
-    }
+    controllerBox.controller = controller
     return controller
+}
+
+public func solarGhostModeController(context: AccountContext) -> ViewController {
+    return solarAnonymousControlsController(context: context)
 }
 
 // MARK: - 2. Anti-Recall & History Controller
@@ -400,21 +817,27 @@ public func solarGhostModeController(context: AccountContext) -> ViewController 
 private final class SolarAntiRecallArguments {
     let selectMode: (SolarDeletedSaveMode) -> Void
     let toggle: (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void
+    let pickMaxSize: () -> Void
     let setPrefix: (String) -> Void
     let setEditLabel: (String) -> Void
+    let openExcludedChats: () -> Void
     let openArchive: () -> Void
 
     init(
         selectMode: @escaping (SolarDeletedSaveMode) -> Void,
         toggle: @escaping (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void,
+        pickMaxSize: @escaping () -> Void,
         setPrefix: @escaping (String) -> Void,
         setEditLabel: @escaping (String) -> Void,
+        openExcludedChats: @escaping () -> Void,
         openArchive: @escaping () -> Void
     ) {
         self.selectMode = selectMode
         self.toggle = toggle
+        self.pickMaxSize = pickMaxSize
         self.setPrefix = setPrefix
         self.setEditLabel = setEditLabel
+        self.openExcludedChats = openExcludedChats
         self.openArchive = openArchive
     }
 }
@@ -422,7 +845,9 @@ private final class SolarAntiRecallArguments {
 private enum SolarAntiRecallSection: Int32 {
     case mode
     case options
+    case mediaRules
     case labels
+    case exclusions
     case archive
 }
 
@@ -436,12 +861,26 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
     case optionsHeader
     case saveEdits(Bool)
     case saveForBots(Bool)
-    case saveMedia(Bool)
     case semiTransparent(Bool)
+
+    case mediaHeader
+    case saveMedia(Bool)
+    case keepOneViewMedia(Bool)
+    case saveMediaPrivate(Bool)
+    case saveMediaGroups(Bool)
+    case saveMediaChannels(Bool)
+    case saveMediaBots(Bool)
+    case saveMediaStickers(Bool)
+    case mediaMaxSize(Int)
+    case mediaFooter
 
     case labelsHeader
     case deletedPrefix(String)
     case editedLabel(String)
+
+    case exclusionsHeader
+    case excludedChats(Int)
+    case exclusionsFooter
 
     case openArchive(String)
 
@@ -449,10 +888,14 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
         switch self {
         case .modeHeader, .modeOff, .modeUntilRestart, .modePersistent, .modeFooter:
             return SolarAntiRecallSection.mode.rawValue
-        case .optionsHeader, .saveEdits, .saveForBots, .saveMedia, .semiTransparent:
+        case .optionsHeader, .saveEdits, .saveForBots, .semiTransparent:
             return SolarAntiRecallSection.options.rawValue
+        case .mediaHeader, .saveMedia, .keepOneViewMedia, .saveMediaPrivate, .saveMediaGroups, .saveMediaChannels, .saveMediaBots, .saveMediaStickers, .mediaMaxSize, .mediaFooter:
+            return SolarAntiRecallSection.mediaRules.rawValue
         case .labelsHeader, .deletedPrefix, .editedLabel:
             return SolarAntiRecallSection.labels.rawValue
+        case .exclusionsHeader, .excludedChats, .exclusionsFooter:
+            return SolarAntiRecallSection.exclusions.rawValue
         case .openArchive:
             return SolarAntiRecallSection.archive.rawValue
         }
@@ -465,15 +908,32 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
         case .modeUntilRestart: return 2
         case .modePersistent: return 3
         case .modeFooter: return 4
+
         case .optionsHeader: return 10
         case .saveEdits: return 11
         case .saveForBots: return 12
-        case .saveMedia: return 13
-        case .semiTransparent: return 14
-        case .labelsHeader: return 20
-        case .deletedPrefix: return 21
-        case .editedLabel: return 22
-        case .openArchive: return 30
+        case .semiTransparent: return 13
+
+        case .mediaHeader: return 20
+        case .saveMedia: return 21
+        case .keepOneViewMedia: return 22
+        case .saveMediaPrivate: return 23
+        case .saveMediaGroups: return 24
+        case .saveMediaChannels: return 25
+        case .saveMediaBots: return 26
+        case .saveMediaStickers: return 27
+        case .mediaMaxSize: return 28
+        case .mediaFooter: return 29
+
+        case .labelsHeader: return 40
+        case .deletedPrefix: return 41
+        case .editedLabel: return 42
+
+        case .exclusionsHeader: return 50
+        case .excludedChats: return 51
+        case .exclusionsFooter: return 52
+
+        case .openArchive: return 60
         }
     }
 
@@ -493,7 +953,7 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
         case let .modePersistent(selected):
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Навсегда (перезаход)", titleColor: selected ? .accent : .primary, label: selected ? "Активно" : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.selectMode(.persistent) })
         case .modeFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("• «Только до перезахода»: сообщение остаётся с пометкой 🧹 пока приложение открыто, а после перезахода удаляется из Postbox и базы.\n• «Навсегда (перезаход)»: сохраняется в Postbox и на диск в архив постоянно, переживает перезапуск iPhone."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain("• «Только до перезахода»: сообщение остаётся с пометкой 🧹 пока приложение открыто, а после перезахода удаляется из Postbox и базы.\n• «Навсегда (перезаход)»: сохраняется в Postbox и на диск в архив постоянно."), sectionId: self.section)
 
         case .optionsHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПАРАМЕТРЫ АРХИВАЦИИ", sectionId: self.section)
@@ -501,10 +961,29 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "История редактирований", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveEditHistory, $0) })
         case let .saveForBots(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять удалённое у ботов", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveForBots, $0) })
-        case let .saveMedia(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Копировать медиа на диск при удалении", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaOnDelete, $0) })
         case let .semiTransparent(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Полупрозрачный вид удалённых", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.semiTransparentDeleted, $0) })
+
+        case .mediaHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПРАВИЛА СОХРАНЕНИЯ МЕДИА", sectionId: self.section)
+        case let .saveMedia(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Копировать медиа на диск при удалении", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaOnDelete, $0) })
+        case let .keepOneViewMedia(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять исчезающие (1-просмотр) фото/видео", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.keepOneViewMedia, $0) })
+        case let .saveMediaPrivate(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа в личных чатах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaPrivate, $0) })
+        case let .saveMediaGroups(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа в группах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaGroups, $0) })
+        case let .saveMediaChannels(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа в каналах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaChannels, $0) })
+        case let .saveMediaBots(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа у ботов", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaBots, $0) })
+        case let .saveMediaStickers(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять стикеры и GIF-файлы", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaStickers, $0) })
+        case let .mediaMaxSize(mb):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Максимальный размер файла", label: "\(mb) МБ", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.pickMaxSize() })
+        case .mediaFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Тонкие правила позволяют не забивать память iPhone большими файлами из каналов и стикерами."), sectionId: self.section)
 
         case .labelsHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПОМЕТКИ В ЧАТЕ", sectionId: self.section)
@@ -513,14 +992,21 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
         case let .editedLabel(value):
             return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: "Метка", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor), text: value, placeholder: "ред.", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 16, sectionId: self.section, textUpdated: { arguments.setEditLabel($0) }, action: {})
 
+        case .exclusionsHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ИСКЛЮЧЕНИЯ ЧАТОВ", sectionId: self.section)
+        case let .excludedChats(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Чаты без сохранения удалённых", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openExcludedChats() })
+        case .exclusionsFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("В выбранных чатах удалённые и отредактированные сообщения удаляются как в обычном Telegram без архивации."), sectionId: self.section)
+
         case let .openArchive(summary):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Открыть архив сообщений", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.savedMessages, title: "Открыть архив сообщений", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
         }
     }
 }
 
 public func solarAntiRecallController(context: AccountContext) -> ViewController {
-    var pushControllerImpl: ((ViewController) -> Void)?
+    let controllerBox = SolarControllerBox()
 
     let arguments = SolarAntiRecallArguments(
         selectMode: { mode in
@@ -529,14 +1015,44 @@ public func solarAntiRecallController(context: AccountContext) -> ViewController
         toggle: { keyPath, next in
             SolarSettingsStore.shared.update { s in s[keyPath: keyPath] = next }
         },
+        pickMaxSize: {
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            let sheet = ActionSheetController(presentationData: presentationData)
+            let sizes = [8, 16, 32, 64, 128, 256, 512]
+            let items = sizes.map { size in
+                ActionSheetButtonItem(title: "\(size) МБ", color: .accent, action: { [weak sheet] in
+                    sheet?.dismissAnimated()
+                    SolarSettingsStore.shared.update { s in s.attachmentsMaxSizeMb = size }
+                })
+            }
+            sheet.setItemGroups([
+                ActionSheetItemGroup(items: items),
+                ActionSheetItemGroup(items: [
+                    ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak sheet] in
+                        sheet?.dismissAnimated()
+                    })
+                ])
+            ])
+            controllerBox.controller?.present(sheet, in: .window(.root), with: nil)
+        },
         setPrefix: { value in
             SolarSettingsStore.shared.update { s in s.deletedMessagePrefix = value }
         },
         setEditLabel: { value in
             SolarSettingsStore.shared.update { s in s.editedMessageLabel = value }
         },
+        openExcludedChats: {
+            controllerBox.controller?.push(solarIdListManagerController(
+                context: context,
+                title: "Исключения Анти-удаления",
+                footer: "Выбранные чаты, группы и каналы полностью игнорируются хранилищем удалённых сообщений.",
+                keyPath: \.antiRecallExcludedPeerIds,
+                batchAction: .none,
+                storesEncodedPeerIds: true
+            ))
+        },
         openArchive: {
-            pushControllerImpl?(solarMessageArchiveController(context: context))
+            controllerBox.controller?.push(solarMessageArchiveController(context: context))
         }
     )
 
@@ -560,18 +1076,30 @@ public func solarAntiRecallController(context: AccountContext) -> ViewController
             .optionsHeader,
             .saveEdits(settings.saveEditHistory),
             .saveForBots(settings.saveForBots),
-            .saveMedia(settings.saveMediaOnDelete),
             .semiTransparent(settings.semiTransparentDeleted),
+            .mediaHeader,
+            .saveMedia(settings.saveMediaOnDelete),
+            .keepOneViewMedia(settings.keepOneViewMedia),
+            .saveMediaPrivate(settings.saveMediaPrivate),
+            .saveMediaGroups(settings.saveMediaGroups),
+            .saveMediaChannels(settings.saveMediaChannels),
+            .saveMediaBots(settings.saveMediaBots),
+            .saveMediaStickers(settings.saveMediaStickers),
+            .mediaMaxSize(settings.attachmentsMaxSizeMb),
+            .mediaFooter,
             .labelsHeader,
             .deletedPrefix(settings.deletedMessagePrefix),
             .editedLabel(settings.editedMessageLabel),
+            .exclusionsHeader,
+            .excludedChats(settings.antiRecallExcludedPeerIds.count),
+            .exclusionsFooter,
             .openArchive("\(stats.deletedCount + stats.editedCount) зап.")
         ]
 
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Анти-удаление"),
+                title: .text("Анти-удаление и Медиа"),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -581,13 +1109,27 @@ public func solarAntiRecallController(context: AccountContext) -> ViewController
     }
 
     let controller = ItemListController(context: context, state: signal)
-    pushControllerImpl = { [weak controller] c in
-        controller?.push(c)
-    }
+    controllerBox.controller = controller
     return controller
 }
 
 // MARK: - 3. OutgoingGuard Controller
+
+private final class SolarOutgoingArguments {
+    let toggle: (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void
+    let openCustomReplacements: () -> Void
+    let approveCodeOnce: () -> Void
+
+    init(
+        toggle: @escaping (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void,
+        openCustomReplacements: @escaping () -> Void,
+        approveCodeOnce: @escaping () -> Void
+    ) {
+        self.toggle = toggle
+        self.openCustomReplacements = openCustomReplacements
+        self.approveCodeOnce = approveCodeOnce
+    }
+}
 
 private enum SolarOutgoingSection: Int32 {
     case textGuards
@@ -599,6 +1141,7 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
     case stripTracking(Bool)
     case antiCaps(Bool)
     case textReplacements(Bool)
+    case customReplacements(Int)
     case panguSpacing(Bool)
     case stripDisclaimer(Bool)
     case textFooter
@@ -612,7 +1155,7 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .textHeader, .stripTracking, .antiCaps, .textReplacements, .panguSpacing, .stripDisclaimer, .textFooter:
+        case .textHeader, .stripTracking, .antiCaps, .textReplacements, .customReplacements, .panguSpacing, .stripDisclaimer, .textFooter:
             return SolarOutgoingSection.textGuards.rawValue
         case .securityHeader, .codeLeakGuard, .approveCodeOnce, .forwardNoAuthor, .deleteForAll, .securityFooter:
             return SolarOutgoingSection.security.rawValue
@@ -625,9 +1168,10 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         case .stripTracking: return 1
         case .antiCaps: return 2
         case .textReplacements: return 3
-        case .panguSpacing: return 4
-        case .stripDisclaimer: return 5
-        case .textFooter: return 6
+        case .customReplacements: return 4
+        case .panguSpacing: return 5
+        case .stripDisclaimer: return 6
+        case .textFooter: return 7
         case .securityHeader: return 10
         case .codeLeakGuard: return 11
         case .approveCodeOnce: return 12
@@ -642,7 +1186,7 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
     }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        let arguments = arguments as! SolarBoolArguments
+        let arguments = arguments as! SolarOutgoingArguments
         switch self {
         case .textHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "ФИЛЬТР ИСХОДЯЩЕГО ТЕКСТА", sectionId: self.section)
@@ -652,6 +1196,8 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Anti-Caps / исправление раскладки", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.antiCapsEnabled, $0) })
         case let .textReplacements(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Автозамены (->, --, ...)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.textReplacementsEnabled, $0) })
+        case let .customReplacements(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Редактор своих автозамен", label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openCustomReplacements() })
         case let .panguSpacing(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Пробелы CJK / Latin (Pangu)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.panguSpacingEnabled, $0) })
         case let .stripDisclaimer(v):
@@ -664,7 +1210,7 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         case let .codeLeakGuard(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Блокировать утечку кода входа (777000)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.loginCodeLeakGuard, $0) })
         case .approveCodeOnce:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Разрешить отправку кода на 15 сек", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.customAction?(1) })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Разрешить отправку кода на 15 сек", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.approveCodeOnce() })
         case let .forwardNoAuthor(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Пересылать без автора по умолчанию", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forwardWithoutAuthor, $0) })
         case let .deleteForAll(v):
@@ -676,15 +1222,19 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
 }
 
 public func solarOutgoingGuardController(context: AccountContext) -> ViewController {
-    var presentUndoImpl: ((UndoOverlayContent) -> Void)?
+    let controllerBox = SolarControllerBox()
 
-    let arguments = SolarBoolArguments(
+    let arguments = SolarOutgoingArguments(
         toggle: { keyPath, next in
             SolarSettingsStore.shared.update { s in s[keyPath: keyPath] = next }
         },
-        customAction: { _ in
+        openCustomReplacements: {
+            controllerBox.controller?.push(solarTextReplacementsManagerController(context: context))
+        },
+        approveCodeOnce: {
             SolarOutgoingGuard.shared.approveCodeLeakOnce()
-            presentUndoImpl?(.info(title: nil, text: "Отправка кода разрешена на 15 секунд", timeout: nil, customUndoText: nil))
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            controllerBox.controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Отправка кода разрешена на 15 секунд", timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
         }
     )
 
@@ -703,6 +1253,7 @@ public func solarOutgoingGuardController(context: AccountContext) -> ViewControl
             .stripTracking(settings.stripTrackingOnSend),
             .antiCaps(settings.antiCapsEnabled),
             .textReplacements(settings.textReplacementsEnabled),
+            .customReplacements(settings.customTextReplacements.count),
             .panguSpacing(settings.panguSpacingEnabled),
             .stripDisclaimer(settings.stripForeignAgentDisclaimer),
             .textFooter,
@@ -727,10 +1278,7 @@ public func solarOutgoingGuardController(context: AccountContext) -> ViewControl
     }
 
     let controller = ItemListController(context: context, state: signal)
-    presentUndoImpl = { [weak controller] content in
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        controller?.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, action: { _ in return false }), in: .current)
-    }
+    controllerBox.controller = controller
     return controller
 }
 
@@ -741,7 +1289,9 @@ private final class SolarExclusivesArguments {
     let updateDuressPinDraft: (String) -> Void
     let saveDuressPin: () -> Void
     let resetDecoyMode: () -> Void
+    let openStreaksManager: () -> Void
     let openRadar: () -> Void
+    let openRadarWatched: () -> Void
     let openStoryHideList: () -> Void
     let openStoryFeedHideList: () -> Void
     let openAutoBanList: () -> Void
@@ -752,7 +1302,9 @@ private final class SolarExclusivesArguments {
         updateDuressPinDraft: @escaping (String) -> Void,
         saveDuressPin: @escaping () -> Void,
         resetDecoyMode: @escaping () -> Void,
+        openStreaksManager: @escaping () -> Void,
         openRadar: @escaping () -> Void,
+        openRadarWatched: @escaping () -> Void,
         openStoryHideList: @escaping () -> Void,
         openStoryFeedHideList: @escaping () -> Void,
         openAutoBanList: @escaping () -> Void,
@@ -762,7 +1314,9 @@ private final class SolarExclusivesArguments {
         self.updateDuressPinDraft = updateDuressPinDraft
         self.saveDuressPin = saveDuressPin
         self.resetDecoyMode = resetDecoyMode
+        self.openStreaksManager = openStreaksManager
         self.openRadar = openRadar
+        self.openRadarWatched = openRadarWatched
         self.openStoryHideList = openStoryHideList
         self.openStoryFeedHideList = openStoryFeedHideList
         self.openAutoBanList = openAutoBanList
@@ -779,7 +1333,10 @@ private enum SolarExclusivesSection: Int32 {
 private enum SolarExclusivesEntry: ItemListNodeEntry {
     case modulesHeader
     case chatStreaks(Bool)
+    case openStreaksManager(Int)
     case activityRadar(Bool)
+    case presenceOnlineAlerts(Bool)
+    case radarWatchedList(Int)
     case openRadar(Int)
     case storyAutoHide(Bool)
     case storyHideList(Int)
@@ -800,7 +1357,7 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .modulesHeader, .chatStreaks, .activityRadar, .openRadar, .storyAutoHide, .storyHideList, .storyFeedHideList, .channelAutoBan, .autoBanList:
+        case .modulesHeader, .chatStreaks, .openStreaksManager, .activityRadar, .presenceOnlineAlerts, .radarWatchedList, .openRadar, .storyAutoHide, .storyHideList, .storyFeedHideList, .channelAutoBan, .autoBanList:
             return SolarExclusivesSection.modules.rawValue
         case .duressHeader, .duressEnabled, .duressPinInput, .saveDuressPin, .resetDecoy, .duressFooter:
             return SolarExclusivesSection.duress.rawValue
@@ -813,13 +1370,16 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
         switch self {
         case .modulesHeader: return 0
         case .chatStreaks: return 1
-        case .activityRadar: return 2
-        case .openRadar: return 3
-        case .storyAutoHide: return 4
-        case .storyHideList: return 5
-        case .storyFeedHideList: return 6
-        case .channelAutoBan: return 7
-        case .autoBanList: return 8
+        case .openStreaksManager: return 2
+        case .activityRadar: return 3
+        case .presenceOnlineAlerts: return 4
+        case .radarWatchedList: return 5
+        case .openRadar: return 6
+        case .storyAutoHide: return 7
+        case .storyHideList: return 8
+        case .storyFeedHideList: return 9
+        case .channelAutoBan: return 10
+        case .autoBanList: return 11
         case .duressHeader: return 20
         case .duressEnabled: return 21
         case .duressPinInput: return 22
@@ -843,8 +1403,14 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "МОДУЛИ И КОНТРОЛЬ", sectionId: self.section)
         case let .chatStreaks(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Огоньки в чатах (Streaks)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.chatStreaksEnabled, $0) })
+        case let .openStreaksManager(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Admin редактор огоньков 🔥", label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStreaksManager() })
         case let .activityRadar(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Радар активности (Онлайн/Оффлайн)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.activityRadarEnabled, $0) })
+        case let .presenceOnlineAlerts(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Уведомлять при входе в сеть (Toast)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.presenceOnlineAlerts, $0) })
+        case let .radarWatchedList(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Список отслеживания онлайна", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadarWatched() })
         case let .openRadar(count):
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Журнал Радара активности", label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadar() })
         case let .storyAutoHide(v):
@@ -899,11 +1465,14 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
 }
 
 public func solarExclusivesController(context: AccountContext) -> ViewController {
+    let controllerBox = SolarControllerBox()
     let pinAtomic = Atomic<String>(value: "")
     let pinPromise = ValuePromise<String>("", ignoreRepeated: true)
 
-    var pushControllerImpl: ((ViewController) -> Void)?
-    var presentUndoImpl: ((UndoOverlayContent) -> Void)?
+    let presentUndo: (UndoOverlayContent) -> Void = { content in
+        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+        controllerBox.controller?.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, action: { _ in return false }), in: .current)
+    }
 
     let arguments = SolarExclusivesArguments(
         toggle: { keyPath, next in
@@ -916,7 +1485,7 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         saveDuressPin: {
             let code = pinAtomic.with { $0 }.trimmingCharacters(in: .whitespacesAndNewlines)
             guard code.count >= 4 else {
-                presentUndoImpl?(.info(title: nil, text: "Минимум 4 символа для Duress PIN", timeout: nil, customUndoText: nil))
+                presentUndo(.info(title: nil, text: "Минимум 4 символа для Duress PIN", timeout: nil, customUndoText: nil))
                 return
             }
             let hash = SolarDuressSecurity.hashPin(code)
@@ -926,26 +1495,41 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
             }
             _ = pinAtomic.swap("")
             pinPromise.set("")
-            presentUndoImpl?(.succeed(text: "Duress PIN сохранён (SHA-256)", timeout: nil, customUndoText: nil))
+            presentUndo(.succeed(text: "Duress PIN сохранён (SHA-256)", timeout: nil, customUndoText: nil))
         },
         resetDecoyMode: {
             SolarSettingsStore.shared.update { s in s.decoyModeActive = false }
-            presentUndoImpl?(.succeed(text: "Decoy Mode сброшен", timeout: nil, customUndoText: nil))
+            presentUndo(.succeed(text: "Decoy Mode сброшен", timeout: nil, customUndoText: nil))
+        },
+        openStreaksManager: {
+            controllerBox.controller?.push(solarStreaksManagerController(context: context))
         },
         openRadar: {
-            pushControllerImpl?(solarActivityRadarController(context: context))
+            controllerBox.controller?.push(solarActivityRadarController(context: context))
+        },
+        openRadarWatched: {
+            controllerBox.controller?.push(solarIdListManagerController(
+                context: context,
+                title: "Отслеживание онлайна",
+                footer: "При появлении этих контактов в сети сработает мгновенное уведомление в SolarGram даже при отключённом глобальном тумблере.",
+                keyPath: \.presenceWatchedPeerIds,
+                batchAction: .none,
+                storesEncodedPeerIds: true,
+                onlyPrivateChats: true
+            ))
         },
         openStoryHideList: {
-            pushControllerImpl?(solarIdListManagerController(
+            controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
                 title: "Скрывать мои сторис",
                 footer: "Выбранные пользователи автоматически исключаются из новых историй, а кнопка выше применяет список ко всем уже опубликованным сторис.",
                 keyPath: \.autoHideStoryUserIds,
-                batchAction: .applyStoryAutoHide
+                batchAction: .applyStoryAutoHide,
+                onlyPrivateChats: true
             ))
         },
         openStoryFeedHideList: {
-            pushControllerImpl?(solarIdListManagerController(
+            controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
                 title: "Скрыть сторис в ленте",
                 footer: "Истории этих пользователей и каналов не отображаются в верхней ленте чатов (поддерживаются Bot API ID с -100...).",
@@ -955,16 +1539,17 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
             ))
         },
         openAutoBanList: {
-            pushControllerImpl?(solarIdListManagerController(
+            controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
                 title: "ЧС каналов (Auto-Ban)",
-                footer: "Нажмите на ID из списка, чтобы мгновенно забанить пользователя во всех ваших каналах, где вы владелец или админ с правом бана.",
+                footer: "Нажмите на запись из списка, чтобы мгновенно забанить пользователя во всех ваших каналах, где вы владелец или админ с правом бана.",
                 keyPath: \.channelBlockedUserIds,
-                batchAction: .banInAllChannels
+                batchAction: .banInAllChannels,
+                onlyPrivateChats: true
             ))
         },
         openHiddenChatsList: {
-            pushControllerImpl?(solarIdListManagerController(
+            controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
                 title: "Скрытые чаты",
                 footer: "Чаты из этого списка скрыты из списка диалогов, если не включён тумблер временного показа (поддерживаются ID пользователей и -100... каналов/групп).",
@@ -978,10 +1563,11 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
     let signal = combineLatest(queue: .mainQueue(),
         context.sharedContext.presentationData,
         SolarSettingsStore.shared.signal,
-        pinPromise.get()
+        pinPromise.get(),
+        SolarStreakStore.shared.updatedSignal
     )
     |> deliverOnMainQueue
-    |> map { presentationData, settings, pinDraft -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { presentationData, settings, pinDraft, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
         var updatedPresentationData = presentationData
         updatedPresentationData = updatedPresentationData.withUpdated(theme: updatedPresentationData.theme.withModalBlocksBackground())
         let itemListPresentationData = ItemListPresentationData(updatedPresentationData)
@@ -989,7 +1575,10 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         let entries: [SolarExclusivesEntry] = [
             .modulesHeader,
             .chatStreaks(settings.chatStreaksEnabled),
+            .openStreaksManager(SolarStreakStore.shared.allStreaks().count),
             .activityRadar(settings.activityRadarEnabled),
+            .presenceOnlineAlerts(settings.presenceOnlineAlerts),
+            .radarWatchedList(settings.presenceWatchedPeerIds.count),
             .openRadar(SolarActivityRadarStore.shared.events().count),
             .storyAutoHide(settings.storyAutoHideEnabled),
             .storyHideList(settings.autoHideStoryUserIds.count),
@@ -1010,7 +1599,7 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Эксклюзивы SolarGram"),
+                title: .text("Радар, Сторис и PIN"),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -1020,13 +1609,7 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
     }
 
     let controller = ItemListController(context: context, state: signal)
-    pushControllerImpl = { [weak controller] c in
-        controller?.push(c)
-    }
-    presentUndoImpl = { [weak controller] content in
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        controller?.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, action: { _ in return false }), in: .current)
-    }
+    controllerBox.controller = controller
     return controller
 }
 
@@ -1192,6 +1775,7 @@ private final class SolarAppearanceArguments {
 
 private enum SolarAppearanceSection: Int32 {
     case display
+    case tweaks
     case peerIdFormat
     case confirmations
 }
@@ -1200,6 +1784,14 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case displayHeader
     case showSeconds(Bool)
     case disableRounding(Bool)
+    case unreadChatsFirst(Bool)
+
+    case tweaksHeader
+    case hideBirthdays(Bool)
+    case hideGiftsUi(Bool)
+    case hideSimilarChannels(Bool)
+    case disableGreetingSticker(Bool)
+    case copyUsernameAsLink(Bool)
 
     case peerIdHeader
     case peerIdHidden(Bool)
@@ -1214,8 +1806,10 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .displayHeader, .showSeconds, .disableRounding:
+        case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst:
             return SolarAppearanceSection.display.rawValue
+        case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink:
+            return SolarAppearanceSection.tweaks.rawValue
         case .peerIdHeader, .peerIdHidden, .peerIdBotApi, .peerIdRaw:
             return SolarAppearanceSection.peerIdFormat.rawValue
         case .confirmHeader, .confirmStickers, .confirmGif, .confirmVoice, .confirmRound:
@@ -1228,15 +1822,22 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .displayHeader: return 0
         case .showSeconds: return 1
         case .disableRounding: return 2
-        case .peerIdHeader: return 10
-        case .peerIdHidden: return 11
-        case .peerIdBotApi: return 12
-        case .peerIdRaw: return 13
-        case .confirmHeader: return 20
-        case .confirmStickers: return 21
-        case .confirmGif: return 22
-        case .confirmVoice: return 23
-        case .confirmRound: return 24
+        case .unreadChatsFirst: return 3
+        case .tweaksHeader: return 10
+        case .hideBirthdays: return 11
+        case .hideGiftsUi: return 12
+        case .hideSimilarChannels: return 13
+        case .disableGreetingSticker: return 14
+        case .copyUsernameAsLink: return 15
+        case .peerIdHeader: return 20
+        case .peerIdHidden: return 21
+        case .peerIdBotApi: return 22
+        case .peerIdRaw: return 23
+        case .confirmHeader: return 30
+        case .confirmStickers: return 31
+        case .confirmGif: return 32
+        case .confirmVoice: return 33
+        case .confirmRound: return 34
         }
     }
 
@@ -1248,11 +1849,26 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarAppearanceArguments
         switch self {
         case .displayHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ОТОБРАЖЕНИЕ ЧИСЛА И ВРЕМЕНИ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ОТОБРАЖЕНИЕ ЧИСЕЛ, ЧАТОВ И ВРЕМЕНИ", sectionId: self.section)
         case let .showSeconds(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Показывать секунды в чатах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showMessageSeconds, $0) })
         case let .disableRounding(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Точные числа (без 1.2K)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableNumberRounding, $0) })
+        case let .unreadChatsFirst(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Непрочитанные чаты вверху списка", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.unreadChatsFirst, $0) })
+
+        case .tweaksHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ЧИСТЫЙ ИНТЕРФЕЙС И УДОБСТВО", sectionId: self.section)
+        case let .hideBirthdays(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать дни рождения в профилях", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideBirthdays, $0) })
+        case let .hideGiftsUi(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать блоки подарков / звёзд", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideGiftsUi, $0) })
+        case let .hideSimilarChannels(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать «Похожие каналы»", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideSimilarChannels, $0) })
+        case let .disableGreetingSticker(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Убрать стикер приветствия", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableGreetingSticker, $0) })
+        case let .copyUsernameAsLink(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Копировать @username как t.me ссылку", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.copyUsernameAsLink, $0) })
 
         case .peerIdHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "PEER ID В ПРОФИЛЯХ", sectionId: self.section)
@@ -1301,6 +1917,13 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .displayHeader,
             .showSeconds(settings.showMessageSeconds),
             .disableRounding(settings.disableNumberRounding),
+            .unreadChatsFirst(settings.unreadChatsFirst),
+            .tweaksHeader,
+            .hideBirthdays(settings.hideBirthdays),
+            .hideGiftsUi(settings.hideGiftsUi),
+            .hideSimilarChannels(settings.hideSimilarChannels),
+            .disableGreetingSticker(settings.disableGreetingSticker),
+            .copyUsernameAsLink(settings.copyUsernameAsLink),
             .peerIdHeader,
             .peerIdHidden(settings.peerIdDisplayMode == .hidden),
             .peerIdBotApi(settings.peerIdDisplayMode == .botApi),

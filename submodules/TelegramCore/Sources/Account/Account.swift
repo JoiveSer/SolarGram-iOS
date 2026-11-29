@@ -1499,6 +1499,7 @@ public class Account {
         
         let pendingMessageManager = self.pendingMessageManager
         Logger.shared.log("Account", "Begin watching unsent message ids")
+        SolarSettingsStore.shared.registerLocalAccountPeerId(peerId.toInt64())
         self.managedOperationsDisposable.add(solarPurgeExpiredSessionMessages(postbox: self.postbox).start())
         self.managedOperationsDisposable.add(postbox.unsentMessageIdsView().start(next: { [weak pendingMessageManager] view in
             pendingMessageManager?.updatePendingMessageIds(view.ids)

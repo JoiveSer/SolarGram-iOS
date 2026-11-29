@@ -24,7 +24,7 @@ extension PeerInfoScreenNode {
             guard let self else {
                 return
             }
-            UIPasteboard.general.string = "@\(username)"
+            UIPasteboard.general.string = SolarSettingsStore.shared.snapshot.copyUsernameAsLink ? "https://t.me/\(username)" : "@\(username)"
             
             self.controller?.present(UndoOverlayController(presentationData: self.presentationData, content: .copy(text: self.presentationData.strings.Conversation_UsernameCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
         }

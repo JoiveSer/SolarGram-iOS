@@ -181,9 +181,12 @@ public final class SolarMessageVault: @unchecked Sendable {
         self.lock.unlock()
     }
 
-    private func isExpiringOrSecret(_ message: Message) -> Bool {
+    private func isExpiringOrSecret(_ message: Message, keepOneViewMedia: Bool) -> Bool {
         if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
             return true
+        }
+        if keepOneViewMedia {
+            return false
         }
         return message.attributes.contains {
             $0 is AutoremoveTimeoutMessageAttribute
@@ -194,17 +197,42 @@ public final class SolarMessageVault: @unchecked Sendable {
         }
     }
 
-    private func captureAttachments(mediaBox: MediaBox, message: Message, persistent: Bool) -> [SolarArchivedAttachment] {
+    private func shouldCaptureMedia(transaction: Transaction, message: Message, settings: SolarSettings) -> Bool {
+        guard settings.saveMediaOnDelete else {
+            return false
+        }
+        let peer = transaction.getPeer(message.id.peerId)
+        if let user = peer as? TelegramUser {
+            if user.botInfo != nil {
+                return settings.saveMediaBots
+            }
+            return settings.saveMediaPrivate
+        } else if peer is TelegramGroup {
+            return settings.saveMediaGroups
+        } else if let channel = peer as? TelegramChannel {
+            if case .broadcast = channel.info {
+                return settings.saveMediaChannels
+            }
+            return settings.saveMediaGroups
+        }
+        return settings.saveMediaPrivate
+    }
+
+    private func captureAttachments(transaction: Transaction, mediaBox: MediaBox, message: Message, persistent: Bool) -> [SolarArchivedAttachment] {
         let settings = SolarSettingsStore.shared.snapshot
-        guard settings.saveMediaOnDelete && persistent else {
+        guard persistent && self.shouldCaptureMedia(transaction: transaction, message: message, settings: settings) else {
             return []
         }
+        let maxBytes = Int64(max(1, settings.attachmentsMaxSizeMb)) * 1024 * 1024
         var results: [SolarArchivedAttachment] = []
         var items: [(MediaResource, String, String)] = []
         for media in message.media {
             if let image = media as? TelegramMediaImage, let rep = largestImageRepresentation(image.representations) {
                 items.append((rep.resource, "photo_\(message.id.id).jpg", "image/jpeg"))
             } else if let file = media as? TelegramMediaFile {
+                if (file.isSticker || file.isAnimatedSticker) && !settings.saveMediaStickers {
+                    continue
+                }
                 let name = file.fileName ?? (file.isVideo ? "video_\(message.id.id).mp4" : "file_\(message.id.id)")
                 items.append((file.resource, name, file.mimeType))
             }
@@ -216,7 +244,7 @@ public final class SolarMessageVault: @unchecked Sendable {
             let sourceUrl = URL(fileURLWithPath: sourcePath)
             guard let attrs = try? FileManager.default.attributesOfItem(atPath: sourcePath),
                   let fileSize = (attrs[.size] as? NSNumber)?.int64Value,
-                  fileSize > 0 && fileSize <= Self.maxAttachmentCopyBytes else {
+                  fileSize > 0 && fileSize <= maxBytes else {
                 continue
             }
             let safeName = displayName.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: ":", with: "_")
@@ -265,10 +293,10 @@ public final class SolarMessageVault: @unchecked Sendable {
 
     func archiveEdit(transaction: Transaction, mediaBox: MediaBox, previous: Message, updated: StoreMessage) {
         let settings = SolarSettingsStore.shared.snapshot
-        guard settings.saveEditHistory else {
+        guard settings.saveEditHistory, !SolarSettingsStore.shared.isSavingExcluded(previous.id.peerId.toInt64()) else {
             return
         }
-        guard previous.id.namespace == Namespaces.Message.Cloud, !self.isExpiringOrSecret(previous) else {
+        guard previous.id.namespace == Namespaces.Message.Cloud, !self.isExpiringOrSecret(previous, keepOneViewMedia: settings.keepOneViewMedia) else {
             return
         }
         let isBot = (transaction.getPeer(previous.id.peerId) as? TelegramUser)?.botInfo != nil
@@ -280,7 +308,7 @@ public final class SolarMessageVault: @unchecked Sendable {
             return
         }
         let persistent = settings.deletedSaveMode != .untilRestart
-        let attachments = self.captureAttachments(mediaBox: mediaBox, message: previous, persistent: persistent)
+        let attachments = self.captureAttachments(transaction: transaction, mediaBox: mediaBox, message: previous, persistent: persistent)
         let record = SolarMessageRecord(
             id: UUID().uuidString,
             peerId: previous.id.peerId.toInt64(),
@@ -302,10 +330,10 @@ public final class SolarMessageVault: @unchecked Sendable {
     func retainDeletedMessage(transaction: Transaction, mediaBox: MediaBox, message: Message) -> Bool {
         let settings = SolarSettingsStore.shared.snapshot
         let mode = settings.deletedSaveMode
-        guard mode != .off else {
+        guard mode != .off, !SolarSettingsStore.shared.isSavingExcluded(message.id.peerId.toInt64()) else {
             return false
         }
-        guard message.id.namespace == Namespaces.Message.Cloud, !self.isExpiringOrSecret(message) else {
+        guard message.id.namespace == Namespaces.Message.Cloud, !self.isExpiringOrSecret(message, keepOneViewMedia: settings.keepOneViewMedia) else {
             return false
         }
         if message.isCopyProtected() && !settings.forcedCopy {
@@ -333,7 +361,7 @@ public final class SolarMessageVault: @unchecked Sendable {
         let now = Int64(Date().timeIntervalSince1970)
         let launchId = SolarSessionRuntime.currentLaunchId
 
-        let attachments = self.captureAttachments(mediaBox: mediaBox, message: message, persistent: persistent)
+        let attachments = self.captureAttachments(transaction: transaction, mediaBox: mediaBox, message: message, persistent: persistent)
         let displayText: String
         if !message.text.isEmpty {
             displayText = message.text

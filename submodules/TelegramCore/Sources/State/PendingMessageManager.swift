@@ -1226,6 +1226,12 @@ public final class PendingMessageManager {
                 var suggestedPost: Api.SuggestedPost?
                 
                 var flags: Int32 = 0
+                let solarGroupSettings = SolarSettingsStore.shared.snapshot
+                let isServerPremiumGroup = transaction.getPeer(accountPeerId)?.isServerPremium ?? false
+                let reverseEmojiGroup = solarGroupSettings.localPremium && !isServerPremiumGroup && peer.id != accountPeerId
+                if solarGroupSettings.outgoingNoForwards && peer.id != accountPeerId {
+                    flags |= Int32(1 << 14)
+                }
                 
                 for attribute in messages[0].0.attributes {
                     if let replyAttribute = attribute as? ReplyMessageAttribute {
@@ -1409,7 +1415,7 @@ public final class PendingMessageManager {
                                     var messageEntities: [Api.MessageEntity]?
                                     for attribute in message.attributes {
                                         if let attribute = attribute as? TextEntitiesMessageAttribute {
-                                            messageEntities = apiTextAttributeEntities(attribute, associatedPeers: message.peers)
+                                            messageEntities = apiTextAttributeEntities(attribute, associatedPeers: message.peers, reverseLocalPremiumEmoji: reverseEmojiGroup)
                                         }
                                     }
                                     
@@ -1728,6 +1734,12 @@ public final class PendingMessageManager {
                 var suggestedPost: Api.SuggestedPost?
                 
                 var flags: Int32 = 0
+                let solarSendSettings = SolarSettingsStore.shared.snapshot
+                let isServerPremiumSender = transaction.getPeer(accountPeerId)?.isServerPremium ?? false
+                let reverseLocalEmoji = solarSendSettings.localPremium && !isServerPremiumSender && peer.id != accountPeerId
+                if solarSendSettings.outgoingNoForwards && peer.id != accountPeerId {
+                    flags |= Int32(1 << 14)
+                }
                 
                 var topMsgId: Int32?
                 var monoforumPeerId: Api.InputPeer?
@@ -1766,7 +1778,7 @@ public final class PendingMessageManager {
                     } else if let attribute = attribute as? ForwardSourceInfoAttribute {
                         forwardSourceInfoAttribute = attribute
                     } else if let attribute = attribute as? TextEntitiesMessageAttribute {
-                        messageEntities = apiTextAttributeEntities(attribute, associatedPeers: message.peers)
+                        messageEntities = apiTextAttributeEntities(attribute, associatedPeers: message.peers, reverseLocalPremiumEmoji: reverseLocalEmoji)
                     } else if let attribute = attribute as? OutgoingContentInfoMessageAttribute {
                         if attribute.flags.contains(.disableLinkPreviews) {
                             flags |= Int32(1 << 1)
@@ -1899,6 +1911,9 @@ public final class PendingMessageManager {
                         }
                         if let _ = suggestedPost {
                             flags |= 1 << 22
+                        }
+                        if solarSendSettings.disableLinkPreviews {
+                            flags |= Int32(1 << 1)
                         }
                     
                         sendMessageRequest = network.requestWithAdditionalInfo(Api.functions.messages.sendMessage(flags: flags, peer: inputPeer, replyTo: replyTo, message: message.text, randomId: uniqueId, replyMarkup: nil, entities: messageEntities, scheduleDate: scheduleTime, scheduleRepeatPeriod: scheduleRepeatPeriod, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, effect: messageEffectId, allowPaidStars: allowPaidStars, suggestedPost: suggestedPost, richMessage: apiRichMessage), info: .acknowledgement, tag: dependencyTag)

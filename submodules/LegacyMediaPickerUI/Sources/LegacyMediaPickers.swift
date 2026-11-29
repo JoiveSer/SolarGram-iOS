@@ -14,6 +14,37 @@ import LocalMediaResources
 import LegacyUI
 import TextFormat
 import Photos
+import ImageIO
+
+private func solarStripImageMetadata(atPath path: String) -> String {
+    let sourceUrl = URL(fileURLWithPath: path)
+    guard let source = CGImageSourceCreateWithURL(sourceUrl as CFURL, nil),
+          let uti = CGImageSourceGetType(source),
+          let outData = CFDataCreateMutable(nil, 0),
+          let destination = CGImageDestinationCreateWithData(outData, uti, 1, nil) else {
+        return path
+    }
+    let nullValue: Any = kCFNull as Any
+    let stripProps: [CFString: Any] = [
+        kCGImagePropertyExifDictionary: nullValue,
+        kCGImagePropertyGPSDictionary: nullValue,
+        kCGImagePropertyTIFFDictionary: nullValue,
+        kCGImagePropertyIPTCDictionary: nullValue,
+        kCGImageProperty8BIMDictionary: nullValue
+    ]
+    CGImageDestinationAddImageFromSource(destination, source, 0, stripProps as CFDictionary)
+    guard CGImageDestinationFinalize(destination) else {
+        return path
+    }
+    let sanitizedPath = NSTemporaryDirectory() + "solar_\(UUID().uuidString)_\(sourceUrl.lastPathComponent)"
+    let sanitizedUrl = URL(fileURLWithPath: sanitizedPath)
+    do {
+        try (outData as Data).write(to: sanitizedUrl, options: [.atomic])
+        return sanitizedPath
+    } catch {
+        return path
+    }
+}
 
 public func guessMimeTypeByFileExtension(_ ext: String) -> String {
     return TGMimeTypeMap.mimeType(forExtension: ext) ?? "application/binary"
@@ -692,7 +723,10 @@ public func legacyAssetPickerEnqueueMessages(
                             }
                         case let .file(data, thumbnail, mimeType, name, caption):
                             switch data {
-                                case let .tempFile(path):
+                                case let .tempFile(rawPath):
+                                    let path = (SolarSettingsStore.shared.snapshot.stripImageExif && mimeType.hasPrefix("image/"))
+                                        ? solarStripImageMetadata(atPath: rawPath)
+                                        : rawPath
                                     var previewRepresentations: [TelegramMediaImageRepresentation] = []
                                     if let thumbnail = thumbnail {
                                         let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))

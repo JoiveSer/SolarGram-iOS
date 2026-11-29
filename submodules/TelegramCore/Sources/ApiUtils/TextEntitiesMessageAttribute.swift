@@ -3,7 +3,7 @@ import Postbox
 internal import TelegramApi
 
 
-func apiEntitiesFromMessageTextEntities(_ entities: [MessageTextEntity], associatedPeers: SimpleDictionary<PeerId, Peer>) -> [Api.MessageEntity] {
+func apiEntitiesFromMessageTextEntities(_ entities: [MessageTextEntity], associatedPeers: SimpleDictionary<PeerId, Peer>, reverseLocalPremiumEmoji: Bool = false) -> [Api.MessageEntity] {
     var apiEntities: [Api.MessageEntity] = []
     
     for entity in entities {
@@ -55,7 +55,11 @@ func apiEntitiesFromMessageTextEntities(_ entities: [MessageTextEntity], associa
         case .Spoiler:
             apiEntities.append(.messageEntitySpoiler(.init(offset: offset, length: length)))
         case let .CustomEmoji(_, fileId):
-            apiEntities.append(.messageEntityCustomEmoji(.init(offset: offset, length: length, documentId: fileId)))
+            if reverseLocalPremiumEmoji {
+                apiEntities.append(.messageEntityTextUrl(.init(offset: offset, length: length, url: "tg://emoji?id=\(fileId)")))
+            } else {
+                apiEntities.append(.messageEntityCustomEmoji(.init(offset: offset, length: length, documentId: fileId)))
+            }
         case let .FormattedDate(format, date):
             var flags: Int32 = 0
             switch format {
@@ -93,6 +97,6 @@ func apiEntitiesFromMessageTextEntities(_ entities: [MessageTextEntity], associa
     return apiEntities
 }
 
-func apiTextAttributeEntities(_ attribute: TextEntitiesMessageAttribute, associatedPeers: SimpleDictionary<PeerId, Peer>) -> [Api.MessageEntity] {
-    return apiEntitiesFromMessageTextEntities(attribute.entities, associatedPeers: associatedPeers)
+func apiTextAttributeEntities(_ attribute: TextEntitiesMessageAttribute, associatedPeers: SimpleDictionary<PeerId, Peer>, reverseLocalPremiumEmoji: Bool = false) -> [Api.MessageEntity] {
+    return apiEntitiesFromMessageTextEntities(attribute.entities, associatedPeers: associatedPeers, reverseLocalPremiumEmoji: reverseLocalPremiumEmoji)
 }

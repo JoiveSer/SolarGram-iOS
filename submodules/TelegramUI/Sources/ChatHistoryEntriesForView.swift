@@ -189,6 +189,12 @@ func chatHistoryEntriesForView(
         if message.solarIsExpiredSessionOnly {
             continue loop
         }
+        if SolarHiddenMessageStore.shared.isHidden(peerId: message.id.peerId.toInt64(), messageId: message.id.id) {
+            continue loop
+        }
+        if solarSettings.hideFromBlocked, let authorId = message.author?.id, SolarBlockedPeerStore.shared.isBlocked(authorId.toInt64()) {
+            continue loop
+        }
         if solarShouldFilterRegex, message.id.namespace == Namespaces.Message.Cloud, message.adAttribute == nil, !message.media.contains(where: { $0 is TelegramMediaAction }) {
             if SolarRegexMatcher.shared.matches(message.text, patterns: solarSettings.regexPatterns, caseInsensitive: solarSettings.regexCaseInsensitive, deadline: solarFilterDeadline) {
                 continue loop

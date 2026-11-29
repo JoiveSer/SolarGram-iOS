@@ -154,3 +154,64 @@ public extension TelegramEngine.Peers {
         }
     }
 }
+
+public func solarIsServiceUser(_ user: TelegramUser) -> Bool {
+    if user.id.isReplies || user.id.isVerificationCodes {
+        return true
+    }
+    if user.id.namespace == Namespaces.Peer.CloudUser {
+        let raw = user.id.id._internalGetInt64Value()
+        if raw == 777000 || raw == 333000 || raw == 42777 || raw == 4240004 {
+            return true
+        }
+    }
+    return user.flags.contains(.isSupport)
+}
+
+public func solarIsStreakEligiblePeer(_ peer: Peer?, accountPeerId: PeerId, onlyPrivate: Bool = SolarSettingsStore.shared.snapshot.streakOnlyPrivate) -> Bool {
+    guard let peer else { return false }
+    if peer.id == accountPeerId {
+        return false
+    }
+    if let user = peer as? TelegramUser {
+        if solarIsServiceUser(user) || user.botInfo != nil || user.isDeleted {
+            return false
+        }
+        return true
+    }
+    if onlyPrivate {
+        return false
+    }
+    if peer is TelegramGroup {
+        return true
+    }
+    if let channel = peer as? TelegramChannel {
+        if case .group = channel.info {
+            return true
+        }
+        return false
+    }
+    return false
+}
+
+public extension EnginePeer {
+    func solarIsStreakEligible(accountPeerId: EnginePeer.Id, onlyPrivate: Bool = SolarSettingsStore.shared.snapshot.streakOnlyPrivate) -> Bool {
+        if self.id == accountPeerId {
+            return false
+        }
+        switch self {
+        case let .user(user):
+            return !solarIsServiceUser(user) && user.botInfo == nil && !user.isDeleted
+        case .legacyGroup:
+            return !onlyPrivate
+        case let .channel(channel):
+            guard !onlyPrivate else { return false }
+            if case .group = channel.info {
+                return true
+            }
+            return false
+        case .secretChat:
+            return false
+        }
+    }
+}

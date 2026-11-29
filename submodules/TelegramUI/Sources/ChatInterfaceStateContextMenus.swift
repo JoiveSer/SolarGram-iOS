@@ -2579,6 +2579,88 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })
             })))
         }
+
+        if message.id.peerId.namespace != Namespaces.Peer.SecretChat && message.adAttribute == nil {
+            if editRecords.isEmpty && message.solarDeletedAttribute == nil {
+                actions.append(.separator)
+            }
+            let firstMedia = message.media.first(where: { !($0 is TelegramMediaAction) })
+            if !message.text.isEmpty || firstMedia != nil {
+                actions.append(.action(ContextMenuActionItem(text: "Повторить (SolarGram)", icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.actionSheet.primaryTextColor)
+                }, action: { c, _ in
+                    c?.dismiss(completion: {
+                        let copiedAttributes: [MessageAttribute] = message.attributes.compactMap { $0 as? TextEntitiesMessageAttribute }
+                        let mediaRef: AnyMediaReference? = firstMedia.map { .standalone(media: $0) }
+                        let repeated: EnqueueMessage = .message(
+                            text: message.text,
+                            attributes: copiedAttributes,
+                            inlineStickers: [:],
+                            mediaReference: mediaRef,
+                            threadId: message.threadId,
+                            replyToMessageId: nil,
+                            replyToStoryId: nil,
+                            localGroupingKey: nil,
+                            correlationId: nil,
+                            bubbleUpEmojiOrStickersets: []
+                        )
+                        let _ = enqueueMessages(account: context.account, peerId: message.id.peerId, messages: [repeated]).startStandalone()
+                    })
+                })))
+            }
+
+            if case let .Id(msgId) = message.id {
+                actions.append(.action(ContextMenuActionItem(text: "Скрыть локально", icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.actionSheet.primaryTextColor)
+                }, action: { c, _ in
+                    c?.dismiss(completion: {
+                        SolarHiddenMessageStore.shared.hide(peerId: msgId.peerId.toInt64(), messageId: msgId.id)
+                        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                        controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Сообщение скрыто локально", timeout: 2.0, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), nil)
+                    })
+                })))
+            }
+
+            actions.append(.action(ContextMenuActionItem(text: "Детали сообщения", icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
+            }, action: { c, _ in
+                c?.dismiss(completion: {
+                    let df = DateFormatter()
+                    df.dateFormat = "dd.MM.yyyy HH:mm:ss"
+                    let sentStr = df.string(from: Date(timeIntervalSince1970: TimeInterval(message.timestamp)))
+                    var lines: [String] = [
+                        "Message ID: \(message.id.id)",
+                        "Chat Peer ID: \(context.engine.peers.solarFormatPeerIdText(peerId: message.id.peerId))",
+                        "Raw Peer ID: \(message.id.peerId.id._internalGetInt64Value())"
+                    ]
+                    if let author = message.author {
+                        lines.append("Sender ID: \(author.id.id._internalGetInt64Value())")
+                    }
+                    lines.append("Дата: \(sentStr)")
+                    for attr in message.attributes {
+                        if let edited = attr as? EditedMessageAttribute {
+                            lines.append("Редактировано: \(df.string(from: Date(timeIntervalSince1970: TimeInterval(edited.date))))")
+                        }
+                    }
+                    if message.isCopyProtected() {
+                        lines.append("Защита: NoForwards")
+                    }
+                    let details = lines.joined(separator: "\n")
+                    controllerInteraction.presentController(textAlertController(
+                        context: context,
+                        title: "Детали (SolarGram)",
+                        text: details,
+                        actions: [
+                            TextAlertAction(type: .defaultAction, title: "Копировать", action: {
+                                UIPasteboard.general.string = details
+                            }),
+                            TextAlertAction(type: .genericAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})
+                        ],
+                        actionLayout: .vertical
+                    ), nil)
+                })
+            })))
+        }
         
         return ContextController.Items(content: .list(actions), tip: nil)
     }

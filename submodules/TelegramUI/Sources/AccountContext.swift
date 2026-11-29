@@ -31,6 +31,7 @@ import WalletConnectScreen
 import AlertUI
 import MetalEngine
 import MessageWidget
+import UndoUI
 
 private final class DeviceSpecificContactImportContext {
     let disposable = MetaDisposable()
@@ -304,6 +305,7 @@ public final class AccountContextImpl: AccountContext {
     
     private var isFrozenDisposable: Disposable?
     public private(set) var isFrozen: Bool
+    private var solarOnlineAlertDisposable: Disposable?
     
     public let imageCache: AnyObject?
     
@@ -565,10 +567,11 @@ public final class AccountContextImpl: AccountContext {
             SolarSettingsStore.shared.signal
         )
         |> mapToSignal { peer, solarSettings -> Signal<(Bool, EngineConfiguration.UserLimits), NoError> in
-            let serverPremium = peer?.isPremium ?? false
-            return self.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: serverPremium))
+            let serverPremium = peer?.isServerPremium ?? false
+            let effectivePremium = serverPremium || solarSettings.localPremium
+            return self.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: effectivePremium))
             |> map { userLimits in
-                return (serverPremium || solarSettings.localPremium, userLimits)
+                return (effectivePremium, userLimits)
             }
         }
         |> deliverOnMainQueue).startStrict(next: { [weak self] isPremium, userLimits in
@@ -590,9 +593,12 @@ public final class AccountContextImpl: AccountContext {
             self.peerNameColors = PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors)
         })
         
-        self.audioTranscriptionTrialDisposable = (self.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: account.peerId))
-        |> mapToSignal { peer -> Signal<AudioTranscription.TrialState, NoError> in
-            let isPremium = peer?.isPremium ?? false
+        self.audioTranscriptionTrialDisposable = (combineLatest(
+            self.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: account.peerId)),
+            SolarSettingsStore.shared.signal |> map(\.localPremium) |> distinctUntilChanged
+        )
+        |> mapToSignal { peer, localPremium -> Signal<AudioTranscription.TrialState, NoError> in
+            let isPremium = (peer?.isPremium ?? false) || localPremium
             if isPremium {
                 return .single(AudioTranscription.TrialState(cooldownUntilTime: nil, remainingCount: 1))
             } else {
@@ -616,6 +622,24 @@ public final class AccountContextImpl: AccountContext {
                 return
             }
             self.isFrozen = isFrozen
+        })
+
+        self.solarOnlineAlertDisposable = (SolarActivityRadarStore.shared.onlineAlertSignal
+        |> deliverOnMainQueue).startStrict(next: { [weak self] event in
+            guard let self, let event else {
+                return
+            }
+            let s = SolarSettingsStore.shared.snapshot
+            guard s.presenceOnlineAlerts || s.presenceWatchedPeerIds.contains(event.peerId) else {
+                return
+            }
+            let presentationData = self.sharedContext.currentPresentationData.with { $0 }
+            self.sharedContext.mainWindow?.present(UndoOverlayController(
+                presentationData: presentationData,
+                content: .info(title: nil, text: "🟢 \(event.peerTitle) в сети", timeout: 2.5, customUndoText: nil),
+                elevatedLayout: false,
+                action: { _ in return false }
+            ), on: .root)
         })
         
         self.experimentalUISettingsDisposable = (sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.experimentalUISettings])
@@ -707,6 +731,7 @@ public final class AccountContextImpl: AccountContext {
         self.userLimitsConfigurationDisposable?.dispose()
         self.peerNameColorsConfigurationDisposable?.dispose()
         self.isFrozenDisposable?.dispose()
+        self.solarOnlineAlertDisposable?.dispose()
     }
     
     public func storeSecureIdPassword(password: String) {
@@ -1012,6 +1037,34 @@ public final class AccountContextImpl: AccountContext {
     }
     
     public func requestCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
+        if SolarSettingsStore.shared.snapshot.callConfirmation {
+            let _ = (self.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
+            |> deliverOnMainQueue).start(next: { [weak self] peer in
+                guard let strongSelf = self else {
+                    return
+                }
+                let presentationData = strongSelf.sharedContext.currentPresentationData.with { $0 }
+                let peerTitle = peer?.compactDisplayTitle ?? "ID \(peerId.toInt64())"
+                let kindLabel = isVideo ? "Видеозвонок" : "Аудиозвонок"
+                let note = SolarSettingsStore.shared.snapshot.forceRelayCalls ? "Звонок пойдёт через серверы Telegram (P2P выкл)." : "Подтвердите вызов."
+                strongSelf.sharedContext.mainWindow?.present(textAlertController(
+                    context: strongSelf,
+                    title: "\(kindLabel): \(peerTitle)?",
+                    text: note,
+                    actions: [
+                        TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+                        TextAlertAction(type: .defaultAction, title: "Позвонить", action: { [weak strongSelf] in
+                            strongSelf?.performRequestCall(peerId: peerId, isVideo: isVideo, completion: completion)
+                        })
+                    ]
+                ), on: .root)
+            })
+            return
+        }
+        self.performRequestCall(peerId: peerId, isVideo: isVideo, completion: completion)
+    }
+
+    private func performRequestCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
         guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
             return
         }

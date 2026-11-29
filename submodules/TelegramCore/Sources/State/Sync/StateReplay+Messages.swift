@@ -79,15 +79,23 @@ extension ReplayContext {
 
         let _ = transaction.addMessages(messages, location: location)
         if case .UpperHistoryBlock = location {
+            let streakOnlyPrivate = SolarSettingsStore.shared.snapshot.streakOnlyPrivate
             for message in messages {
                 if case let .Id(msgId) = message.id {
-                    if message.flags.contains(.Incoming) {
-                        if msgId.peerId.namespace == Namespaces.Peer.CloudUser && msgId.peerId.id._internalGetInt64Value() == 777000 {
-                            SolarOutgoingGuard.shared.observeIncomingServiceMessage(message.text)
-                        }
-                        SolarStreakStore.shared.observeMessage(peerId: msgId.peerId.toInt64(), timestamp: message.timestamp)
-                    } else {
-                        SolarStreakStore.shared.observeMessage(peerId: msgId.peerId.toInt64(), timestamp: message.timestamp)
+                    if message.flags.contains(.Incoming) && msgId.peerId.namespace == Namespaces.Peer.CloudUser && msgId.peerId.id._internalGetInt64Value() == 777000 {
+                        SolarOutgoingGuard.shared.observeIncomingServiceMessage(message.text)
+                    }
+                    let hasServiceAction = message.media.contains { $0 is TelegramMediaAction }
+                    if !hasServiceAction {
+                        let peer = transaction.getPeer(msgId.peerId)
+                        let isEligible = solarIsStreakEligiblePeer(peer, accountPeerId: self.accountPeerId, onlyPrivate: streakOnlyPrivate)
+                        SolarStreakStore.shared.observeMessage(
+                            peerId: msgId.peerId.toInt64(),
+                            isOutgoing: !message.flags.contains(.Incoming),
+                            isEligible: isEligible,
+                            timestamp: message.timestamp,
+                            peerTitle: peer?.debugDisplayTitle
+                        )
                     }
                 }
             }

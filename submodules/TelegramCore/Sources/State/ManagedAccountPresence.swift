@@ -46,14 +46,31 @@ private final class AccountPresenceManagerImpl {
         let solar = SolarSettingsStore.shared.snapshot
         let request: Signal<Api.Bool, MTRpcError>
         if (isOnline || solar.eternalOnline) && !solar.ghostHideOnline {
-            let timer = SignalKitTimer(timeout: 30.0, repeat: false, completion: { [weak self] in
-                guard let strongSelf = self else {
-                    return
-                }
-                strongSelf.updatePresence(true)
-            }, queue: self.queue)
-            self.onlineTimer = timer
-            timer.start()
+            self.onlineTimer?.invalidate()
+            self.onlineTimer = nil
+            if isOnline && solar.sendOfflinePacketAfterOnline && !solar.eternalOnline {
+                let blinkTimer = SignalKitTimer(timeout: 1.5, repeat: false, completion: { [weak self] in
+                    guard let strongSelf = self else {
+                        return
+                    }
+                    let offlineReq = strongSelf.network.request(Api.functions.account.updateStatus(offline: .boolTrue))
+                    |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                        return .single(.boolFalse)
+                    }
+                    strongSelf.currentRequestDisposable.set(offlineReq.start())
+                }, queue: self.queue)
+                self.onlineTimer = blinkTimer
+                blinkTimer.start()
+            } else {
+                let timer = SignalKitTimer(timeout: 30.0, repeat: false, completion: { [weak self] in
+                    guard let strongSelf = self else {
+                        return
+                    }
+                    strongSelf.updatePresence(true)
+                }, queue: self.queue)
+                self.onlineTimer = timer
+                timer.start()
+            }
             request = self.network.request(Api.functions.account.updateStatus(offline: .boolFalse))
         } else {
             self.onlineTimer?.invalidate()

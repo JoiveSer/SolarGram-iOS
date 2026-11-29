@@ -675,6 +675,13 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
     
     var hiddenGeneralThread: ChatListNodeEntry?
     
+    let solarUnreadFirst = SolarSettingsStore.shared.snapshot.unreadChatsFirst && {
+        if case .chatList = mode {
+            return true
+        }
+        return false
+    }()
+
     var hasPinned = false
     
     loop: for entry in view.items {
@@ -743,8 +750,18 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             }
         }
 
+        let resolvedIndex: EngineChatList.Item.Index
+        if solarUnreadFirst,
+           case let .chatList(chatIndex) = entry.index,
+           chatIndex.pinningIndex == nil,
+           (entry.readCounters?.isUnread == true || entry.hasUnseenMentions || entry.hasUnseenReactions) {
+            resolvedIndex = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: 65000, messageIndex: chatIndex.messageIndex))
+        } else {
+            resolvedIndex = offsetPinnedIndex(entry.index, offset: pinnedIndexOffset)
+        }
+
         let entry: ChatListNodeEntry = .PeerEntry(ChatListNodeEntry.PeerEntryData(
-            index: offsetPinnedIndex(entry.index, offset: pinnedIndexOffset),
+            index: resolvedIndex,
             presentationData: state.presentationData,
             messages: updatedMessages,
             readState: updatedCombinedReadState,

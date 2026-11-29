@@ -252,7 +252,17 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         interaction.openSettings(.chatFolders)
     }))
     
-    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 99, label: .text(SolarSettingsStore.shared.snapshot.isAnyGhostFlagEnabled ? "Ghost" : ""), text: "SolarGram Settings", icon: PresentationResourcesSettings.security, action: {
+    let solarSnapshot = SolarSettingsStore.shared.snapshot
+    let solarActiveCount = solarSnapshot.activeAnonymousControlCount
+    let solarLabel: String
+    if solarSnapshot.anonymousSectionPasscodeEnabled {
+        solarLabel = "🔒 \(solarActiveCount)"
+    } else if solarSnapshot.isAnyGhostFlagEnabled {
+        solarLabel = "🛡 \(solarActiveCount)"
+    } else {
+        solarLabel = "v1.1"
+    }
+    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 99, label: .text(solarLabel), text: "SolarGram • Anonymous Controls", icon: PresentationResourcesSettings.security, action: {
         interaction.openSettings(.solarGram)
     }))
     let notificationsWarning: Bool

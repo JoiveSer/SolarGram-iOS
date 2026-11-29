@@ -245,6 +245,10 @@ private final class PrefetchManagerInnerImpl {
     }
     
     fileprivate func prepareNextGreetingSticker() {
+        if SolarSettingsStore.shared.snapshot.disableGreetingSticker {
+            self.preloadedGreetingStickerPromise.set(.single(nil))
+            return
+        }
         let account = self.account
         let engine = self.engine
         self.preloadedGreetingStickerPromise.set(.single(nil)

@@ -761,9 +761,6 @@ private func opportunisticallyTransformOutgoingMedia(network: Network, postbox: 
 public func enqueueMessages(account: Account, peerId: PeerId, messages: [EnqueueMessage]) -> Signal<[MessageId?], NoError> {
     let solar = SolarSettingsStore.shared.snapshot
     let nowTimestamp = Int32(Date().timeIntervalSince1970)
-    if solar.chatStreaksEnabled {
-        SolarStreakStore.shared.observeMessage(peerId: peerId.toInt64(), timestamp: nowTimestamp)
-    }
 
     var guardedMessages: [EnqueueMessage] = []
     guardedMessages.reserveCapacity(messages.count)
@@ -858,6 +855,18 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
                 for i in 0 ..< min(normalIds.count, normalMessageIndices.count) {
                     resultIds[normalMessageIndices[i]] = normalIds[i]
                 }
+            }
+
+            if solar.chatStreaksEnabled && (!normalMessages.isEmpty || !ephemeralMessageIds.isEmpty) {
+                let peer = transaction.getPeer(peerId)
+                let isEligible = solarIsStreakEligiblePeer(peer, accountPeerId: account.peerId, onlyPrivate: solar.streakOnlyPrivate)
+                SolarStreakStore.shared.observeMessage(
+                    peerId: peerId.toInt64(),
+                    isOutgoing: true,
+                    isEligible: isEligible,
+                    timestamp: nowTimestamp,
+                    peerTitle: peer?.debugDisplayTitle
+                )
             }
 
             return (resultIds, ephemeralMessageIds)

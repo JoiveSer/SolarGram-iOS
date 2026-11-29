@@ -513,6 +513,10 @@ public extension EnginePeer {
         return self._asPeer().isVerified
     }
     
+    var isServerPremium: Bool {
+        return self._asPeer().isServerPremium
+    }
+
     var isPremium: Bool {
         return self._asPeer().isPremium
     }

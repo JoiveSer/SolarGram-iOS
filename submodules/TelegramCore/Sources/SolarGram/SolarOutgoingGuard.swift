@@ -153,8 +153,13 @@ public final class SolarOutgoingGuard: @unchecked Sendable {
         return String(firstLetter).uppercased() + lowered.dropFirst()
     }
 
-    public static func applyTextReplacements(_ text: String) -> String {
+    public static func applyTextReplacements(_ text: String, custom: [SolarTextReplacement] = []) -> String {
         var result = text
+        for rule in custom where !rule.pattern.isEmpty {
+            if result.contains(rule.pattern) {
+                result = result.replacingOccurrences(of: rule.pattern, with: rule.replacement)
+            }
+        }
         for (token, replacement) in Self.replacements {
             if result.contains(token) {
                 result = result.replacingOccurrences(of: token, with: replacement)
@@ -204,7 +209,7 @@ public final class SolarOutgoingGuard: @unchecked Sendable {
             result = Self.stripTrackingParams(in: result)
         }
         if settings.textReplacementsEnabled {
-            result = Self.applyTextReplacements(result)
+            result = Self.applyTextReplacements(result, custom: settings.customTextReplacements)
         }
         if settings.antiCapsEnabled {
             result = Self.applyAntiCaps(result)

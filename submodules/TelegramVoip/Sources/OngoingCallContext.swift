@@ -967,7 +967,7 @@ public final class OngoingCallContext {
         |> take(1)
         |> deliverOn(queue)).start(next: { [weak self, callSessionManager] _ in
             if let strongSelf = self {
-                var allowP2P = allowP2P
+                var allowP2P = SolarSettingsStore.shared.snapshot.forceRelayCalls ? false : allowP2P
                 
                 var voipProxyServer: VoipProxyServerWebrtc?
                 if let proxyServer = proxyServer {

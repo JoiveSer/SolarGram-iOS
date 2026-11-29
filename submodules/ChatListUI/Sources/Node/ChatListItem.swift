@@ -3502,7 +3502,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             titleAttributedString = nil
                         } else {
                             if let displayTitle = itemPeer.chatOrMonoforumMainPeer?.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder) {
-                                let streakSuffix = itemPeer.chatOrMonoforumMainPeer.flatMap { SolarStreakStore.shared.formatBadge(for: $0.id.toInt64()) }.map { " \($0)" } ?? ""
+                                let streakSuffix = itemPeer.chatOrMonoforumMainPeer.flatMap { mainPeer in
+                                    let eligible = mainPeer.solarIsStreakEligible(accountPeerId: account.peerId)
+                                    return SolarStreakStore.shared.formatBadge(for: mainPeer.id.toInt64(), isEligible: eligible)
+                                }.map { " \($0)" } ?? ""
                                 let textColor: UIColor
                                 if case let .chatList(index) = item.index, index.messageIndex.id.peerId.namespace == Namespaces.Peer.SecretChat {
                                     textColor = theme.secretTitleColor
@@ -3533,7 +3536,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     } else if let id = itemPeer.chatMainPeer?.id, id.isAnonymousSavedMessages {
                         titleAttributedString = NSAttributedString(string: item.presentationData.strings.ChatList_AuthorHidden, font: titleFont, textColor: theme.titleColor)
                     } else if let displayTitle = itemPeer.chatOrMonoforumMainPeer?.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder) {
-                        let streakSuffix = itemPeer.chatOrMonoforumMainPeer.flatMap { SolarStreakStore.shared.formatBadge(for: $0.id.toInt64()) }.map { " \($0)" } ?? ""
+                        let streakSuffix = itemPeer.chatOrMonoforumMainPeer.flatMap { mainPeer in
+                            let eligible = mainPeer.solarIsStreakEligible(accountPeerId: account.peerId)
+                            return SolarStreakStore.shared.formatBadge(for: mainPeer.id.toInt64(), isEligible: eligible)
+                        }.map { " \($0)" } ?? ""
                         let textColor: UIColor
                         if case let .chatList(index) = item.index, index.messageIndex.id.peerId.namespace == Namespaces.Peer.SecretChat {
                             textColor = theme.secretTitleColor

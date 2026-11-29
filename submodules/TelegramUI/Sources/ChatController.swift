@@ -6561,10 +6561,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
         })
         
-        self.accountPeerDisposable = (context.account.postbox.peerView(id: context.account.peerId)
-        |> deliverOnMainQueue).startStrict(next: { [weak self] peerView in
+        self.accountPeerDisposable = (combineLatest(
+            context.account.postbox.peerView(id: context.account.peerId),
+            SolarSettingsStore.shared.signal |> map(\.localPremium) |> distinctUntilChanged
+        )
+        |> deliverOnMainQueue).startStrict(next: { [weak self] peerView, localPremium in
             if let strongSelf = self {
-                let isPremium = peerView.peers[peerView.peerId]?.isPremium ?? false
+                let isPremium = (peerView.peers[peerView.peerId]?.isPremium ?? false) || localPremium
                 strongSelf.updateChatPresentationInterfaceState(animated: false, interactive: false, { state in
                     return state.updatedIsPremium(isPremium)
                 })

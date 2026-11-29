@@ -242,9 +242,21 @@ public extension Peer {
         }
     }
     
+    var isServerPremium: Bool {
+        switch self {
+        case let user as TelegramUser:
+            return user.flags.contains(.isPremium)
+        default:
+            return false
+        }
+    }
+
     var isPremium: Bool {
         switch self {
         case let user as TelegramUser:
+            if SolarSettingsStore.shared.snapshot.localPremium && SolarSettingsStore.shared.isLocalAccountPeerId(user.id.toInt64()) {
+                return true
+            }
             return user.flags.contains(.isPremium)
         default:
             return false

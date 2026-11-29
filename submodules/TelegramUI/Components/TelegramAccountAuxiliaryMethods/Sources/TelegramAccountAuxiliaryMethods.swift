@@ -60,6 +60,9 @@ public func makeTelegramAccountAuxiliaryMethods(uploadInBackground: ((Postbox, M
             return fetchLocalFileGifMediaResource(resource: resource)
         } else if let photoLibraryResource = resource as? PhotoLibraryMediaResource {
             return postbox.transaction { transaction -> Bool in
+                if SolarSettingsStore.shared.snapshot.stripImageExif {
+                    return false
+                }
                 var useExif = true
                 let appConfig = currentAppConfiguration(transaction: transaction)
                 if let data = appConfig.data, let _ = data["ios_killswitch_disable_use_photo_exif"] {

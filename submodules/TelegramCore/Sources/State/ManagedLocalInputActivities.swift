@@ -175,7 +175,7 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
                 }
             }
             
-            if SolarSettingsStore.shared.snapshot.ghostHideTyping {
+            if SolarSettingsStore.shared.shouldHideTyping(peerId: peerId.toInt64()) {
                 return .complete()
             }
             if let inputPeer = apiInputPeer(peer) {

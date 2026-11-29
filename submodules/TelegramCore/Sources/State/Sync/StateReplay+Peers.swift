@@ -15,7 +15,7 @@ extension ReplayContext {
     func applyMergeApiUsers(_ users: [Api.User]) {
         let parsedPeers = AccumulatedPeers(transaction: transaction, chats: [], users: users)
         if let updatedAccountPeer = parsedPeers.get(accountPeerId) as? TelegramUser, let previousAccountPeer = transaction.getPeer(accountPeerId) as? TelegramUser {
-            if updatedAccountPeer.isPremium != previousAccountPeer.isPremium {
+            if updatedAccountPeer.isServerPremium != previousAccountPeer.isServerPremium {
                 isPremiumUpdated = true
             }
         }
@@ -27,7 +27,7 @@ extension ReplayContext {
     func applyUpdatePeer(_ id: PeerId, _ f: @escaping (Peer?) -> Peer?) {
         if let peer = f(transaction.getPeer(id)) {
             if id == accountPeerId, let updatedAccountPeer = peer as? TelegramUser, let previousAccountPeer = transaction.getPeer(accountPeerId) as? TelegramUser {
-                if updatedAccountPeer.isPremium != previousAccountPeer.isPremium {
+                if updatedAccountPeer.isServerPremium != previousAccountPeer.isServerPremium {
                     isPremiumUpdated = true
                 }
             }
@@ -40,7 +40,11 @@ extension ReplayContext {
     
     func applyUpdateCachedPeerData(_ id: PeerId, _ f: @escaping (CachedPeerData?) -> CachedPeerData?) {
         transaction.updatePeerCachedData(peerIds: Set([id]), update: { _, current in
-            return f(current)
+            let updated = f(current)
+            if let cachedUser = updated as? CachedUserData {
+                SolarBlockedPeerStore.shared.setBlocked(peerId: id.toInt64(), blocked: cachedUser.isBlocked)
+            }
+            return updated
         })
     }
     

@@ -1047,9 +1047,17 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
         starsState,
         tonState,
         businessConnectedBot,
-        walletBalance
+        combineLatest(
+            walletBalance,
+            SolarSettingsStore.shared.signal
+            |> map { ($0.localPremium, $0.chatStreaksEnabled, $0.streakMinDays, $0.streakOnlyPrivate, $0.streakPinnedPeerIds, $0.antiRecallExcludedPeerIds) }
+            |> distinctUntilChanged { lhs, rhs in
+                return lhs.0 == rhs.0 && lhs.1 == rhs.1 && lhs.2 == rhs.2 && lhs.3 == rhs.3 && lhs.4 == rhs.4 && lhs.5 == rhs.5
+            }
+        )
     )
-    |> map { peerView, accountsAndPeers, accountSessions, privacySettings, sharedPreferences, notifications, stickerPacks, hasPassport, accountPreferences, suggestions, limits, hasPassword, isPowerSavingEnabled, hasStories, bots, personalChannel, starsState, tonState, businessConnectedBot, walletBalance -> PeerInfoScreenData in
+    |> map { peerView, accountsAndPeers, accountSessions, privacySettings, sharedPreferences, notifications, stickerPacks, hasPassport, accountPreferences, suggestions, limits, hasPassword, isPowerSavingEnabled, hasStories, bots, personalChannel, starsState, tonState, businessConnectedBot, walletAndSolar -> PeerInfoScreenData in
+        let (walletBalance, solar) = walletAndSolar
         let (notificationExceptions, notificationsAuthorizationStatus, notificationsWarningSuppressed, contactsWarning) = notifications
         let (featuredStickerPacks, archivedStickerPacks) = stickerPacks
         
@@ -1090,7 +1098,7 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             privacySettings: privacySettings,
             unreadTrendingStickerPacks: unreadTrendingStickerPacks,
             archivedStickerPacks: archivedStickerPacks,
-            userLimits: peer?.isPremium == true ? limits.1 : limits.0,
+            userLimits: (peer?.isPremium == true || solar.0) ? limits.1 : limits.0,
             bots: bots,
             hasPassport: hasPassport,
             hasWatchApp: false,
@@ -1126,7 +1134,7 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             threadData: nil,
             appConfiguration: appConfiguration,
             isPowerSavingEnabled: isPowerSavingEnabled,
-            accountIsPremium: peer?.isPremium ?? false,
+            accountIsPremium: (peer?.isPremium ?? false) || solar.0,
             hasSavedMessageTags: false,
             hasBotPreviewItems: false,
             isPremiumRequiredForStoryPosting: true,
@@ -1392,9 +1400,12 @@ func peerInfoScreenData(
                 hasStoryArchive = .single(false)
             }
                         
-            let accountIsPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                return peer?.isPremium ?? false
+            let accountIsPremium = combineLatest(
+                context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)),
+                SolarSettingsStore.shared.signal |> map(\.localPremium) |> distinctUntilChanged
+            )
+            |> map { peer, localPremium -> Bool in
+                return (peer?.isPremium ?? false) || localPremium
             }
             |> distinctUntilChanged
             
@@ -1642,7 +1653,7 @@ func peerInfoScreenData(
                 var availablePanes = availablePanes
                 if isMyProfile {
                     availablePanes?.insert(.stories, at: 0)
-                    if availablePanes != nil, profileGiftsContext != nil, let cachedData = peerView.cachedData as? CachedUserData {
+                    if !SolarSettingsStore.shared.snapshot.hideGiftsUi, availablePanes != nil, profileGiftsContext != nil, let cachedData = peerView.cachedData as? CachedUserData {
                         if let starGiftsCount = cachedData.starGiftsCount, starGiftsCount > 0 {
                             availablePanes?.insert(.gifts, at: 1)
                         }
@@ -1655,7 +1666,7 @@ func peerInfoScreenData(
                         availablePanes?.insert(.stories, at: 0)
                     }
                     
-                    if availablePanes != nil, profileGiftsContext != nil, let cachedData = peerView.cachedData as? CachedUserData, peerView.peerId != context.account.peerId {
+                    if !SolarSettingsStore.shared.snapshot.hideGiftsUi, availablePanes != nil, profileGiftsContext != nil, let cachedData = peerView.cachedData as? CachedUserData, peerView.peerId != context.account.peerId {
                         if let starGiftsCount = cachedData.starGiftsCount, starGiftsCount > 0 {
                             availablePanes?.insert(.gifts, at: hasStories ? 1 : 0)
                         }
@@ -1860,9 +1871,12 @@ func peerInfoScreenData(
             }
             |> distinctUntilChanged
             
-            let accountIsPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                return peer?.isPremium ?? false
+            let accountIsPremium = combineLatest(
+                context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)),
+                SolarSettingsStore.shared.signal |> map(\.localPremium) |> distinctUntilChanged
+            )
+            |> map { peer, localPremium -> Bool in
+                return (peer?.isPremium ?? false) || localPremium
             }
             |> distinctUntilChanged
             
@@ -1981,7 +1995,7 @@ func peerInfoScreenData(
                     if hasStories {
                         availablePanes?.insert(.stories, at: 0)
                     }
-                    if let recommendedChannels, !recommendedChannels.channels.isEmpty {
+                    if !SolarSettingsStore.shared.snapshot.hideSimilarChannels, let recommendedChannels, !recommendedChannels.channels.isEmpty {
                         availablePanes?.append(.similarChannels)
                     }
                     
@@ -1998,7 +2012,7 @@ func peerInfoScreenData(
                         }
                     }
                     
-                    if availablePanes != nil, let cachedData = peerView.cachedData as? CachedChannelData {
+                    if !SolarSettingsStore.shared.snapshot.hideGiftsUi, availablePanes != nil, let cachedData = peerView.cachedData as? CachedChannelData {
                         if (cachedData.starGiftsCount ?? 0) > 0 || (profileGiftsState.count ?? 0) > 0 || forceHasGifts {
                             availablePanes?.insert(.gifts, at: hasStories ? 1 : 0)
                         }
@@ -2261,9 +2275,12 @@ func peerInfoScreenData(
                 threadData = .single(nil)
             }
             
-            let accountIsPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                return peer?.isPremium ?? false
+            let accountIsPremium = combineLatest(
+                context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)),
+                SolarSettingsStore.shared.signal |> map(\.localPremium) |> distinctUntilChanged
+            )
+            |> map { peer, localPremium -> Bool in
+                return (peer?.isPremium ?? false) || localPremium
             }
             |> distinctUntilChanged
             

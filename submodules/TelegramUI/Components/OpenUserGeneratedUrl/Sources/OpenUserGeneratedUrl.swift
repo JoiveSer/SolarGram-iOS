@@ -109,13 +109,16 @@ public func openUserGeneratedUrl(
 
     if forceConcealed || loginPartUrl != nil {
         concealed = true
+    } else if SolarSettingsStore.shared.snapshot.confirmExternalLinks, let parsedUrl = URL(string: parsedString), let scheme = parsedUrl.scheme?.lowercased(), (scheme == "http" || scheme == "https") {
+        concealed = true
     } else if let parsedUrl = parseInternalUrl(sharedContext: context.sharedContext, context: context, query: url) {
         if case .proxy = parsedUrl {
             concealed = true
         }
     }
 
-    if concealed && !skipConcealedAlert {
+    let bypassConcealed = SolarSettingsStore.shared.snapshot.confirmExternalLinks ? false : skipConcealedAlert
+    if concealed && !bypassConcealed {
         // For a login part the prompt shows the host the link really opens. The external-URL opener asks about such
         // a link as well, so accepting it here tells the opener it has been confirmed.
         let displayUrl = loginPartUrl.map { urlRemovingLoginPart($0).absoluteString } ?? parsedString

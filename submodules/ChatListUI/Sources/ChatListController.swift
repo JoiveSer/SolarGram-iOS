@@ -4628,7 +4628,30 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             if let componentView = self.chatListHeaderView() {
                 componentView.storyPeerListView()?.setPreviewedItem(signal: storyContainerScreen.focusedItem)
             }
-            self.push(storyContainerScreen)
+            let solarSettings = SolarSettingsStore.shared.snapshot
+            if peerId != self.context.account.peerId && solarSettings.suggestGhostModeBeforeViewingStory && !SolarSettingsStore.shared.shouldHideStoryViews(peerId: peerId.toInt64()) {
+                let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+                self.present(textAlertController(
+                    context: self.context,
+                    title: "Просмотр сторис без невидимки",
+                    text: "Владелец увидит ваш просмотр сторис. Включить скрытие просмотров (Anonymous Controls)?",
+                    actions: [
+                        TextAlertAction(type: .defaultAction, title: "Скрыть и открыть", action: { [weak self] in
+                            SolarSettingsStore.shared.update { s in
+                                s.ghostHideStoryViews = true
+                            }
+                            self?.push(storyContainerScreen)
+                        }),
+                        TextAlertAction(type: .genericAction, title: "Открыть обычно", action: { [weak self] in
+                            self?.push(storyContainerScreen)
+                        }),
+                        TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {})
+                    ],
+                    actionLayout: .vertical
+                ), in: .window(.root))
+            } else {
+                self.push(storyContainerScreen)
+            }
         })
     }
     

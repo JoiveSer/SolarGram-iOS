@@ -99,7 +99,20 @@ func updateSecretChat(encryptionProvider: EncryptionProvider, accountPeerId: Pee
         case let .encryptedChatRequested(encryptedChatRequestedData):
             let (folderId, accessHash, date, adminId, participantId, gA) = (encryptedChatRequestedData.folderId, encryptedChatRequestedData.accessHash, encryptedChatRequestedData.date, encryptedChatRequestedData.adminId, encryptedChatRequestedData.participantId, encryptedChatRequestedData.gA)
             if currentPeer == nil && participantId == accountPeerId.id._internalGetInt64Value() {
-                if settings.acceptOnThisDevice {
+                if SolarSettingsStore.shared.snapshot.autoRejectSecretChats {
+                    let baseState = SecretChatState(role: .participant, embeddedState: .terminated, keychain: SecretChatKeychain(keys: []), keyFingerprint: nil, messageAutoremoveTimeout: nil)
+                    let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: chat.peerId, operation: .terminate(reportSpam: false, requestRemoteHistoryRemoval: false), state: baseState).withUpdatedEmbeddedState(.terminated)
+                    transaction.setPeerChatState(chat.peerId, state: updatedState)
+                    let peer = TelegramSecretChat(id: chat.peerId, creationDate: date, regularPeerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(adminId)), accessHash: accessHash, role: updatedState.role, embeddedState: .terminated, messageAutoremoveTimeout: nil)
+                    updatePeersCustom(transaction: transaction, peers: [peer], update: { _, updated in return updated })
+                    transaction.updatePeerChatListInclusion(peer.id, inclusion: .notIncluded)
+                    SolarActivityRadarStore.shared.record(SolarActivityEvent(
+                        peerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(adminId)).toInt64(),
+                        peerTitle: "Secret Chat Shield",
+                        kind: .profileActivity,
+                        details: "Автоотклонён входящий секретный чат (\(chat.peerId.id._internalGetInt64Value()))"
+                    ))
+                } else if settings.acceptOnThisDevice {
                     let state = SecretChatState(role: .participant, embeddedState: .handshake(.accepting), keychain: SecretChatKeychain(keys: []), keyFingerprint: nil, messageAutoremoveTimeout: nil)
                     
                     let bBytes = malloc(256)!
