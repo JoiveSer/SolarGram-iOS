@@ -263,8 +263,15 @@ jobs:
         run: |
           set -euo pipefail
           TAG="ios-v${APP_VERSION}-${BUILD_NUMBER}"
-          gh release create "$TAG" "artifacts/${IPA_NAME}" artifacts/SHA256SUMS.txt \
-            --prerelease \
-            --target "$GITHUB_SHA" \
-            --title "SolarGram iOS ${APP_VERSION} (${BUILD_NUMBER})" \
-            --notes "Sideload IPA built on Xcode 27.1 (fake-signed). Re-sign via Sideloadly, SideStore, AltStore, or E-Sign before installing on iOS."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "artifacts/${IPA_NAME}" artifacts/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          else
+            gh release create "$TAG" "artifacts/${IPA_NAME}" artifacts/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --prerelease \
+              --target "$GITHUB_SHA" \
+              --title "SolarGram iOS ${APP_VERSION} (${BUILD_NUMBER})" \
+              --notes "Sideload IPA built on Xcode 27.1 (fake-signed). Re-sign via Sideloadly, SideStore, AltStore, or E-Sign before installing on iOS."
+          fi
