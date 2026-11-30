@@ -2590,7 +2590,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
                     c?.dismiss(completion: {
-                        let copiedAttributes: [MessageAttribute] = message.attributes.compactMap { $0 as? TextEntitiesMessageAttribute }
+                        let copiedAttributes: [EngineMessage.Attribute] = message.attributes.compactMap { $0 as? TextEntitiesMessageAttribute }
                         let mediaRef: AnyMediaReference? = firstMedia.map { .standalone(media: $0) }
                         let repeated: EnqueueMessage = .message(
                             text: message.text,
