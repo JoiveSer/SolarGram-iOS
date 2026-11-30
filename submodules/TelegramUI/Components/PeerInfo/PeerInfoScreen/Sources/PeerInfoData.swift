@@ -17,6 +17,15 @@ import PeerInfoPaneNode
 import WebUI
 import WalletContext
 
+private struct SolarPeerInfoSettingsState: Equatable {
+    let localPremium: Bool
+    let chatStreaksEnabled: Bool
+    let streakMinDays: Int
+    let streakOnlyPrivate: Bool
+    let streakPinnedPeerIds: [Int64]
+    let antiRecallExcludedPeerIds: [Int64]
+}
+
 enum PeerInfoUpdatingAvatar {
     case none
     case image(TelegramMediaImageRepresentation)
@@ -1020,6 +1029,23 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
         return context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: botPeerId))
     }
     
+    let solarPeerState: Signal<SolarPeerInfoSettingsState, NoError> = (SolarSettingsStore.shared.signal
+    |> map { (settings: SolarSettings) -> SolarPeerInfoSettingsState in
+        return SolarPeerInfoSettingsState(
+            localPremium: settings.localPremium,
+            chatStreaksEnabled: settings.chatStreaksEnabled,
+            streakMinDays: settings.streakMinDays,
+            streakOnlyPrivate: settings.streakOnlyPrivate,
+            streakPinnedPeerIds: settings.streakPinnedPeerIds,
+            antiRecallExcludedPeerIds: settings.antiRecallExcludedPeerIds
+        )
+    })
+    |> distinctUntilChanged
+    let walletAndSolarSignal: Signal<(Int64?, SolarPeerInfoSettingsState), NoError> = combineLatest(
+        walletBalance,
+        solarPeerState
+    )
+
     return combineLatest(
         context.account.viewTracker.peerView(peerId, updateData: true),
         accountsAndPeers,
@@ -1047,14 +1073,7 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
         starsState,
         tonState,
         businessConnectedBot,
-        combineLatest(
-            walletBalance,
-            SolarSettingsStore.shared.signal
-            |> map { ($0.localPremium, $0.chatStreaksEnabled, $0.streakMinDays, $0.streakOnlyPrivate, $0.streakPinnedPeerIds, $0.antiRecallExcludedPeerIds) }
-            |> distinctUntilChanged { lhs, rhs in
-                return lhs.0 == rhs.0 && lhs.1 == rhs.1 && lhs.2 == rhs.2 && lhs.3 == rhs.3 && lhs.4 == rhs.4 && lhs.5 == rhs.5
-            }
-        )
+        walletAndSolarSignal
     )
     |> map { peerView, accountsAndPeers, accountSessions, privacySettings, sharedPreferences, notifications, stickerPacks, hasPassport, accountPreferences, suggestions, limits, hasPassword, isPowerSavingEnabled, hasStories, bots, personalChannel, starsState, tonState, businessConnectedBot, walletAndSolar -> PeerInfoScreenData in
         let (walletBalance, solar) = walletAndSolar
@@ -1098,7 +1117,7 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             privacySettings: privacySettings,
             unreadTrendingStickerPacks: unreadTrendingStickerPacks,
             archivedStickerPacks: archivedStickerPacks,
-            userLimits: (peer?.isPremium == true || solar.0) ? limits.1 : limits.0,
+            userLimits: (peer?.isPremium == true || solar.localPremium) ? limits.1 : limits.0,
             bots: bots,
             hasPassport: hasPassport,
             hasWatchApp: false,
@@ -1134,7 +1153,7 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             threadData: nil,
             appConfiguration: appConfiguration,
             isPowerSavingEnabled: isPowerSavingEnabled,
-            accountIsPremium: (peer?.isPremium ?? false) || solar.0,
+            accountIsPremium: (peer?.isPremium ?? false) || solar.localPremium,
             hasSavedMessageTags: false,
             hasBotPreviewItems: false,
             isPremiumRequiredForStoryPosting: true,

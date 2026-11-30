@@ -24,6 +24,17 @@ import NewSessionInfoScreen
 import PresentationDataUtils
 import GlobalControlPanelsContext
 
+private struct SolarChatListNodeRefreshState: Equatable {
+    let localPremium: Bool
+    let hiddenChatIds: [Int64]
+    let hiddenChatsRevealed: Bool
+    let chatStreaksEnabled: Bool
+    let streakMinDays: Int
+    let streakOnlyPrivate: Bool
+    let streakPinnedPeerIds: [Int64]
+    let unreadChatsFirst: Bool
+}
+
 public enum ChatListNodeMode {
     case chatList(appendContacts: Bool)
     case peers(filter: ChatListNodePeersFilter, isSelecting: Bool, additionalCategories: [ChatListNodeAdditionalCategory], topPeers: [EnginePeer], chatListFilters: [ChatListFilter]?, displayAutoremoveTimeout: Bool, displayPresence: Bool)
@@ -2222,27 +2233,30 @@ public final class ChatListNode: ListViewImpl {
         } else {
             sideListParentPeer = .single(nil)
         }
-        let solarNodeState = SolarSettingsStore.shared.signal
-        |> map { ($0.localPremium, $0.hiddenChatIds, $0.hiddenChatsRevealed, $0.chatStreaksEnabled, $0.streakMinDays, $0.streakOnlyPrivate, $0.streakPinnedPeerIds, $0.unreadChatsFirst) }
-        |> distinctUntilChanged { lhs, rhs in
-            return lhs.0 == rhs.0
-                && lhs.1 == rhs.1
-                && lhs.2 == rhs.2
-                && lhs.3 == rhs.3
-                && lhs.4 == rhs.4
-                && lhs.5 == rhs.5
-                && lhs.6 == rhs.6
-                && lhs.7 == rhs.7
-        }
-        let accountIsPremium = combineLatest(
-            context.engine.data.subscribe(
-                TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
-            ),
+        let solarNodeState: Signal<SolarChatListNodeRefreshState, NoError> = (SolarSettingsStore.shared.signal
+        |> map { (settings: SolarSettings) -> SolarChatListNodeRefreshState in
+            return SolarChatListNodeRefreshState(
+                localPremium: settings.localPremium,
+                hiddenChatIds: settings.hiddenChatIds,
+                hiddenChatsRevealed: settings.hiddenChatsRevealed,
+                chatStreaksEnabled: settings.chatStreaksEnabled,
+                streakMinDays: settings.streakMinDays,
+                streakOnlyPrivate: settings.streakOnlyPrivate,
+                streakPinnedPeerIds: settings.streakPinnedPeerIds,
+                unreadChatsFirst: settings.unreadChatsFirst
+            )
+        })
+        |> distinctUntilChanged
+        let accountPeerSignal: Signal<EnginePeer?, NoError> = context.engine.data.subscribe(
+            TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
+        )
+        let accountIsPremium: Signal<ChatListNodeAccountPeerState, NoError> = combineLatest(
+            accountPeerSignal,
             sideListParentPeer,
             solarNodeState
         )
-        |> map { accountPeer, parentPeer, solar -> ChatListNodeAccountPeerState in
-            return ChatListNodeAccountPeerState(isPremium: (accountPeer?.isPremium ?? false) || solar.0, parentPeer: parentPeer)
+        |> map { (accountPeer: EnginePeer?, parentPeer: EngineRenderedPeer?, solar: SolarChatListNodeRefreshState) -> ChatListNodeAccountPeerState in
+            return ChatListNodeAccountPeerState(isPremium: (accountPeer?.isPremium ?? false) || solar.localPremium, parentPeer: parentPeer)
         }
         |> distinctUntilChanged
         

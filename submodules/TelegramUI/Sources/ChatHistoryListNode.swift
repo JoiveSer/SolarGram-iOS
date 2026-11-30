@@ -42,6 +42,18 @@ import PhoneNumberFormat
 import ChatHistoryListViewBackend
 import Postbox
 
+private struct SolarHistoryRefreshState: Equatable {
+    let regexFiltersEnabled: Bool
+    let regexPatterns: [String]
+    let regexCaseInsensitive: Bool
+    let regexIncludeChats: Bool
+    let hideFromBlocked: Bool
+    let filterZalgo: Bool
+    let semiTransparentDeleted: Bool
+    let localPremium: Bool
+    let showMessageSeconds: Bool
+}
+
 struct ChatTopVisibleMessageRange: Equatable {
     var lowerBound: MessageIndex
     var upperBound: MessageIndex
@@ -1956,6 +1968,28 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 
         let startTime = CFAbsoluteTimeGetCurrent()
         var measure_isFirstTime = true
+        let solarHistoryRefreshState: Signal<SolarHistoryRefreshState, NoError> = (SolarSettingsStore.shared.signal
+        |> map { (settings: SolarSettings) -> SolarHistoryRefreshState in
+            return SolarHistoryRefreshState(
+                regexFiltersEnabled: settings.regexFiltersEnabled,
+                regexPatterns: settings.regexPatterns,
+                regexCaseInsensitive: settings.regexCaseInsensitive,
+                regexIncludeChats: settings.regexIncludeChats,
+                hideFromBlocked: settings.hideFromBlocked,
+                filterZalgo: settings.filterZalgo,
+                semiTransparentDeleted: settings.semiTransparentDeleted,
+                localPremium: settings.localPremium,
+                showMessageSeconds: settings.showMessageSeconds
+            )
+        })
+        |> distinctUntilChanged
+        let solarContentSettings: Signal<ContentSettings, NoError> = combineLatest(
+            contentSettings,
+            SolarHiddenMessageStore.shared.versionSignal,
+            solarHistoryRefreshState
+        ) |> map { value, _, _ -> ContentSettings in
+            return value
+        }
         let messageViewQueue = Queue.mainQueue()
         let historyViewTransitionDisposable = (combineLatest(queue: messageViewQueue,
             historyViewUpdate |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_historyViewUpdate"),
@@ -1983,17 +2017,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             audioTranscriptionTrial |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_audioTranscriptionTrial"),
             chatThemes |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_chatThemes"),
             deviceContactsNumbers |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_deviceContactsNumbers"),
-            combineLatest(
-                contentSettings,
-                SolarHiddenMessageStore.shared.versionSignal,
-                SolarSettingsStore.shared.signal
-                |> map { ($0.regexFiltersEnabled, $0.regexPatterns, $0.regexCaseInsensitive, $0.regexIncludeChats, $0.hideFromBlocked, $0.filterZalgo, $0.semiTransparentDeleted, $0.localPremium, $0.showMessageSeconds) }
-                |> distinctUntilChanged { lhs, rhs in
-                    return lhs.0 == rhs.0 && lhs.1 == rhs.1 && lhs.2 == rhs.2 && lhs.3 == rhs.3 && lhs.4 == rhs.4 && lhs.5 == rhs.5 && lhs.6 == rhs.6 && lhs.7 == rhs.7 && lhs.8 == rhs.8
-                }
-            ) |> map { value, _, _ -> ContentSettings in
-                return value
-            } |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_contentSettings")
+            solarContentSettings |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_contentSettings")
         ) |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_firstChatHistoryTransition")).startStrict(next: { [weak self] update, chatPresentationData, selectedMessages, updatingMedia, networkType, preferredStoryHighQuality, animatedEmojiAndGiftStickers, additionalAnimatedEmojiStickers, customChannelDiscussionReadState, customThreadOutgoingReadState, availableReactions, availableMessageEffects, savedMessageTags, defaultReaction, accountPeer, accountCountry, suggestAudioTranscription, promises, topicAuthorId, translationState, maxReadStoryId, recommendedChannels, audioTranscriptionTrial, chatThemes, deviceContactsNumbers, contentSettings in
             let (animatedEmojiStickers, premiumGiftStickers, tonGiftStickers) = animatedEmojiAndGiftStickers
             let (historyAppearsCleared, pendingUnpinnedAllMessages, pendingRemovedMessages, currentlyPlayingMessageIdAndType, scrollToMessageId, chatHasBots, allAdMessages) = promises
