@@ -2609,14 +2609,15 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
 
-            if case let .Id(msgId) = message.id {
+            let msgId = message.id
+            if msgId.namespace == Namespaces.Message.Cloud || msgId.namespace == Namespaces.Message.Local {
                 actions.append(.action(ContextMenuActionItem(text: "Скрыть локально", icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
                     c?.dismiss(completion: {
                         SolarHiddenMessageStore.shared.hide(peerId: msgId.peerId.toInt64(), messageId: msgId.id)
                         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Сообщение скрыто локально", timeout: 2.0, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), nil)
+                        controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Сообщение скрыто локально", timeout: 2.0, customUndoText: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
                     })
                 })))
             }

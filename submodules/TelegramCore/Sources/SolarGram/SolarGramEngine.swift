@@ -210,7 +210,7 @@ public extension EnginePeer {
                 return true
             }
             return false
-        case .secretChat:
+        case .secretChat, .community:
             return false
         }
     }
