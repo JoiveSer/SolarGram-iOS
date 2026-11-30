@@ -1344,10 +1344,15 @@ private enum SolarTextReplacementsEntry: ItemListNodeEntry {
     }
 }
 
+private struct SolarReplacementDraftState: Equatable {
+    let pattern: String
+    let replacement: String
+}
+
 public func solarTextReplacementsManagerController(context: AccountContext) -> ViewController {
     let patternAtomic = Atomic<String>(value: "")
     let replacementAtomic = Atomic<String>(value: "")
-    let draftPromise = ValuePromise<(String, String)>(("", ""), ignoreRepeated: false)
+    let draftPromise = ValuePromise<SolarReplacementDraftState>(SolarReplacementDraftState(pattern: "", replacement: ""), ignoreRepeated: false)
     var presentUndoImpl: ((UndoOverlayContent) -> Void)?
 
     let addAction: () -> Void = {
@@ -1364,18 +1369,18 @@ public func solarTextReplacementsManagerController(context: AccountContext) -> V
         }
         _ = patternAtomic.swap("")
         _ = replacementAtomic.swap("")
-        draftPromise.set(("", ""))
+        draftPromise.set(SolarReplacementDraftState(pattern: "", replacement: ""))
         presentUndoImpl?(.succeed(text: "Правило добавлено", timeout: nil, customUndoText: nil))
     }
 
     let arguments = SolarTextReplacementsArguments(
         updatePattern: { next in
             _ = patternAtomic.swap(next)
-            draftPromise.set((next, replacementAtomic.with { $0 }))
+            draftPromise.set(SolarReplacementDraftState(pattern: next, replacement: replacementAtomic.with { $0 }))
         },
         updateReplacement: { next in
             _ = replacementAtomic.swap(next)
-            draftPromise.set((patternAtomic.with { $0 }, next))
+            draftPromise.set(SolarReplacementDraftState(pattern: patternAtomic.with { $0 }, replacement: next))
         },
         addRule: addAction,
         removeRuleAt: { index in
@@ -1400,8 +1405,8 @@ public func solarTextReplacementsManagerController(context: AccountContext) -> V
 
         var entries: [SolarTextReplacementsEntry] = [
             .addHeader,
-            .patternInput(drafts.0),
-            .replacementInput(drafts.1),
+            .patternInput(drafts.pattern),
+            .replacementInput(drafts.replacement),
             .addButton,
             .footer,
             .rulesHeader(settings.customTextReplacements.count)
