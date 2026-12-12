@@ -7995,6 +7995,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         super.viewDidAppear(animated)
         self.forwardSideListAppearance(.didAppear, animated: animated)
         
+        if !self.didAppear, case let .peer(peerId) = self.chatLocation, case .standard(.default) = self.presentationInterfaceState.mode {
+            SolarRecentChatsStore.shared.recordOpened(peerId: peerId, accountPeerId: self.context.account.peerId)
+        }
         self.didAppear = true
         
         self.chatDisplayNode.historyNode.experimentalSnapScrollToItem = false

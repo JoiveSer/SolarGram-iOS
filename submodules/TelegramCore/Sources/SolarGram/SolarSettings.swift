@@ -184,6 +184,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var streamerHideFromCapture: Bool
     public var simpleReplies: Bool
     public var hideChannelBottomButton: Bool
+    public var rememberRecentChats: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -295,7 +296,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         streamerMaskNotifications: true,
         streamerHideFromCapture: true,
         simpleReplies: false,
-        hideChannelBottomButton: false
+        hideChannelBottomButton: false,
+        rememberRecentChats: false
     )
 
     public init(
@@ -408,7 +410,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         streamerMaskNotifications: Bool = true,
         streamerHideFromCapture: Bool = true,
         simpleReplies: Bool = false,
-        hideChannelBottomButton: Bool = false
+        hideChannelBottomButton: Bool = false,
+        rememberRecentChats: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -520,6 +523,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.streamerHideFromCapture = streamerHideFromCapture
         self.simpleReplies = simpleReplies
         self.hideChannelBottomButton = hideChannelBottomButton
+        self.rememberRecentChats = rememberRecentChats
     }
 
     public init(from decoder: Decoder) throws {
@@ -639,6 +643,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.streamerHideFromCapture = try c.decodeIfPresent(Bool.self, forKey: .streamerHideFromCapture) ?? d.streamerHideFromCapture
         self.simpleReplies = try c.decodeIfPresent(Bool.self, forKey: .simpleReplies) ?? d.simpleReplies
         self.hideChannelBottomButton = try c.decodeIfPresent(Bool.self, forKey: .hideChannelBottomButton) ?? d.hideChannelBottomButton
+        self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.
