@@ -369,6 +369,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     
     public var isAIEnabled: Bool = false
     
+    /// Set by the chat only: the caption field and the story field keep all of their buttons.
+    public var usesSolarMessageFieldButtons: Bool = false
+    
     public var inputTextState: ChatTextInputState {
         if let richTextInputNode = self.richTextInputNode {
             let selectionRange: Range<Int> = richTextInputNode.selectedRange.location ..< (richTextInputNode.selectedRange.location + richTextInputNode.selectedRange.length)
@@ -1543,6 +1546,36 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         return (accessoryButtonsWidth, textFieldHeight, isOverflow)
     }
     
+    /// The attachment button is turned off in the settings. While it deletes a recorded voice message or replaces
+    /// the media of an edited message, it stays.
+    private func solarHidesAttachmentButton(interfaceState: ChatPresentationInterfaceState) -> Bool {
+        guard self.usesSolarMessageFieldButtons, self.customLeftAction == nil, !SolarSettingsStore.shared.snapshot.showAttachButtonInMessageField else {
+            return false
+        }
+        if interfaceState.interfaceState.mediaDraftState != nil {
+            return false
+        }
+        if let editMessageState = interfaceState.editMessageState, case let .media(value) = editMessageState.content, !value.isEmpty {
+            return false
+        }
+        return true
+    }
+    
+    /// The microphone button is turned off in the settings. Its place is kept while it is used for something else:
+    /// a recording in progress, stopping a bot's answer, expanding the sticker panel.
+    private func solarHidesMicButton(interfaceState: ChatPresentationInterfaceState) -> Bool {
+        guard self.usesSolarMessageFieldButtons, !SolarSettingsStore.shared.snapshot.showMicrophoneButtonInMessageField else {
+            return false
+        }
+        if interfaceState.inputTextPanelState.mediaRecordingState != nil || interfaceState.canStopIncomingStreamingMessage {
+            return false
+        }
+        if case .media = interfaceState.inputMode {
+            return false
+        }
+        return true
+    }
+    
     private func textFieldInsets(metrics: LayoutMetrics, bottomInset: CGFloat) -> UIEdgeInsets {
         var insets = UIEdgeInsets(top: 0.0, left: 8.0, bottom: 0.0, right: 8.0)
         if self.isAgentLayout {
@@ -1550,6 +1583,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
         if let customLeftAction = self.customLeftAction, case let .toggleExpanded(isVisible, _, _) = customLeftAction, !isVisible {
         } else if let customLeftAction = self.customLeftAction, case .empty = customLeftAction {
+        } else if let presentationInterfaceState = self.presentationInterfaceState, self.solarHidesAttachmentButton(interfaceState: presentationInterfaceState) {
         } else {
             insets.left += 40.0 + 6.0
         }
@@ -1916,6 +1950,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             case .businessLinkSetup:
                 displayMediaButton = false
             }
+        }
+        
+        if self.solarHidesAttachmentButton(interfaceState: interfaceState) {
+            displayMediaButton = false
         }
         
         let attachmentButtonAlpha: CGFloat
@@ -2832,6 +2870,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 textFieldInsets.right = 14.0 + starReactionButtonSize.width
             } else if let liveMicrophoneButtonSize {
                 textFieldInsets.right = 14.0 + liveMicrophoneButtonSize.width + 6.0 + liveMicrophoneButtonSize.width
+            } else if self.solarHidesMicButton(interfaceState: interfaceState) {
+                textFieldInsets.right = 8.0
             } else {
                 textFieldInsets.right = 54.0
             }
@@ -3651,7 +3691,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // Recording, the row is collapsed and the mic stays at the container's right end, centred in what is left.
         let agentRowMidY = isRecording ? textInputContainerBackgroundFrame.midY : textInputContainerBackgroundFrame.maxY - self.agentToolbarHeight * 0.5
         var mediaActionButtonsFrame = CGRect(origin: CGPoint(x: textInputContainerBackgroundFrame.maxX + 6.0, y: textInputContainerBackgroundFrame.maxY - mediaActionButtonsSize.height), size: mediaActionButtonsSize)
-        let mediaActionButtonsHidden = inputHasText || self.extendedSearchLayout || hasMediaDraft || interfaceState.interfaceState.forwardMessageIds != nil || hasSlowmodeButton || isEditingMedia
+        let mediaActionButtonsHidden = inputHasText || self.extendedSearchLayout || hasMediaDraft || interfaceState.interfaceState.forwardMessageIds != nil || hasSlowmodeButton || isEditingMedia || self.solarHidesMicButton(interfaceState: interfaceState)
         if isAgentLayout {
             mediaActionButtonsFrame.origin = CGPoint(x: textInputContainerBackgroundFrame.maxX - 25.0 - mediaActionButtonsSize.width * 0.5, y: floor(agentRowMidY - mediaActionButtonsSize.height * 0.5))
         } else if mediaActionButtonsHidden {
@@ -3795,7 +3835,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         var isAIButtonVisible = false
         var attachmentPillHeight: CGFloat = 40.0
         let inputHasNonWhitespaceText = !(self.richTextInputNode?.inputContentIsEmptyWhitespaceTrimmed ?? true)
-        if self.isAIEnabled, inputHasNonWhitespaceText, let node = self.richTextInputNode {
+        let hidesAIButton = self.usesSolarMessageFieldButtons && !SolarSettingsStore.shared.snapshot.showAiEditorButtonInMessageField
+        if self.isAIEnabled, !hidesAIButton, inputHasNonWhitespaceText, let node = self.richTextInputNode {
             let threeLineHeight = self.threeLineFieldHeight(forWidth: baseWidth, node: node, metrics: metrics, bottomInset: bottomInset, textFieldInsets: textFieldInsets)
             if textInputHeight >= threeLineHeight - 0.5 {
                 isAIButtonVisible = true
@@ -5015,6 +5056,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         var displayStop = false
         if let interfaceState = self.presentationInterfaceState {
             displayStop = interfaceState.canStopIncomingStreamingMessage
+            if self.solarHidesMicButton(interfaceState: interfaceState) {
+                hideMicButton = true
+            }
             if case let .customChatContents(customChatContents) = interfaceState.subject {
                 switch customChatContents.kind {
                 case .hashTagSearch:

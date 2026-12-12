@@ -1970,7 +1970,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     interfaceInteraction.forwardMessages(selectAll || isImage ? messages : [message])
                     f(.dismissWithoutContent)
                 })))
-                if message.id.peerId != context.account.peerId && message.id.namespace == Namespaces.Message.Cloud {
+                if message.id.peerId != context.account.peerId && message.id.namespace == Namespaces.Message.Cloud && SolarSettingsStore.shared.snapshot.showForwardWithoutAuthorInContextMenu {
                     actions.append(.action(ContextMenuActionItem(text: solarText("В Избранное без автора"), icon: { theme in
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Fave"), color: theme.actionSheet.primaryTextColor)
                     }, action: { _, f in
@@ -2542,8 +2542,10 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
 
+        let solarSettings = SolarSettingsStore.shared.snapshot
         let editRecords = SolarMessageVault.shared.editedRecords(peerId: message.id.peerId.toInt64(), messageId: message.id.id)
-        if !editRecords.isEmpty {
+        let showsEditHistory = !editRecords.isEmpty && solarSettings.showEditHistoryInContextMenu
+        if showsEditHistory {
             actions.append(.separator)
             actions.append(.action(ContextMenuActionItem(text: solarText("История правок (%@)", "\(editRecords.count)"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
@@ -2578,7 +2580,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
 
         if let deletedAttr = message.solarDeletedAttribute {
-            if editRecords.isEmpty {
+            if !showsEditHistory {
                 actions.append(.separator)
             }
             let modeTag = deletedAttr.isSessionOnly ? solarText("до перезапуска") : solarText("навсегда")
@@ -2595,11 +2597,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
 
         if message.id.peerId.namespace != Namespaces.Peer.SecretChat && message.adAttribute == nil {
-            if editRecords.isEmpty && message.solarDeletedAttribute == nil {
+            if !showsEditHistory && message.solarDeletedAttribute == nil {
                 actions.append(.separator)
             }
             let firstMedia = message.media.first(where: { !($0 is TelegramMediaAction) })
-            if !message.text.isEmpty || firstMedia != nil {
+            if solarSettings.showRepeatMessageInContextMenu && (!message.text.isEmpty || firstMedia != nil) {
                 actions.append(.action(ContextMenuActionItem(text: solarText("Повторить сообщение"), icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
@@ -2624,7 +2626,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
 
             let msgId = message.id
-            if msgId.namespace == Namespaces.Message.Cloud || msgId.namespace == Namespaces.Message.Local {
+            if solarSettings.showHideMessageInContextMenu && (msgId.namespace == Namespaces.Message.Cloud || msgId.namespace == Namespaces.Message.Local) {
                 actions.append(.action(ContextMenuActionItem(text: solarText("Скрыть у себя"), icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
@@ -2636,8 +2638,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
 
-            let solarSettings = SolarSettingsStore.shared.snapshot
-            if (!message.text.isEmpty || firstMedia != nil) && !message.containsSecretMedia && (solarSettings.forcedCopy || !isCopyProtected) {
+            if solarSettings.showShareAsPictureInContextMenu && (!message.text.isEmpty || firstMedia != nil) && !message.containsSecretMedia && (solarSettings.forcedCopy || !isCopyProtected) {
                 actions.append(.action(ContextMenuActionItem(text: solarText("Поделиться как картинкой"), icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Image"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
@@ -2665,6 +2666,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     let detailItems = solarMessageDetailsMenuItems(context: context, message: message, controllerInteraction: controllerInteraction)
                     c?.pushItems(items: .single(ContextController.Items(content: .list(detailItems))))
                 })))
+            }
+
+            // All of our own items can be turned off, and then nothing follows their separator.
+            if case .separator? = actions.last {
+                actions.removeLast()
             }
         }
         

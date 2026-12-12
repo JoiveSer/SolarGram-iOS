@@ -185,6 +185,18 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var simpleReplies: Bool
     public var hideChannelBottomButton: Bool
     public var showMessageDetailsInContextMenu: Bool
+    public var showRepeatMessageInContextMenu: Bool
+    public var showHideMessageInContextMenu: Bool
+    public var showShareAsPictureInContextMenu: Bool
+    public var showForwardWithoutAuthorInContextMenu: Bool
+    public var showEditHistoryInContextMenu: Bool
+    public var showAttachButtonInMessageField: Bool
+    public var showCommandsButtonInMessageField: Bool
+    public var showEmojiButtonInMessageField: Bool
+    public var showMicrophoneButtonInMessageField: Bool
+    public var showAutoDeleteButtonInMessageField: Bool
+    public var showGiftButtonInMessageField: Bool
+    public var showAiEditorButtonInMessageField: Bool
     public var rememberRecentChats: Bool
 
     public static let `default` = SolarSettings(
@@ -299,6 +311,18 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         simpleReplies: false,
         hideChannelBottomButton: false,
         showMessageDetailsInContextMenu: true,
+        showRepeatMessageInContextMenu: true,
+        showHideMessageInContextMenu: true,
+        showShareAsPictureInContextMenu: true,
+        showForwardWithoutAuthorInContextMenu: true,
+        showEditHistoryInContextMenu: true,
+        showAttachButtonInMessageField: true,
+        showCommandsButtonInMessageField: true,
+        showEmojiButtonInMessageField: true,
+        showMicrophoneButtonInMessageField: true,
+        showAutoDeleteButtonInMessageField: true,
+        showGiftButtonInMessageField: true,
+        showAiEditorButtonInMessageField: true,
         rememberRecentChats: false
     )
 
@@ -414,6 +438,18 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         simpleReplies: Bool = false,
         hideChannelBottomButton: Bool = false,
         showMessageDetailsInContextMenu: Bool = true,
+        showRepeatMessageInContextMenu: Bool = true,
+        showHideMessageInContextMenu: Bool = true,
+        showShareAsPictureInContextMenu: Bool = true,
+        showForwardWithoutAuthorInContextMenu: Bool = true,
+        showEditHistoryInContextMenu: Bool = true,
+        showAttachButtonInMessageField: Bool = true,
+        showCommandsButtonInMessageField: Bool = true,
+        showEmojiButtonInMessageField: Bool = true,
+        showMicrophoneButtonInMessageField: Bool = true,
+        showAutoDeleteButtonInMessageField: Bool = true,
+        showGiftButtonInMessageField: Bool = true,
+        showAiEditorButtonInMessageField: Bool = true,
         rememberRecentChats: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
@@ -527,6 +563,18 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.simpleReplies = simpleReplies
         self.hideChannelBottomButton = hideChannelBottomButton
         self.showMessageDetailsInContextMenu = showMessageDetailsInContextMenu
+        self.showRepeatMessageInContextMenu = showRepeatMessageInContextMenu
+        self.showHideMessageInContextMenu = showHideMessageInContextMenu
+        self.showShareAsPictureInContextMenu = showShareAsPictureInContextMenu
+        self.showForwardWithoutAuthorInContextMenu = showForwardWithoutAuthorInContextMenu
+        self.showEditHistoryInContextMenu = showEditHistoryInContextMenu
+        self.showAttachButtonInMessageField = showAttachButtonInMessageField
+        self.showCommandsButtonInMessageField = showCommandsButtonInMessageField
+        self.showEmojiButtonInMessageField = showEmojiButtonInMessageField
+        self.showMicrophoneButtonInMessageField = showMicrophoneButtonInMessageField
+        self.showAutoDeleteButtonInMessageField = showAutoDeleteButtonInMessageField
+        self.showGiftButtonInMessageField = showGiftButtonInMessageField
+        self.showAiEditorButtonInMessageField = showAiEditorButtonInMessageField
         self.rememberRecentChats = rememberRecentChats
     }
 
@@ -648,6 +696,18 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.simpleReplies = try c.decodeIfPresent(Bool.self, forKey: .simpleReplies) ?? d.simpleReplies
         self.hideChannelBottomButton = try c.decodeIfPresent(Bool.self, forKey: .hideChannelBottomButton) ?? d.hideChannelBottomButton
         self.showMessageDetailsInContextMenu = try c.decodeIfPresent(Bool.self, forKey: .showMessageDetailsInContextMenu) ?? d.showMessageDetailsInContextMenu
+        self.showRepeatMessageInContextMenu = try c.decodeIfPresent(Bool.self, forKey: .showRepeatMessageInContextMenu) ?? d.showRepeatMessageInContextMenu
+        self.showHideMessageInContextMenu = try c.decodeIfPresent(Bool.self, forKey: .showHideMessageInContextMenu) ?? d.showHideMessageInContextMenu
+        self.showShareAsPictureInContextMenu = try c.decodeIfPresent(Bool.self, forKey: .showShareAsPictureInContextMenu) ?? d.showShareAsPictureInContextMenu
+        self.showForwardWithoutAuthorInContextMenu = try c.decodeIfPresent(Bool.self, forKey: .showForwardWithoutAuthorInContextMenu) ?? d.showForwardWithoutAuthorInContextMenu
+        self.showEditHistoryInContextMenu = try c.decodeIfPresent(Bool.self, forKey: .showEditHistoryInContextMenu) ?? d.showEditHistoryInContextMenu
+        self.showAttachButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showAttachButtonInMessageField) ?? d.showAttachButtonInMessageField
+        self.showCommandsButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showCommandsButtonInMessageField) ?? d.showCommandsButtonInMessageField
+        self.showEmojiButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showEmojiButtonInMessageField) ?? d.showEmojiButtonInMessageField
+        self.showMicrophoneButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showMicrophoneButtonInMessageField) ?? d.showMicrophoneButtonInMessageField
+        self.showAutoDeleteButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showAutoDeleteButtonInMessageField) ?? d.showAutoDeleteButtonInMessageField
+        self.showGiftButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showGiftButtonInMessageField) ?? d.showGiftButtonInMessageField
+        self.showAiEditorButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showAiEditorButtonInMessageField) ?? d.showAiEditorButtonInMessageField
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
     }
 

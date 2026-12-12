@@ -1855,6 +1855,7 @@ private enum SolarAppearanceSection: Int32 {
     case reactions
     case translation
     case messageMenu
+    case messageField
 }
 
 private enum SolarAppearanceEntry: ItemListNodeEntry {
@@ -1904,6 +1905,21 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
 
     case messageMenuHeader
     case menuMessageDetails(Bool)
+    case menuRepeatMessage(Bool)
+    case menuHideMessage(Bool)
+    case menuShareAsPicture(Bool)
+    case menuForwardWithoutAuthor(Bool)
+    case menuEditHistory(Bool)
+
+    case messageFieldHeader
+    case fieldAttach(Bool)
+    case fieldCommands(Bool)
+    case fieldEmoji(Bool)
+    case fieldMicrophone(Bool)
+    case fieldAutoDelete(Bool)
+    case fieldGift(Bool)
+    case fieldAiEditor(Bool)
+    case messageFieldFooter
 
     var section: ItemListSectionId {
         switch self {
@@ -1919,8 +1935,10 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.peerIdFormat.rawValue
         case .confirmHeader, .confirmStickers, .confirmGif, .confirmVoice, .confirmRound:
             return SolarAppearanceSection.confirmations.rawValue
-        case .messageMenuHeader, .menuMessageDetails:
+        case .messageMenuHeader, .menuMessageDetails, .menuRepeatMessage, .menuHideMessage, .menuShareAsPicture, .menuForwardWithoutAuthor, .menuEditHistory:
             return SolarAppearanceSection.messageMenu.rawValue
+        case .messageFieldHeader, .fieldAttach, .fieldCommands, .fieldEmoji, .fieldMicrophone, .fieldAutoDelete, .fieldGift, .fieldAiEditor, .messageFieldFooter:
+            return SolarAppearanceSection.messageField.rawValue
         }
     }
 
@@ -1966,6 +1984,20 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .confirmRound: return 34
         case .messageMenuHeader: return 60
         case .menuMessageDetails: return 61
+        case .menuRepeatMessage: return 62
+        case .menuHideMessage: return 63
+        case .menuShareAsPicture: return 64
+        case .menuForwardWithoutAuthor: return 65
+        case .menuEditHistory: return 66
+        case .messageFieldHeader: return 70
+        case .fieldAttach: return 71
+        case .fieldCommands: return 72
+        case .fieldEmoji: return 73
+        case .fieldMicrophone: return 74
+        case .fieldAutoDelete: return 75
+        case .fieldGift: return 76
+        case .fieldAiEditor: return 77
+        case .messageFieldFooter: return 78
         }
     }
 
@@ -2062,6 +2094,35 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Меню сообщения").uppercased(), sectionId: self.section)
         case let .menuMessageDetails(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Детали сообщения"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showMessageDetailsInContextMenu, $0) })
+        case let .menuRepeatMessage(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Повторить сообщение"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showRepeatMessageInContextMenu, $0) })
+        case let .menuHideMessage(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыть у себя"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showHideMessageInContextMenu, $0) })
+        case let .menuShareAsPicture(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Поделиться как картинкой"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showShareAsPictureInContextMenu, $0) })
+        case let .menuForwardWithoutAuthor(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("В Избранное без автора"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showForwardWithoutAuthorInContextMenu, $0) })
+        case let .menuEditHistory(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("История правок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showEditHistoryInContextMenu, $0) })
+
+        case .messageFieldHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Кнопки в поле ввода").uppercased(), sectionId: self.section)
+        case let .fieldAttach(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Прикрепить"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showAttachButtonInMessageField, $0) })
+        case let .fieldCommands(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Команды"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showCommandsButtonInMessageField, $0) })
+        case let .fieldEmoji(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Эмодзи"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showEmojiButtonInMessageField, $0) })
+        case let .fieldMicrophone(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Голосовое"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showMicrophoneButtonInMessageField, $0) })
+        case let .fieldAutoDelete(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Автоудаление"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showAutoDeleteButtonInMessageField, $0) })
+        case let .fieldGift(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подарок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showGiftButtonInMessageField, $0) })
+        case let .fieldAiEditor(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("ИИ-редактор"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showAiEditorButtonInMessageField, $0) })
+        case .messageFieldFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Кнопка ИИ-редактора стоит над кнопкой «Прикрепить» и скрывается вместе с ней.")), sectionId: self.section)
         }
     }
 }
@@ -2129,7 +2190,21 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .translationGoogle(settings.translationProvider == .google),
             .translationFooter,
             .messageMenuHeader,
-            .menuMessageDetails(settings.showMessageDetailsInContextMenu)
+            .menuMessageDetails(settings.showMessageDetailsInContextMenu),
+            .menuRepeatMessage(settings.showRepeatMessageInContextMenu),
+            .menuHideMessage(settings.showHideMessageInContextMenu),
+            .menuShareAsPicture(settings.showShareAsPictureInContextMenu),
+            .menuForwardWithoutAuthor(settings.showForwardWithoutAuthorInContextMenu),
+            .menuEditHistory(settings.showEditHistoryInContextMenu),
+            .messageFieldHeader,
+            .fieldAttach(settings.showAttachButtonInMessageField),
+            .fieldCommands(settings.showCommandsButtonInMessageField),
+            .fieldEmoji(settings.showEmojiButtonInMessageField),
+            .fieldMicrophone(settings.showMicrophoneButtonInMessageField),
+            .fieldAutoDelete(settings.showAutoDeleteButtonInMessageField),
+            .fieldGift(settings.showGiftButtonInMessageField),
+            .fieldAiEditor(settings.showAiEditorButtonInMessageField),
+            .messageFieldFooter
         ]
 
         return (

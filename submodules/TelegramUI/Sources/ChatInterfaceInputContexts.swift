@@ -113,6 +113,7 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
     var canSendTextMessages = true
     
     var accessoryItems: [ChatTextInputAccessoryItem] = []
+    let solarSettings = SolarSettingsStore.shared.snapshot
     
     if let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramSecretChat {
         var extendedSearchLayout = false
@@ -143,7 +144,7 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
         canSendTextMessages = channel.hasBannedPermission(.banSendText) == nil
     }
     
-    if canSetupAutoremoveTimeout {
+    if canSetupAutoremoveTimeout && solarSettings.showAutoDeleteButtonInMessageField {
         if case .scheduledMessages = chatPresentationInterfaceState.subject {
         } else if chatPresentationInterfaceState.renderedPeer?.peerId != context.account.peerId {
             if currentAutoremoveTimeout != nil || chatPresentationInterfaceState.renderedPeer?.peer is TelegramSecretChat {
@@ -160,7 +161,9 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
             return ChatTextInputPanelState(accessoryItems: [.botInput(isEnabled: true, inputMode: .keyboard)], contextPlaceholder: contextPlaceholder, mediaRecordingState: chatPresentationInterfaceState.inputTextPanelState.mediaRecordingState)
         case .none, .text:
             if let _ = chatPresentationInterfaceState.interfaceState.editMessage {
-                accessoryItems.append(.input(isEnabled: true, inputMode: .emoji))
+                if solarSettings.showEmojiButtonInMessageField {
+                    accessoryItems.append(.input(isEnabled: true, inputMode: .emoji))
+                }
                 
                 return ChatTextInputPanelState(accessoryItems: accessoryItems, contextPlaceholder: contextPlaceholder, mediaRecordingState: chatPresentationInterfaceState.inputTextPanelState.mediaRecordingState)
             } else {
@@ -178,7 +181,7 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                         break loop
                     }
                 }
-                if !extendedSearchLayout {
+                if !extendedSearchLayout && solarSettings.showAutoDeleteButtonInMessageField {
                     if case .scheduledMessages = chatPresentationInterfaceState.subject {
                     } else if chatPresentationInterfaceState.renderedPeer?.peerId != context.account.peerId {
                         if let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramSecretChat, chatPresentationInterfaceState.interfaceState.composeInputState.isEmpty {
@@ -202,7 +205,7 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                             showPremiumGift = true
                         }
                     }
-                    if isTextEmpty, showPremiumGift, let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, !peer.isDeleted && peer.botInfo == nil && !peer.flags.contains(.isSupport) { //&& chatPresentationInterfaceState.suggestPremiumGift {
+                    if isTextEmpty, showPremiumGift, solarSettings.showGiftButtonInMessageField, let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, !peer.isDeleted && peer.botInfo == nil && !peer.flags.contains(.isSupport) { //&& chatPresentationInterfaceState.suggestPremiumGift {
                         accessoryItems.append(.gift)
                     }
                 }
@@ -249,11 +252,12 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                     }
                 }
                 
-                if isTextEmpty && chatPresentationInterfaceState.hasBots && chatPresentationInterfaceState.hasBotCommands && !hasForward {
+                if isTextEmpty && chatPresentationInterfaceState.hasBots && chatPresentationInterfaceState.hasBotCommands && !hasForward && solarSettings.showCommandsButtonInMessageField {
                     accessoryItems.append(.commands)
                 }
                 
-                if !canSendTextMessages {
+                if !solarSettings.showEmojiButtonInMessageField {
+                } else if !canSendTextMessages {
                     if stickersEnabled && !stickersAreEmoji && !hasForward {
                         accessoryItems.append(.input(isEnabled: true, inputMode: .stickers))
                     }
