@@ -838,6 +838,19 @@ func infoItems(
                     }
                 ))
 
+                if settings.solarBrainEnabled && chatLocation.peerId == user.id {
+                    sheetItems.append(ActionSheetButtonItem(
+                        title: solarText("Пересказать чат (последние 50 сообщений)"),
+                        color: .accent,
+                        action: { [weak actionSheet, weak controller] in
+                            actionSheet?.dismissAnimated()
+                            if let controller {
+                                solarPresentChatSummary(context: context, peerId: user.id, controller: controller)
+                            }
+                        }
+                    ))
+                }
+
                 // A secret chat has its own history: the one with the same person in the cloud must not be touched from here.
                 if chatLocation.peerId == user.id && user.id != context.account.peerId {
                     sheetItems.append(ActionSheetButtonItem(
@@ -1363,6 +1376,18 @@ func infoItems(
                 }
             ))
         }
+        if SolarSettingsStore.shared.snapshot.solarBrainEnabled {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
+                id: 11004,
+                text: solarText("Пересказать чат (последние 50 сообщений)"),
+                color: .accent,
+                action: { [weak interaction] in
+                    if let controller = interaction?.getController() {
+                        solarPresentChatSummary(context: context, peerId: channel.id, controller: controller)
+                    }
+                }
+            ))
+        }
         let channelSavingExcluded = SolarSettingsStore.shared.isSavingExcluded(channelPeerId64)
         items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
             id: 11002,
@@ -1444,6 +1469,18 @@ func infoItems(
                 color: .destructive,
                 action: { [weak interaction] in
                     solarPresentOwnMessagesDeletion(context: context, peerId: group.id, chatTitle: groupTitle, controller: interaction?.getController(), presentationData: presentationData)
+                }
+            ))
+        }
+        if SolarSettingsStore.shared.snapshot.solarBrainEnabled {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
+                id: 11004,
+                text: solarText("Пересказать чат (последние 50 сообщений)"),
+                color: .accent,
+                action: { [weak interaction] in
+                    if let controller = interaction?.getController() {
+                        solarPresentChatSummary(context: context, peerId: group.id, controller: controller)
+                    }
                 }
             ))
         }

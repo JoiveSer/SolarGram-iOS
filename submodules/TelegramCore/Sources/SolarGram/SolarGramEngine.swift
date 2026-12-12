@@ -192,6 +192,29 @@ public extension TelegramEngine.Messages {
     }
 }
 
+public extension TelegramEngine.Messages {
+    /// The latest messages of a chat that are stored on this device, as "Name: text" lines, oldest first.
+    func solarRecentChatText(peerId: EnginePeer.Id, count: Int) -> Signal<String, NoError> {
+        return self.account.postbox.transaction { transaction -> String in
+            let canCopyProtected = SolarSettingsStore.shared.snapshot.forcedCopy
+            var lines: [String] = []
+            transaction.scanTopMessages(peerId: peerId, namespace: Namespaces.Message.Cloud, limit: count * 4, { message in
+                if lines.count >= count {
+                    return false
+                }
+                let text = message.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if text.isEmpty || (message.isCopyProtected() && !canCopyProtected) {
+                    return true
+                }
+                let name: String = message.author?.debugDisplayTitle ?? ""
+                lines.append(name.isEmpty ? text : "\(name): \(text)")
+                return true
+            })
+            return lines.reversed().joined(separator: "\n")
+        }
+    }
+}
+
 private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: Int32, maxCount: Int?, state: SearchMessagesState?, previousCount: Int) -> Signal<[Message], NoError> {
     let location: SearchMessagesLocation = .peer(peerId: peerId, fromId: account.peerId, tags: nil, reactions: nil, threadId: nil, minDate: minDate, maxDate: nil)
     return _internal_searchMessages(account: account, location: location, query: "", state: state, centerId: nil, limit: 100)

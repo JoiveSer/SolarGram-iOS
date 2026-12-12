@@ -65,6 +65,7 @@ private final class SolarBrainSessionDelegate: NSObject, URLSessionTaskDelegate 
 public enum SolarBrain {
     private static let keychainService = "org.solargram.brain.v1"
     private static let maxTextLength = 4000
+    private static let maxChatTextLength = 12000
 
     /// The address the user typed, or nil unless it is https (plain http only to this device itself).
     public static func endpointUrl(_ value: String) -> URL? {
@@ -138,6 +139,15 @@ public enum SolarBrain {
     }
 
     public static func ask(preset: SolarBrainPreset, text: String) -> Signal<String, SolarBrainError> {
+        return self.request(preset: preset, text: String(text.prefix(SolarBrain.maxTextLength)))
+    }
+
+    /// Summarizes the text made by `solarRecentChatText`. When it is too long, the newest messages are kept.
+    public static func summarizeChat(text: String) -> Signal<String, SolarBrainError> {
+        return self.request(preset: .summarize, text: String(text.suffix(SolarBrain.maxChatTextLength)))
+    }
+
+    private static func request(preset: SolarBrainPreset, text: String) -> Signal<String, SolarBrainError> {
         return Signal { subscriber in
             let settings = SolarSettingsStore.shared.snapshot
             let model = settings.solarBrainModel.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -147,7 +157,7 @@ public enum SolarBrain {
             }
             let messages: [[String: String]] = [
                 ["role": "system", "content": preset.systemPrompt],
-                ["role": "user", "content": String(text.prefix(SolarBrain.maxTextLength))]
+                ["role": "user", "content": text]
             ]
             let payload: [String: Any] = [
                 "model": model,

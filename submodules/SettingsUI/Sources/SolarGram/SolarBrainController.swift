@@ -6,6 +6,8 @@ import TelegramCore
 import TelegramPresentationData
 import ItemListUI
 import AccountContext
+import PresentationDataUtils
+import OverlayStatusController
 
 private final class SolarBrainArguments {
     let setEnabled: (Bool) -> Void
@@ -86,6 +88,71 @@ private enum SolarBrainEntry: ItemListNodeEntry {
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         }
     }
+}
+
+/// Asks before sending, then shows a summary of the latest 50 messages of the chat.
+public func solarPresentChatSummary(context: AccountContext, peerId: EnginePeer.Id, controller: ViewController) {
+    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    let presentText: (ViewController?, String, Bool) -> Void = { controller, text, isAnswer in
+        var actions: [TextAlertAction] = []
+        if isAnswer {
+            actions.append(TextAlertAction(type: .defaultAction, title: solarText("Копировать"), action: {
+                UIPasteboard.general.string = text
+            }))
+        }
+        actions.append(TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {}))
+        controller?.present(textAlertController(context: context, title: "SolarBrain", text: text, actions: actions, actionLayout: .vertical), in: .window(.root))
+    }
+    guard let host = SolarBrain.endpointUrl(SolarSettingsStore.shared.snapshot.solarBrainEndpoint)?.host else {
+        presentText(controller, SolarBrainError.notConfigured.text, false)
+        return
+    }
+
+    let run: (ViewController) -> Void = { controller in
+        let disposable = MetaDisposable()
+        var cancelImpl: (() -> Void)?
+        let statusController = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: {
+            cancelImpl?()
+        }))
+        cancelImpl = { [weak statusController] in
+            disposable.dispose()
+            statusController?.dismiss()
+        }
+        controller.present(statusController, in: .window(.root))
+
+        let answer: Signal<String?, SolarBrainError> = context.engine.messages.solarRecentChatText(peerId: peerId, count: 50)
+        |> castError(SolarBrainError.self)
+        |> mapToSignal { (text: String) -> Signal<String?, SolarBrainError> in
+            if text.isEmpty {
+                return .single(nil)
+            }
+            return SolarBrain.summarizeChat(text: text)
+            |> map { (answer: String) -> String? in
+                return answer
+            }
+        }
+        disposable.set((answer
+        |> deliverOnMainQueue).start(next: { [weak statusController, weak controller] (answer: String?) in
+            statusController?.dismiss()
+            if let answer {
+                presentText(controller, answer, true)
+            } else {
+                presentText(controller, solarText("В последних сообщениях этого чата нет текста"), false)
+            }
+        }, error: { [weak statusController, weak controller] (error: SolarBrainError) in
+            statusController?.dismiss()
+            presentText(controller, error.text, false)
+        }))
+    }
+
+    controller.present(textAlertController(context: context, title: "SolarBrain", text: solarText("Имена и текст последних сообщений этого чата отправятся на сервер %@.", host), actions: [
+        TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+        TextAlertAction(type: .defaultAction, title: solarText("Кратко пересказать"), action: { [weak controller] in
+            if let controller {
+                run(controller)
+            }
+        })
+    ], actionLayout: .vertical), in: .window(.root))
 }
 
 public func solarBrainController(context: AccountContext) -> ViewController {
