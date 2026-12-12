@@ -22,7 +22,7 @@ SolarGram uses the code and ideas of these open-source projects. The same list i
 | [Forkgram](https://github.com/crazypeace/forkgram-tdesktop) | Delete for everyone by default |
 | [entinyGram](https://github.com/entaytion/entinyGram), [Donutgram](https://github.com/kittenello/Donutgram) | Presence log |
 | [Novagram](https://github.com/confeden/Novagram), [Nagram](https://github.com/NextAlone/Nagram) | Photo metadata removal, copying in protected chats |
-| [64Gram](https://github.com/TDesktop-x64/tdesktop), [NFGram](https://github.com/frknkrc44/NFGram) | Exact counters, hiding birthdays, gifts and similar channels |
+| [64Gram](https://github.com/TDesktop-x64/tdesktop), [NFGram](https://github.com/frknkrc44/NFGram) | Exact counters, sticker pack author in message details, hiding birthdays, gifts and similar channels |
 | [Regram](https://github.com/RegramDev/Regram) | Regex time limits |
 | [decoder-dev/Telegram-iOS](https://github.com/decoder-dev/Telegram-iOS) | Login code leak guard |
 

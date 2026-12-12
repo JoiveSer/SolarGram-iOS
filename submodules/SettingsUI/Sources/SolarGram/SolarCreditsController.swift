@@ -27,7 +27,7 @@ private func solarCredits() -> [SolarCredit] {
         SolarCredit(name: "Forkgram", url: "https://github.com/crazypeace/forkgram-tdesktop", details: solarText("Удаление у всех по умолчанию.")),
         SolarCredit(name: "entinyGram / Donutgram", url: "https://github.com/entaytion/entinyGram", details: solarText("Журнал присутствия контактов.")),
         SolarCredit(name: "Novagram / Nagram", url: "https://github.com/confeden/Novagram", details: solarText("Удаление метаданных из фото, копирование в защищённых чатах.")),
-        SolarCredit(name: "64Gram / NFGram", url: "https://github.com/TDesktop-x64/tdesktop", details: solarText("Точные счётчики, скрытие дней рождения, подарков и похожих каналов.")),
+        SolarCredit(name: "64Gram / NFGram", url: "https://github.com/TDesktop-x64/tdesktop", details: solarText("Точные счётчики, автор набора стикеров в подробностях сообщения, скрытие дней рождения, подарков и похожих каналов.")),
         SolarCredit(name: "Regram", url: "https://github.com/RegramDev/Regram", details: solarText("Ограничение времени работы Regex-фильтров.")),
         SolarCredit(name: "decoder-dev/Telegram-iOS", url: "https://github.com/decoder-dev/Telegram-iOS", details: solarText("Защита от отправки кода входа."))
     ]
