@@ -495,6 +495,7 @@ private enum SolarGhostSection: Int32 {
     case presets
     case delivery
     case onlineBlink
+    case externalLookups
 }
 
 private enum SolarGhostEntry: ItemListNodeEntry {
@@ -529,6 +530,9 @@ private enum SolarGhostEntry: ItemListNodeEntry {
     case suggestGhostBeforeStory(Bool)
     case hardeningFooter
 
+    case blockExternalLookups(Bool)
+    case blockExternalLookupsFooter
+
     case perChatHeader
     case readExclusions(Int)
     case typingExclusions(Int)
@@ -555,6 +559,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return SolarGhostSection.onlineBlink.rawValue
         case .hardeningHeader, .forceRelayCalls, .callConfirmation, .stripImageExif, .randomFileNames, .disableLinkPreviews, .autoRejectSecretChats, .confirmExternalLinks, .hideFromBlocked, .outgoingNoForwards, .suggestGhostBeforeStory, .hardeningFooter:
             return SolarGhostSection.hardening.rawValue
+        case .blockExternalLookups, .blockExternalLookupsFooter:
+            return SolarGhostSection.externalLookups.rawValue
         case .perChatHeader, .readExclusions, .typingExclusions, .storyExclusions, .perChatFooter:
             return SolarGhostSection.perChat.rawValue
         case .passcodeHeader, .passcodeEnabled, .passcodeInput, .savePasscode, .clearPasscode, .passcodeFooter:
@@ -595,6 +601,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case .outgoingNoForwards: return 29
         case .suggestGhostBeforeStory: return 30
         case .hardeningFooter: return 31
+        case .blockExternalLookups: return 32
+        case .blockExternalLookupsFooter: return 33
 
         case .perChatHeader: return 40
         case .readExclusions: return 41
@@ -689,6 +697,11 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Предупреждать, что просмотр истории будет виден"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.suggestGhostModeBeforeViewingStory, $0) })
         case .hardeningFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("«Запрещать пересылку моих сообщений» работает в чатах, где Telegram это поддерживает: сообщение нельзя переслать и сохранить.")), sectionId: self.section)
+
+        case let .blockExternalLookups(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не обращаться к сторонним сервисам"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.blockExternalLookups, $0) })
+        case .blockExternalLookupsFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Приложение не будет загружать значки мест с серверов Foursquare и значки других программ из App Store.")), sectionId: self.section)
 
         case .perChatHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРАВИЛА ДЛЯ ОТДЕЛЬНЫХ ЧАТОВ"), sectionId: self.section)
@@ -846,6 +859,8 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             .outgoingNoForwards(settings.outgoingNoForwards),
             .suggestGhostBeforeStory(settings.suggestGhostModeBeforeViewingStory),
             .hardeningFooter,
+            .blockExternalLookups(settings.blockExternalLookups),
+            .blockExternalLookupsFooter,
             .perChatHeader,
             .readExclusions(settings.readExclusionModes.count),
             .typingExclusions(settings.typingExclusionModes.count),

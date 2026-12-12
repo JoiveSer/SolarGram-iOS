@@ -201,6 +201,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var useScheduledMessages: Bool
     public var onlineBlink: Bool
     public var duressAction: SolarDuressAction
+    public var blockExternalLookups: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -316,7 +317,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         rememberRecentChats: false,
         useScheduledMessages: false,
         onlineBlink: false,
-        duressAction: .decoy
+        duressAction: .decoy,
+        blockExternalLookups: true
     )
 
     public init(
@@ -433,7 +435,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         rememberRecentChats: Bool = false,
         useScheduledMessages: Bool = false,
         onlineBlink: Bool = false,
-        duressAction: SolarDuressAction = .decoy
+        duressAction: SolarDuressAction = .decoy,
+        blockExternalLookups: Bool = true
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -549,6 +552,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.useScheduledMessages = useScheduledMessages
         self.onlineBlink = onlineBlink
         self.duressAction = duressAction
+        self.blockExternalLookups = blockExternalLookups
     }
 
     public init(from decoder: Decoder) throws {
@@ -673,6 +677,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.onlineBlink = try c.decodeIfPresent(Bool.self, forKey: .onlineBlink) ?? d.onlineBlink
         // An unreadable value must never mean "erase".
         self.duressAction = (try? c.decodeIfPresent(SolarDuressAction.self, forKey: .duressAction)) ?? .decoy
+        self.blockExternalLookups = try c.decodeIfPresent(Bool.self, forKey: .blockExternalLookups) ?? d.blockExternalLookups
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

@@ -87,6 +87,9 @@ public func fetchOpenInAppIconResource(engine: TelegramEngine, resource: OpenInA
 }
 
 private func openInAppIconData(engine: TelegramEngine, appIcon: OpenInAppIconResource) -> Signal<Data?, NoError> {
+    if SolarSettingsStore.shared.snapshot.blockExternalLookups {
+        return .single(nil)
+    }
     let appIconResource = engine.resources.custom(
         id: appIcon.id.stringRepresentation,
         fetch: EngineMediaResource.Fetch {
