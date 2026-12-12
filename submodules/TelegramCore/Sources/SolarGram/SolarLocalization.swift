@@ -71,7 +71,7 @@ public func solarText(_ key: String, _ arguments: String...) -> String {
 
 /// Streamer mode hides the phone number wherever it is displayed. Actions (call, copy) keep the real one.
 public func solarStreamerMaskedPhone(_ phone: String) -> String {
-    if phone.isEmpty || !SolarSettingsStore.shared.snapshot.streamerMode {
+    if phone.isEmpty || !SolarSettingsStore.shared.snapshot.streamerHidesPersonalData {
         return phone
     }
     return "+••• ••• ••• ••••"
@@ -79,7 +79,7 @@ public func solarStreamerMaskedPhone(_ phone: String) -> String {
 
 /// Streamer mode hides the user's own username.
 public func solarStreamerMaskedOwnUsername(_ username: String) -> String {
-    if username.isEmpty || !SolarSettingsStore.shared.snapshot.streamerMode {
+    if username.isEmpty || !SolarSettingsStore.shared.snapshot.streamerHidesPersonalData {
         return username
     }
     return "@••••••"

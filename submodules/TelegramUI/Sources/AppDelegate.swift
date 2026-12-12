@@ -451,7 +451,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
         // Streamer mode: the whole app is left out of screenshots, screen recordings and broadcasts.
         self.solarStreamerModeDisposable = (SolarSettingsStore.shared.signal
-        |> map(\.streamerMode)
+        |> map(\.streamerHidesFromCapture)
         |> distinctUntilChanged
         |> deliverOnMainQueue).start(next: { [weak containerView = hostView.containerView] value in
             guard let containerView, value != getLayerDisableScreenshots(containerView.layer) else {

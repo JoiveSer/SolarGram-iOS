@@ -1659,13 +1659,16 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
     case forcedCopy(Bool)
     case localPremium(Bool)
     case streamerMode(Bool)
+    case streamerMaskPrivacy(Bool)
+    case streamerMaskNotifications(Bool)
+    case streamerHideFromCapture(Bool)
     case contentFooter
 
     var section: ItemListSectionId {
         switch self {
         case .regexHeader, .regexEnabled, .regexIncludeChats, .regexCaseInsensitive, .managePatterns, .filterZalgo, .stripDisclaimer, .shadowBanList:
             return SolarFiltersSection.regex.rawValue
-        case .contentHeader, .disableAds, .disableStories, .forcedCopy, .localPremium, .streamerMode, .contentFooter:
+        case .contentHeader, .disableAds, .disableStories, .forcedCopy, .localPremium, .streamerMode, .streamerMaskPrivacy, .streamerMaskNotifications, .streamerHideFromCapture, .contentFooter:
             return SolarFiltersSection.content.rawValue
         }
     }
@@ -1686,7 +1689,10 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
         case .forcedCopy: return 13
         case .localPremium: return 14
         case .streamerMode: return 15
-        case .contentFooter: return 16
+        case .streamerMaskPrivacy: return 16
+        case .streamerMaskNotifications: return 17
+        case .streamerHideFromCapture: return 18
+        case .contentFooter: return 19
         }
     }
 
@@ -1726,6 +1732,12 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Локальный Premium"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.localPremium, $0) })
         case let .streamerMode(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Режим стримера"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streamerMode, $0) })
+        case let .streamerMaskPrivacy(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Стример: скрывать номер и имя"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streamerMaskPrivacy, $0) })
+        case let .streamerMaskNotifications(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Стример: скрывать уведомления"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streamerMaskNotifications, $0) })
+        case let .streamerHideFromCapture(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Стример: скрывать на записи экрана"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streamerHideFromCapture, $0) })
         case .contentFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Копирование работает в каналах и группах с защитой, но не в секретных чатах. Локальный Premium меняет только вид приложения и не снимает лимиты сервера. Режим стримера скрывает ваш номер, имя пользователя и текст уведомлений, а само приложение не видно на записи экрана.")), sectionId: self.section)
         }
@@ -1766,7 +1778,7 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
         updatedPresentationData = updatedPresentationData.withUpdated(theme: updatedPresentationData.theme.withModalBlocksBackground())
         let itemListPresentationData = ItemListPresentationData(updatedPresentationData)
 
-        let entries: [SolarFiltersEntry] = [
+        var entries: [SolarFiltersEntry] = [
             .regexHeader,
             .regexEnabled(settings.regexFiltersEnabled),
             .regexIncludeChats(settings.regexIncludeChats),
@@ -1780,9 +1792,14 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
             .disableStories(settings.disableStories),
             .forcedCopy(settings.forcedCopy),
             .localPremium(settings.localPremium),
-            .streamerMode(settings.streamerMode),
-            .contentFooter
+            .streamerMode(settings.streamerMode)
         ]
+        if settings.streamerMode {
+            entries.append(.streamerMaskPrivacy(settings.streamerMaskPrivacy))
+            entries.append(.streamerMaskNotifications(settings.streamerMaskNotifications))
+            entries.append(.streamerHideFromCapture(settings.streamerHideFromCapture))
+        }
+        entries.append(.contentFooter)
 
         return (
             ItemListControllerState(

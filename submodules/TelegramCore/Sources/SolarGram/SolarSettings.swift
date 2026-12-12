@@ -179,6 +179,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var solarBrainModel: String
     public var localFolders: Bool
     public var randomFileNames: Bool
+    public var streamerMaskPrivacy: Bool
+    public var streamerMaskNotifications: Bool
+    public var streamerHideFromCapture: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -285,7 +288,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         solarBrainEndpoint: "",
         solarBrainModel: "",
         localFolders: false,
-        randomFileNames: false
+        randomFileNames: false,
+        streamerMaskPrivacy: true,
+        streamerMaskNotifications: true,
+        streamerHideFromCapture: true
     )
 
     public init(
@@ -393,7 +399,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         solarBrainEndpoint: String = "",
         solarBrainModel: String = "",
         localFolders: Bool = false,
-        randomFileNames: Bool = false
+        randomFileNames: Bool = false,
+        streamerMaskPrivacy: Bool = true,
+        streamerMaskNotifications: Bool = true,
+        streamerHideFromCapture: Bool = true
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -500,6 +509,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.solarBrainModel = solarBrainModel
         self.localFolders = localFolders
         self.randomFileNames = randomFileNames
+        self.streamerMaskPrivacy = streamerMaskPrivacy
+        self.streamerMaskNotifications = streamerMaskNotifications
+        self.streamerHideFromCapture = streamerHideFromCapture
     }
 
     public init(from decoder: Decoder) throws {
@@ -614,6 +626,22 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.solarBrainModel = try c.decodeIfPresent(String.self, forKey: .solarBrainModel) ?? d.solarBrainModel
         self.localFolders = try c.decodeIfPresent(Bool.self, forKey: .localFolders) ?? d.localFolders
         self.randomFileNames = try c.decodeIfPresent(Bool.self, forKey: .randomFileNames) ?? d.randomFileNames
+        self.streamerMaskPrivacy = try c.decodeIfPresent(Bool.self, forKey: .streamerMaskPrivacy) ?? d.streamerMaskPrivacy
+        self.streamerMaskNotifications = try c.decodeIfPresent(Bool.self, forKey: .streamerMaskNotifications) ?? d.streamerMaskNotifications
+        self.streamerHideFromCapture = try c.decodeIfPresent(Bool.self, forKey: .streamerHideFromCapture) ?? d.streamerHideFromCapture
+    }
+
+    /// What streamer mode hides. Each part does something only while the mode itself is on.
+    public var streamerHidesPersonalData: Bool {
+        return self.streamerMode && self.streamerMaskPrivacy
+    }
+
+    public var streamerHidesNotificationText: Bool {
+        return self.streamerMode && self.streamerMaskNotifications
+    }
+
+    public var streamerHidesFromCapture: Bool {
+        return self.streamerMode && self.streamerHideFromCapture
     }
 
     public var isAnyGhostFlagEnabled: Bool {
