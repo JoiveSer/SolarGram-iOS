@@ -68,6 +68,7 @@ import AvatarComponent
 private struct SolarFolderSettings: Equatable {
     let hidesAllChats: Bool
     let showsLocalFolders: Bool
+    let hidesCounters: Bool
 }
 
 private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
@@ -223,6 +224,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private let isReorderingTabsValue = ValuePromise<Bool>(false)
     
     private(set) var tabContainerData: ([ChatListFilterTabEntry], Bool, Int32?)?
+    /// Whether the folder tabs go without their unread counters. The counts stay in `tabContainerData` for the menus.
+    private(set) var solarHidesFolderCounters: Bool = false
     var hasTabs: Bool {
         if let tabContainerData = self.tabContainerData {
             let isEmpty = tabContainerData.0.count <= 1 || tabContainerData.1
@@ -4133,7 +4136,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         let filterItems = chatListFilterItems(context: self.context)
         let solarFolderSettingsSignal: Signal<SolarFolderSettings, NoError> = SolarSettingsStore.shared.signal
         |> map { (settings: SolarSettings) -> SolarFolderSettings in
-            return SolarFolderSettings(hidesAllChats: settings.hideAllChatsFolder, showsLocalFolders: settings.localFolders)
+            return SolarFolderSettings(hidesAllChats: settings.hideAllChatsFolder, showsLocalFolders: settings.localFolders, hidesCounters: settings.hideNotificationCounters)
         }
         |> distinctUntilChanged
         var notifiedFirstUpdate = false
@@ -4229,6 +4232,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             // The limit is for the account's folders; the local ones come after them and do not count.
             let filtersLimit = isPremium == false ? limits.maxFoldersCount + solarLocalFolderCount : nil
             strongSelf.tabContainerData = (resolvedItems, false, filtersLimit)
+            strongSelf.solarHidesFolderCounters = solarFolderSettings.hidesCounters
             var availableFilters: [ChatListContainerNodeFilter] = []
             var hasAllChats = false
             for item in items {
