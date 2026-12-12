@@ -1230,6 +1230,7 @@ private enum SolarOutgoingSection: Int32 {
     case textGuards
     case security
     case linkPreviews
+    case files
 }
 
 private enum SolarOutgoingEntry: ItemListNodeEntry {
@@ -1252,6 +1253,11 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
     case deleteForAll(Bool)
     case securityFooter
 
+    case filesHeader
+    case uploadSpeedBoost(Bool)
+    case downloadSpeedBoost(Bool)
+    case filesFooter
+
     var section: ItemListSectionId {
         switch self {
         case .textHeader, .stripTracking, .antiCaps, .textReplacements, .customReplacements, .panguSpacing, .textFooter:
@@ -1260,6 +1266,8 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
             return SolarOutgoingSection.linkPreviews.rawValue
         case .securityHeader, .codeLeakGuard, .phishingGuard, .approveCodeOnce, .forwardNoAuthor, .deleteForAll, .securityFooter:
             return SolarOutgoingSection.security.rawValue
+        case .filesHeader, .uploadSpeedBoost, .downloadSpeedBoost, .filesFooter:
+            return SolarOutgoingSection.files.rawValue
         }
     }
 
@@ -1281,6 +1289,10 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         case .forwardNoAuthor: return 14
         case .deleteForAll: return 15
         case .securityFooter: return 16
+        case .filesHeader: return 20
+        case .uploadSpeedBoost: return 21
+        case .downloadSpeedBoost: return 22
+        case .filesFooter: return 23
         }
     }
 
@@ -1325,6 +1337,15 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Удалять у всех по умолчанию"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.deleteForAllByDefault, $0) })
         case .securityFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Если в сообщении есть код входа, который Telegram прислал за последние 15 минут, приложение остановит отправку и спросит подтверждение.")), sectionId: self.section)
+
+        case .filesHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Файлы").uppercased(), sectionId: self.section)
+        case let .uploadSpeedBoost(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Ускорить отправку файлов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.uploadSpeedBoost, $0) })
+        case let .downloadSpeedBoost(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Ускорить загрузку файлов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.downloadSpeedBoost, $0) })
+        case .filesFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Большие файлы передаются большим числом частей сразу. Ограничения скорости на серверах Telegram остаются.")), sectionId: self.section)
         }
     }
 }
@@ -1372,7 +1393,11 @@ public func solarOutgoingGuardController(context: AccountContext) -> ViewControl
             .approveCodeOnce,
             .forwardNoAuthor(settings.forwardWithoutAuthor),
             .deleteForAll(settings.deleteForAllByDefault),
-            .securityFooter
+            .securityFooter,
+            .filesHeader,
+            .uploadSpeedBoost(settings.uploadSpeedBoost),
+            .downloadSpeedBoost(settings.downloadSpeedBoost),
+            .filesFooter
         ]
 
         return (

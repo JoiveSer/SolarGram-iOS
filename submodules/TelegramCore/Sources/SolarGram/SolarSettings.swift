@@ -208,6 +208,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var replaceBottomInfoWithIcons: Bool
     public var quickAdminShortcuts: Bool
     public var showOnlyAddedEmojisAndStickers: Bool
+    public var uploadSpeedBoost: Bool
+    public var downloadSpeedBoost: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -330,7 +332,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         removeMessageTail: false,
         replaceBottomInfoWithIcons: true,
         quickAdminShortcuts: true,
-        showOnlyAddedEmojisAndStickers: false
+        showOnlyAddedEmojisAndStickers: false,
+        uploadSpeedBoost: false,
+        downloadSpeedBoost: false
     )
 
     public init(
@@ -454,7 +458,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         removeMessageTail: Bool = false,
         replaceBottomInfoWithIcons: Bool = true,
         quickAdminShortcuts: Bool = true,
-        showOnlyAddedEmojisAndStickers: Bool = false
+        showOnlyAddedEmojisAndStickers: Bool = false,
+        uploadSpeedBoost: Bool = false,
+        downloadSpeedBoost: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -577,6 +583,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.replaceBottomInfoWithIcons = replaceBottomInfoWithIcons
         self.quickAdminShortcuts = quickAdminShortcuts
         self.showOnlyAddedEmojisAndStickers = showOnlyAddedEmojisAndStickers
+        self.uploadSpeedBoost = uploadSpeedBoost
+        self.downloadSpeedBoost = downloadSpeedBoost
     }
 
     public init(from decoder: Decoder) throws {
@@ -708,6 +716,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.replaceBottomInfoWithIcons = try c.decodeIfPresent(Bool.self, forKey: .replaceBottomInfoWithIcons) ?? d.replaceBottomInfoWithIcons
         self.quickAdminShortcuts = try c.decodeIfPresent(Bool.self, forKey: .quickAdminShortcuts) ?? d.quickAdminShortcuts
         self.showOnlyAddedEmojisAndStickers = try c.decodeIfPresent(Bool.self, forKey: .showOnlyAddedEmojisAndStickers) ?? d.showOnlyAddedEmojisAndStickers
+        self.uploadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .uploadSpeedBoost) ?? d.uploadSpeedBoost
+        self.downloadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .downloadSpeedBoost) ?? d.downloadSpeedBoost
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

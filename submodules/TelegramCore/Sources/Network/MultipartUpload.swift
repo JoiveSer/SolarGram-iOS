@@ -153,12 +153,6 @@ final class MultipartUploadManager {
         arc4random_buf(&fileId, 8)
         self.fileId = fileId
         
-        if increaseParallelParts {
-            self.parallelParts = 30
-        } else {
-            self.parallelParts = 3
-        }
-        
         self.forceNoBigParts = forceNoBigParts
         self.useLargerParts = useLargerParts
         
@@ -192,6 +186,15 @@ final class MultipartUploadManager {
             self.bigParts = false
             self.defaultPartSize = 128 * 1024
             self.bigTotalParts = nil
+        }
+
+        if increaseParallelParts {
+            self.parallelParts = 30
+        } else if self.bigParts && SolarSettingsStore.shared.snapshot.uploadSpeedBoost {
+            // The request manager runs up to 12 requests per datacenter (3 on each of 4 connections); the rest is left for other files.
+            self.parallelParts = 8
+        } else {
+            self.parallelParts = 3
         }
     }
     
