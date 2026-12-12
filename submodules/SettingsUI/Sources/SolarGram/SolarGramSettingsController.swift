@@ -1867,6 +1867,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case hidePremiumStatuses(Bool)
     case disableCustomBackgrounds(Bool)
     case hideShareButton(Bool)
+    case simpleReplies(Bool)
+    case hideChannelBottomButton(Bool)
 
     case reactionsHeader
     case hideReactionsInChannels(Bool)
@@ -1894,7 +1896,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         switch self {
         case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst, .hideAllChatsFolder, .rememberLastSeen, .unlimitedRecentStickers, .localFolders, .displayFooter:
             return SolarAppearanceSection.display.rawValue
-        case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink, .hidePremiumStatuses, .disableCustomBackgrounds, .hideShareButton:
+        case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink, .hidePremiumStatuses, .disableCustomBackgrounds, .hideShareButton, .simpleReplies, .hideChannelBottomButton:
             return SolarAppearanceSection.tweaks.rawValue
         case .reactionsHeader, .hideReactionsInChannels, .hideReactionsInGroups, .hideReactionsInPrivateChats:
             return SolarAppearanceSection.reactions.rawValue
@@ -1918,15 +1920,17 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .unlimitedRecentStickers: return 6
         case .localFolders: return 7
         case .displayFooter: return 8
-        case .tweaksHeader: return 10
-        case .hideBirthdays: return 11
-        case .hideGiftsUi: return 12
-        case .hideSimilarChannels: return 13
-        case .disableGreetingSticker: return 14
-        case .copyUsernameAsLink: return 15
-        case .hidePremiumStatuses: return 16
-        case .disableCustomBackgrounds: return 17
-        case .hideShareButton: return 18
+        case .tweaksHeader: return 9
+        case .hideBirthdays: return 10
+        case .hideGiftsUi: return 11
+        case .hideSimilarChannels: return 12
+        case .disableGreetingSticker: return 13
+        case .copyUsernameAsLink: return 14
+        case .hidePremiumStatuses: return 15
+        case .disableCustomBackgrounds: return 16
+        case .hideShareButton: return 17
+        case .simpleReplies: return 18
+        case .hideChannelBottomButton: return 19
         case .reactionsHeader: return 40
         case .hideReactionsInChannels: return 41
         case .hideReactionsInGroups: return 42
@@ -1992,6 +1996,10 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отключить обои собеседников"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableCustomBackgrounds, $0) })
         case let .hideShareButton(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыть кнопку «Поделиться» сбоку"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideShareButton, $0) })
+        case let .simpleReplies(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Простые ответы без цветов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.simpleReplies, $0) })
+        case let .hideChannelBottomButton(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыть нижнюю кнопку в каналах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideChannelBottomButton, $0) })
 
         case .reactionsHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Скрывать реакции").uppercased(), sectionId: self.section)
@@ -2078,6 +2086,8 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .hidePremiumStatuses(settings.hidePremiumStatuses),
             .disableCustomBackgrounds(settings.disableCustomBackgrounds),
             .hideShareButton(settings.hideShareButton),
+            .simpleReplies(settings.simpleReplies),
+            .hideChannelBottomButton(settings.hideChannelBottomButton),
             .peerIdHeader,
             .peerIdHidden(settings.peerIdDisplayMode == .hidden),
             .peerIdBotApi(settings.peerIdDisplayMode == .botApi),

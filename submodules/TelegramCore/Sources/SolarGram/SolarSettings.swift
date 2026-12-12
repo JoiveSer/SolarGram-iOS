@@ -182,6 +182,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var streamerMaskPrivacy: Bool
     public var streamerMaskNotifications: Bool
     public var streamerHideFromCapture: Bool
+    public var simpleReplies: Bool
+    public var hideChannelBottomButton: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -291,7 +293,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         randomFileNames: false,
         streamerMaskPrivacy: true,
         streamerMaskNotifications: true,
-        streamerHideFromCapture: true
+        streamerHideFromCapture: true,
+        simpleReplies: false,
+        hideChannelBottomButton: false
     )
 
     public init(
@@ -402,7 +406,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         randomFileNames: Bool = false,
         streamerMaskPrivacy: Bool = true,
         streamerMaskNotifications: Bool = true,
-        streamerHideFromCapture: Bool = true
+        streamerHideFromCapture: Bool = true,
+        simpleReplies: Bool = false,
+        hideChannelBottomButton: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -512,6 +518,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.streamerMaskPrivacy = streamerMaskPrivacy
         self.streamerMaskNotifications = streamerMaskNotifications
         self.streamerHideFromCapture = streamerHideFromCapture
+        self.simpleReplies = simpleReplies
+        self.hideChannelBottomButton = hideChannelBottomButton
     }
 
     public init(from decoder: Decoder) throws {
@@ -629,6 +637,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.streamerMaskPrivacy = try c.decodeIfPresent(Bool.self, forKey: .streamerMaskPrivacy) ?? d.streamerMaskPrivacy
         self.streamerMaskNotifications = try c.decodeIfPresent(Bool.self, forKey: .streamerMaskNotifications) ?? d.streamerMaskNotifications
         self.streamerHideFromCapture = try c.decodeIfPresent(Bool.self, forKey: .streamerHideFromCapture) ?? d.streamerHideFromCapture
+        self.simpleReplies = try c.decodeIfPresent(Bool.self, forKey: .simpleReplies) ?? d.simpleReplies
+        self.hideChannelBottomButton = try c.decodeIfPresent(Bool.self, forKey: .hideChannelBottomButton) ?? d.hideChannelBottomButton
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

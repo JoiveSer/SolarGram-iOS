@@ -623,6 +623,9 @@ public final class MessageInlineBlockBackgroundView: UIView {
         patternAlpha: CGFloat = 1.0,
         animation: ListViewItemUpdateAnimation
     ) {
+        // The plain style: only the line at the side, without a filled background and emoji. A block with its own color keeps it.
+        let isPlain = SolarSettingsStore.shared.snapshot.simpleReplies && backgroundColor == nil
+        self.backgroundView.isHidden = isPlain
         let params = Params(
             size: size,
             isTransparent: isTransparent,
@@ -630,7 +633,7 @@ public final class MessageInlineBlockBackgroundView: UIView {
             secondaryColor: secondaryColor,
             thirdColor: thirdColor,
             backgroundColor: backgroundColor,
-            pattern: pattern,
+            pattern: isPlain ? nil : pattern,
             patternTopRightPosition: patternTopRightPosition,
             patternAlpha: patternAlpha,
             displayProgress: self.displayProgress
