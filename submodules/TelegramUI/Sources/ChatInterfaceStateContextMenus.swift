@@ -2636,6 +2636,18 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
 
+            let solarSettings = SolarSettingsStore.shared.snapshot
+            if solarSettings.solarBrainEnabled && !message.text.isEmpty && (solarSettings.forcedCopy || !isCopyProtected) {
+                let messageText = message.text
+                actions.append(.action(ContextMenuActionItem(text: solarText("Спросить SolarBrain"), icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
+                }, action: { c, _ in
+                    c?.dismiss(completion: {
+                        solarPresentBrainActions(context: context, text: messageText, controllerInteraction: controllerInteraction)
+                    })
+                })))
+            }
+
             actions.append(.action(ContextMenuActionItem(text: solarText("Детали сообщения"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
             }, action: { c, _ in

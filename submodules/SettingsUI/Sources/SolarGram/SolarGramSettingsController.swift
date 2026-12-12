@@ -22,6 +22,7 @@ private final class SolarHubArguments {
     let openExclusives: () -> Void
     let openFilters: () -> Void
     let openAppearance: () -> Void
+    let openSolarBrain: () -> Void
     let openArchive: () -> Void
     let openRadar: () -> Void
     let exportBackup: () -> Void
@@ -38,6 +39,7 @@ private final class SolarHubArguments {
         openExclusives: @escaping () -> Void,
         openFilters: @escaping () -> Void,
         openAppearance: @escaping () -> Void,
+        openSolarBrain: @escaping () -> Void,
         openArchive: @escaping () -> Void,
         openRadar: @escaping () -> Void,
         exportBackup: @escaping () -> Void,
@@ -53,6 +55,7 @@ private final class SolarHubArguments {
         self.openExclusives = openExclusives
         self.openFilters = openFilters
         self.openAppearance = openAppearance
+        self.openSolarBrain = openSolarBrain
         self.openArchive = openArchive
         self.openRadar = openRadar
         self.exportBackup = exportBackup
@@ -82,6 +85,7 @@ private enum SolarHubEntry: ItemListNodeEntry {
     case outgoingGuard(String)
     case filters(String, String?)
     case appearance(String)
+    case solarBrain(String)
     case categoriesFooter
 
     case vaultHeader
@@ -96,7 +100,7 @@ private enum SolarHubEntry: ItemListNodeEntry {
         switch self {
         case .shieldHeader, .shieldEnableAll, .shieldDisableGhost, .shieldFooter:
             return SolarHubSection.quickShield.rawValue
-        case .categoriesHeader, .anonymousControls, .antiRecall, .streaksManager, .exclusives, .outgoingGuard, .filters, .appearance, .categoriesFooter:
+        case .categoriesHeader, .anonymousControls, .antiRecall, .streaksManager, .exclusives, .outgoingGuard, .filters, .appearance, .solarBrain, .categoriesFooter:
             return SolarHubSection.categories.rawValue
         case .vaultHeader, .archive, .radar, .exportBackup, .importBackup:
             return SolarHubSection.quickVault.rawValue
@@ -119,7 +123,8 @@ private enum SolarHubEntry: ItemListNodeEntry {
         case .outgoingGuard: return 15
         case .filters: return 16
         case .appearance: return 17
-        case .categoriesFooter: return 18
+        case .solarBrain: return 18
+        case .categoriesFooter: return 19
         case .vaultHeader: return 30
         case .archive: return 31
         case .radar: return 32
@@ -167,6 +172,8 @@ private enum SolarHubEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.premium, title: solarText("Фильтры и локальный Premium"), titleBadge: badge, label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openFilters() })
         case let .appearance(status):
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.appearance, title: solarText("Интерфейс и подтверждения"), label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAppearance() })
+        case let .solarBrain(status):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.aiTools, title: "SolarBrain", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openSolarBrain() })
         case .categoriesFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Неофициальный клиент Telegram с открытым исходным кодом.")), sectionId: self.section)
 
@@ -242,6 +249,7 @@ private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
         .outgoingGuard(solarText("вкл.: %@", "\(outgoingCount)")),
         .filters(solarText("вкл.: %@", "\(filterCount)"), settings.localPremium ? "PREM" : nil),
         .appearance(settings.peerIdDisplayMode.title),
+        .solarBrain(settings.solarBrainEnabled ? settings.solarBrainModel : solarText("Выкл")),
         .categoriesFooter,
         .vaultHeader,
         .archive("\(vaultCount)"),
@@ -347,6 +355,7 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
         openExclusives: { controllerBox.controller?.push(solarExclusivesController(context: context)) },
         openFilters: { controllerBox.controller?.push(solarFiltersController(context: context)) },
         openAppearance: { controllerBox.controller?.push(solarAppearanceController(context: context)) },
+        openSolarBrain: { controllerBox.controller?.push(solarBrainController(context: context)) },
         openArchive: { controllerBox.controller?.push(solarMessageArchiveController(context: context)) },
         openRadar: { controllerBox.controller?.push(solarActivityRadarController(context: context)) },
         exportBackup: {

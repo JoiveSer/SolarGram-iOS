@@ -174,6 +174,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var rememberLastSeen: Bool
     public var unlimitedRecentStickers: Bool
     public var translationProvider: SolarTranslationProvider
+    public var solarBrainEnabled: Bool
+    public var solarBrainEndpoint: String
+    public var solarBrainModel: String
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -275,7 +278,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideAllChatsFolder: false,
         rememberLastSeen: false,
         unlimitedRecentStickers: false,
-        translationProvider: .telegram
+        translationProvider: .telegram,
+        solarBrainEnabled: false,
+        solarBrainEndpoint: "",
+        solarBrainModel: ""
     )
 
     public init(
@@ -378,7 +384,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideAllChatsFolder: Bool = false,
         rememberLastSeen: Bool = false,
         unlimitedRecentStickers: Bool = false,
-        translationProvider: SolarTranslationProvider = .telegram
+        translationProvider: SolarTranslationProvider = .telegram,
+        solarBrainEnabled: Bool = false,
+        solarBrainEndpoint: String = "",
+        solarBrainModel: String = ""
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -480,6 +489,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.rememberLastSeen = rememberLastSeen
         self.unlimitedRecentStickers = unlimitedRecentStickers
         self.translationProvider = translationProvider
+        self.solarBrainEnabled = solarBrainEnabled
+        self.solarBrainEndpoint = solarBrainEndpoint
+        self.solarBrainModel = solarBrainModel
     }
 
     public init(from decoder: Decoder) throws {
@@ -589,6 +601,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.rememberLastSeen = try c.decodeIfPresent(Bool.self, forKey: .rememberLastSeen) ?? d.rememberLastSeen
         self.unlimitedRecentStickers = try c.decodeIfPresent(Bool.self, forKey: .unlimitedRecentStickers) ?? d.unlimitedRecentStickers
         self.translationProvider = try c.decodeIfPresent(SolarTranslationProvider.self, forKey: .translationProvider) ?? d.translationProvider
+        self.solarBrainEnabled = try c.decodeIfPresent(Bool.self, forKey: .solarBrainEnabled) ?? d.solarBrainEnabled
+        self.solarBrainEndpoint = try c.decodeIfPresent(String.self, forKey: .solarBrainEndpoint) ?? d.solarBrainEndpoint
+        self.solarBrainModel = try c.decodeIfPresent(String.self, forKey: .solarBrainModel) ?? d.solarBrainModel
     }
 
     public var isAnyGhostFlagEnabled: Bool {
