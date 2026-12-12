@@ -224,6 +224,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     // The AI (compose) button now lives inside the attachment button's glass background (top slot of the
     // capsule), not in the text field. See the 3-line capsule geometry in updateLayout.
     private var attachmentAIButton: (button: HighlightTrackingButton, icon: UIImageView)?
+    /// The AI editor button stands in the place of the attachment button, which is turned off in the settings.
+    private var solarShowsAIButtonAlone: Bool = false
     private struct ThreeLineHeightCacheEntry { let width: CGFloat; let baseFontSize: CGFloat; let value: CGFloat }
     private var threeLineHeightCache: ThreeLineHeightCacheEntry?
 
@@ -1583,7 +1585,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
         if let customLeftAction = self.customLeftAction, case let .toggleExpanded(isVisible, _, _) = customLeftAction, !isVisible {
         } else if let customLeftAction = self.customLeftAction, case .empty = customLeftAction {
-        } else if let presentationInterfaceState = self.presentationInterfaceState, self.solarHidesAttachmentButton(interfaceState: presentationInterfaceState) {
+        } else if let presentationInterfaceState = self.presentationInterfaceState, self.solarHidesAttachmentButton(interfaceState: presentationInterfaceState), !self.solarShowsAIButtonAlone {
         } else {
             insets.left += 40.0 + 6.0
         }
@@ -1963,10 +1965,13 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             attachmentButtonAlpha = 0.0
         }
         
-        transition.updateAlpha(layer: self.attachmentButtonBackground.layer, alpha: attachmentButtonAlpha)
+        let hidesAttachmentButton = self.solarHidesAttachmentButton(interfaceState: interfaceState)
+        if !hidesAttachmentButton {
+            transition.updateAlpha(layer: self.attachmentButtonBackground.layer, alpha: attachmentButtonAlpha)
+        }
         self.attachmentButton.isEnabled = isMediaEnabled && !isRecording
         self.attachmentButton.accessibilityTraits = (!isSlowmodeActive || isMediaEnabled) ? [.button] : [.button, .notEnabled]
-        self.attachmentButtonDisabledNode.isHidden = !isSlowmodeActive || isMediaEnabled
+        self.attachmentButtonDisabledNode.isHidden = !isSlowmodeActive || isMediaEnabled || hidesAttachmentButton
         
         let canBypassRestrictions = canBypassRestrictions(chatPresentationInterfaceState: interfaceState)
         
@@ -2821,6 +2826,15 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
         
         let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
+        // Whether the AI editor button has three lines of text to appear for is decided by the field without it:
+        // the button makes the field narrower, and that must not change the answer.
+        self.solarShowsAIButtonAlone = false
+        if hidesAttachmentButton, !isAgentLayout, self.isAIEnabled, SolarSettingsStore.shared.snapshot.showAiEditorButtonInMessageField, let node = self.richTextInputNode, !node.inputContentIsEmptyWhitespaceTrimmed {
+            let wideFieldInsets = self.textFieldInsets(metrics: metrics, bottomInset: bottomInset)
+            let wideFieldHeight = self.calculateTextFieldMetrics(width: baseWidth, sendActionControlsWidth: sendActionButtonsSize.width, maxHeight: maxHeight, metrics: metrics, bottomInset: bottomInset, interfaceState: interfaceState).textFieldHeight
+            let threeLineHeight = self.threeLineFieldHeight(forWidth: baseWidth, node: node, metrics: metrics, bottomInset: bottomInset, textFieldInsets: wideFieldInsets)
+            self.solarShowsAIButtonAlone = self.panelHeight(textFieldHeight: wideFieldHeight, metrics: metrics, bottomInset: bottomInset) - wideFieldInsets.top >= threeLineHeight - 0.5
+        }
         let (accessoryButtonsWidth, textFieldHeight, isTextFieldOverflow) = self.calculateTextFieldMetrics(width: baseWidth, sendActionControlsWidth: sendActionButtonsSize.width, maxHeight: maxHeight, metrics: metrics, bottomInset: bottomInset, interfaceState: interfaceState)
         var panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics, bottomInset: bottomInset)
         if displayBotStartButton {
@@ -3836,7 +3850,15 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         var attachmentPillHeight: CGFloat = 40.0
         let inputHasNonWhitespaceText = !(self.richTextInputNode?.inputContentIsEmptyWhitespaceTrimmed ?? true)
         let hidesAIButton = self.usesSolarMessageFieldButtons && !SolarSettingsStore.shared.snapshot.showAiEditorButtonInMessageField
-        if self.isAIEnabled, !hidesAIButton, inputHasNonWhitespaceText, let node = self.richTextInputNode {
+        if hidesAttachmentButton {
+            isAIButtonVisible = self.solarShowsAIButtonAlone
+            transition.updateAlpha(layer: self.attachmentButtonBackground.layer, alpha: isAIButtonVisible ? 1.0 : 0.0)
+            self.attachmentButtonIcon.alpha = 0.0
+        } else if self.attachmentButtonIcon.alpha.isZero {
+            self.attachmentButtonIcon.alpha = 1.0
+        }
+        self.attachmentButton.isAccessibilityElement = !hidesAttachmentButton
+        if !hidesAttachmentButton, self.isAIEnabled, !hidesAIButton, inputHasNonWhitespaceText, let node = self.richTextInputNode {
             let threeLineHeight = self.threeLineFieldHeight(forWidth: baseWidth, node: node, metrics: metrics, bottomInset: bottomInset, textFieldInsets: textFieldInsets)
             if textInputHeight >= threeLineHeight - 0.5 {
                 isAIButtonVisible = true
@@ -6578,7 +6600,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             let glassView = agentToolbarView.attachmentGlassView
             return self.view.convert(glassView.bounds, from: glassView).insetBy(dx: 0.0, dy: -4.0)
         }
-        if !self.attachmentButtonBackground.alpha.isZero {
+        if !self.attachmentButtonBackground.alpha.isZero, !self.solarShowsAIButtonAlone {
             return self.attachmentButtonBackground.frame.insetBy(dx: 0.0, dy: -4.0).offsetBy(dx: 0.0, dy: 0.0)
         }
         return nil

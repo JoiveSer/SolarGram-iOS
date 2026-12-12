@@ -2388,7 +2388,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case let .fieldAiEditor(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("ИИ-редактор"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showAiEditorButtonInMessageField, $0) })
         case .messageFieldFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Кнопка ИИ-редактора стоит над кнопкой «Прикрепить» и скрывается вместе с ней.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Кнопка ИИ-редактора появляется, когда в сообщении три строки или больше.")), sectionId: self.section)
 
         case .appFontHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Шрифт приложения").uppercased(), sectionId: self.section)
