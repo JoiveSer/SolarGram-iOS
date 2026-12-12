@@ -1,9 +1,83 @@
 import Foundation
 
-public func doesUrlMatchText(url: String, text: String, fullText: String) -> Bool {
-    if fullText.range(of: "\u{202e}") != nil {
+/// The links tapped last whose visible text does not name another site. The opener asks this class, because it gets
+/// only the address and not the text. An answer is given once and lapses after a few seconds.
+private final class HonestUrlLabels: @unchecked Sendable {
+    private static let lifetime: CFAbsoluteTime = 10.0
+
+    private let lock = NSLock()
+    private var notedAt: [String: CFAbsoluteTime] = [:]
+
+    func note(_ url: String, isHonest: Bool) {
+        let timestamp = CFAbsoluteTimeGetCurrent()
+        self.lock.lock()
+        self.notedAt = self.notedAt.filter { timestamp - $0.value < HonestUrlLabels.lifetime }
+        self.notedAt[url] = isHonest ? timestamp : nil
+        self.lock.unlock()
+    }
+
+    func consume(_ url: String) -> Bool {
+        let timestamp = CFAbsoluteTimeGetCurrent()
+        self.lock.lock()
+        defer {
+            self.lock.unlock()
+        }
+        guard let notedAt = self.notedAt.removeValue(forKey: url) else {
+            return false
+        }
+        return timestamp - notedAt < HonestUrlLabels.lifetime
+    }
+}
+
+private let honestUrlLabels = HonestUrlLabels()
+
+/// Whether `url` has just been tapped in a text that does not name another site, as "telegram.org" over a link to
+/// evil.org would. Answers true once; false when nothing is known about the text.
+public func consumeHonestUrlLabel(_ url: String) -> Bool {
+    return honestUrlLabels.consume(url)
+}
+
+/// The site name `string` begins with, or nil when it does not look like an address.
+private func siteName(in string: String) -> String? {
+    var value = string.lowercased()
+    for dot in ["\u{2024}", "\u{3002}", "\u{ff0e}", "\u{ff61}"] {
+        value = value.replacingOccurrences(of: dot, with: ".")
+    }
+    if let scheme = value.range(of: "://") {
+        value = String(value[scheme.upperBound...])
+    }
+    if let end = value.firstIndex(where: { "/?#:".contains($0) }) {
+        value = String(value[..<end])
+    }
+    value = value.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+    if value.hasPrefix("www.") {
+        value.removeFirst(4)
+    }
+    let parts = value.components(separatedBy: ".")
+    guard parts.count > 1, !parts.contains(""), let last = parts.last, last.count > 1, !last.allSatisfy({ $0.isNumber }) else {
+        return nil
+    }
+    return value
+}
+
+private func isHonestUrlLabel(url: String, text: String) -> Bool {
+    guard let linkSite = siteName(in: url) else {
         return false
     }
+    for word in text.components(separatedBy: CharacterSet.whitespacesAndNewlines) {
+        if let site = siteName(in: word), site != linkSite, !linkSite.hasSuffix("." + site) {
+            return false
+        }
+    }
+    return true
+}
+
+public func doesUrlMatchText(url: String, text: String, fullText: String) -> Bool {
+    if fullText.range(of: "\u{202e}") != nil {
+        honestUrlLabels.note(url, isHonest: false)
+        return false
+    }
+    honestUrlLabels.note(url, isHonest: isHonestUrlLabel(url: url, text: text))
     let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?#[]@!$&'()*+,;=%")
     if !url.unicodeScalars.allSatisfy({ allowed.contains($0) }) {
         return false

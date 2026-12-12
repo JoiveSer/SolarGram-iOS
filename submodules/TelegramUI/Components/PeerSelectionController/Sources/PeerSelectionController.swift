@@ -521,6 +521,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
             
             let (_, items) = countAndFilterItems
             var filterItems: [ChatListFilterTabEntry] = []
+            let solarHidesFolderCounters = SolarSettingsStore.shared.snapshot.hideNotificationCounters
             
             for (filter, unreadCount, hasUnmutedUnread) in items {
                 switch filter {
@@ -531,7 +532,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
                             filterItems.append(.all(unreadCount: 0))
                         }
                     case let .filter(id, title, _, _):
-                        filterItems.append(.filter(id: id, text: title, unread: ChatListFilterTabEntryUnreadCount(value: unreadCount, hasUnmuted: hasUnmutedUnread)))
+                        filterItems.append(.filter(id: id, text: title, unread: ChatListFilterTabEntryUnreadCount(value: solarHidesFolderCounters ? 0 : unreadCount, hasUnmuted: hasUnmutedUnread)))
                 }
             }
             

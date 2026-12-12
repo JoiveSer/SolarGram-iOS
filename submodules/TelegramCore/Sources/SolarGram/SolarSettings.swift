@@ -234,6 +234,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var showOnlyAddedEmojisAndStickers: Bool
     public var uploadSpeedBoost: Bool
     public var downloadSpeedBoost: Bool
+    public var disableOpenLinkWarning: Bool
+    public var displayGhostStatus: Bool
+    public var hideNotificationCounters: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -374,7 +377,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         quickAdminShortcuts: true,
         showOnlyAddedEmojisAndStickers: false,
         uploadSpeedBoost: false,
-        downloadSpeedBoost: false
+        downloadSpeedBoost: false,
+        disableOpenLinkWarning: false,
+        displayGhostStatus: true,
+        hideNotificationCounters: false
     )
 
     public init(
@@ -516,7 +522,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         quickAdminShortcuts: Bool = true,
         showOnlyAddedEmojisAndStickers: Bool = false,
         uploadSpeedBoost: Bool = false,
-        downloadSpeedBoost: Bool = false
+        downloadSpeedBoost: Bool = false,
+        disableOpenLinkWarning: Bool = false,
+        displayGhostStatus: Bool = true,
+        hideNotificationCounters: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -657,6 +666,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.showOnlyAddedEmojisAndStickers = showOnlyAddedEmojisAndStickers
         self.uploadSpeedBoost = uploadSpeedBoost
         self.downloadSpeedBoost = downloadSpeedBoost
+        self.disableOpenLinkWarning = disableOpenLinkWarning
+        self.displayGhostStatus = displayGhostStatus
+        self.hideNotificationCounters = hideNotificationCounters
     }
 
     public init(from decoder: Decoder) throws {
@@ -806,6 +818,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.showOnlyAddedEmojisAndStickers = try c.decodeIfPresent(Bool.self, forKey: .showOnlyAddedEmojisAndStickers) ?? d.showOnlyAddedEmojisAndStickers
         self.uploadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .uploadSpeedBoost) ?? d.uploadSpeedBoost
         self.downloadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .downloadSpeedBoost) ?? d.downloadSpeedBoost
+        self.disableOpenLinkWarning = try c.decodeIfPresent(Bool.self, forKey: .disableOpenLinkWarning) ?? d.disableOpenLinkWarning
+        self.displayGhostStatus = try c.decodeIfPresent(Bool.self, forKey: .displayGhostStatus) ?? d.displayGhostStatus
+        self.hideNotificationCounters = try c.decodeIfPresent(Bool.self, forKey: .hideNotificationCounters) ?? d.hideNotificationCounters
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

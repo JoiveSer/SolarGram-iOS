@@ -16,6 +16,7 @@ swift_library(
         "//submodules/TelegramCore",
         "//submodules/AccountContext",
         "//submodules/OverlayStatusController",
+        "//submodules/UrlEscaping",
         "//submodules/UrlWhitelist",
         "//submodules/TelegramPresentationData",
         "//submodules/TelegramUI/Components/AlertComponent",

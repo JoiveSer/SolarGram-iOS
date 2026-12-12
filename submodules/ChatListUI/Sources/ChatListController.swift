@@ -68,6 +68,7 @@ import AvatarComponent
 private struct SolarFolderSettings: Equatable {
     let hidesAllChats: Bool
     let showsLocalFolders: Bool
+    let hidesCounters: Bool
 }
 
 private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
@@ -223,6 +224,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private let isReorderingTabsValue = ValuePromise<Bool>(false)
     
     private(set) var tabContainerData: ([ChatListFilterTabEntry], Bool, Int32?)?
+    /// Whether the folder tabs go without their unread counters. The counts stay in `tabContainerData` for the menus.
+    private(set) var solarHidesFolderCounters: Bool = false
     var hasTabs: Bool {
         if let tabContainerData = self.tabContainerData {
             let isEmpty = tabContainerData.0.count <= 1 || tabContainerData.1
@@ -4133,7 +4136,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         let filterItems = chatListFilterItems(context: self.context)
         let solarFolderSettingsSignal: Signal<SolarFolderSettings, NoError> = SolarSettingsStore.shared.signal
         |> map { (settings: SolarSettings) -> SolarFolderSettings in
-            return SolarFolderSettings(hidesAllChats: settings.hideAllChatsFolder, showsLocalFolders: settings.localFolders)
+            return SolarFolderSettings(hidesAllChats: settings.hideAllChatsFolder, showsLocalFolders: settings.localFolders, hidesCounters: settings.hideNotificationCounters)
         }
         |> distinctUntilChanged
         var notifiedFirstUpdate = false
@@ -4229,6 +4232,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             // The limit is for the account's folders; the local ones come after them and do not count.
             let filtersLimit = isPremium == false ? limits.maxFoldersCount + solarLocalFolderCount : nil
             strongSelf.tabContainerData = (resolvedItems, false, filtersLimit)
+            strongSelf.solarHidesFolderCounters = solarFolderSettings.hidesCounters
             var availableFilters: [ChatListContainerNodeFilter] = []
             var hasAllChats = false
             for item in items {
@@ -7035,6 +7039,12 @@ private final class ChatListLocationContext {
             peerStatus = .single(nil)
         }
         
+        let solarShowsGhostMark: Signal<Bool, NoError> = SolarSettingsStore.shared.signal
+        |> map { (settings: SolarSettings) -> Bool in
+            return settings.displayGhostStatus && settings.isAnyGhostFlagEnabled
+        }
+        |> distinctUntilChanged
+
         let networkState: Signal<AccountNetworkState, NoError>
         #if DEBUG && false
         networkState = .single(AccountNetworkState.connecting(proxy: nil)) |> then(.single(AccountNetworkState.updating(proxy: nil)) |> delay(2.0, queue: .mainQueue())) |> then(.single(AccountNetworkState.online(proxy: nil)) |> delay(2.0, queue: .mainQueue())) |> then(.complete() |> delay(2.0, queue: .mainQueue())) |> restart
@@ -7083,8 +7093,9 @@ private final class ChatListLocationContext {
                     isReorderingTabs,
                     peerStatus,
                     parentController.updatedPresentationData.1,
-                    storyPostingAvailable
-                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable in
+                    storyPostingAvailable,
+                    solarShowsGhostMark
+                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable, solarShowsGhostMark in
                     guard let self else {
                         return
                     }
@@ -7097,7 +7108,8 @@ private final class ChatListLocationContext {
                         isReorderingTabs: isReorderingTabs,
                         peerStatus: peerStatus,
                         presentationData: presentationData,
-                        storyPostingAvailable: storyPostingAvailable
+                        storyPostingAvailable: storyPostingAvailable,
+                        solarShowsGhostMark: solarShowsGhostMark
                     )
                 })
             } else {
@@ -7366,13 +7378,14 @@ private final class ChatListLocationContext {
         isReorderingTabs: Bool,
         peerStatus: NetworkStatusTitle.Status?,
         presentationData: PresentationData,
-        storyPostingAvailable: Bool
+        storyPostingAvailable: Bool,
+        solarShowsGhostMark: Bool
     ) {
         let defaultTitle: String
         switch location {
         case let .chatList(groupId):
             if groupId == .root {
-                defaultTitle = presentationData.strings.DialogList_Title
+                defaultTitle = presentationData.strings.DialogList_Title + (solarShowsGhostMark ? " 👻" : "")
             } else {
                 defaultTitle = presentationData.strings.ChatList_ArchivedChatsTitle
             }

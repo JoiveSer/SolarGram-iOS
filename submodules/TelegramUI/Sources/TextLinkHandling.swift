@@ -14,6 +14,7 @@ import StickerPackPreviewUI
 import JoinLinkPreviewUI
 import PresentationDataUtils
 import UrlWhitelist
+import OpenUserGeneratedUrl
 import UndoUI
 import BrowserUI
 
@@ -149,6 +150,9 @@ func handleTextLinkActionImpl(context: AccountContext, peerId: EnginePeer.Id?, n
                     let loginPartUrl = externalUrlWithLoginPart(url)
                     if parsedConcealed || loginPartUrl != nil {
                         concealed = true
+                    }
+                    if concealed && loginPartUrl == nil && solarOpensLinkWithoutAsking(url) {
+                        concealed = false
                     }
                     
                     if concealed {

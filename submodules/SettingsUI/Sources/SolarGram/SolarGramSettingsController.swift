@@ -496,6 +496,8 @@ private enum SolarGhostSection: Int32 {
     case delivery
     case onlineBlink
     case externalLookups
+    case openLinks
+    case ghostStatus
 }
 
 private enum SolarGhostEntry: ItemListNodeEntry {
@@ -516,6 +518,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
     case useScheduledMessagesFooter
     case onlineBlink(Bool)
     case onlineBlinkFooter
+    case displayGhostStatus(Bool)
+    case displayGhostStatusFooter
 
     case hardeningHeader
     case forceRelayCalls(Bool)
@@ -532,6 +536,9 @@ private enum SolarGhostEntry: ItemListNodeEntry {
 
     case blockExternalLookups(Bool)
     case blockExternalLookupsFooter
+
+    case disableOpenLinkWarning(Bool)
+    case disableOpenLinkWarningFooter
 
     case perChatHeader
     case readExclusions(Int)
@@ -561,6 +568,10 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return SolarGhostSection.hardening.rawValue
         case .blockExternalLookups, .blockExternalLookupsFooter:
             return SolarGhostSection.externalLookups.rawValue
+        case .disableOpenLinkWarning, .disableOpenLinkWarningFooter:
+            return SolarGhostSection.openLinks.rawValue
+        case .displayGhostStatus, .displayGhostStatusFooter:
+            return SolarGhostSection.ghostStatus.rawValue
         case .perChatHeader, .readExclusions, .typingExclusions, .storyExclusions, .perChatFooter:
             return SolarGhostSection.perChat.rawValue
         case .passcodeHeader, .passcodeEnabled, .passcodeInput, .savePasscode, .clearPasscode, .passcodeFooter:
@@ -588,6 +599,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case .useScheduledMessagesFooter: return 14
         case .onlineBlink: return 15
         case .onlineBlinkFooter: return 16
+        case .displayGhostStatus: return 17
+        case .displayGhostStatusFooter: return 18
 
         case .hardeningHeader: return 20
         case .forceRelayCalls: return 21
@@ -603,6 +616,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case .hardeningFooter: return 31
         case .blockExternalLookups: return 32
         case .blockExternalLookupsFooter: return 33
+        case .disableOpenLinkWarning: return 34
+        case .disableOpenLinkWarningFooter: return 35
 
         case .perChatHeader: return 40
         case .readExclusions: return 41
@@ -672,6 +687,10 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Появляться в сети на ~1,5 с"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.onlineBlink, $0) })
         case .onlineBlinkFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Когда вы отправляете сообщение в режиме призрака, вы ненадолго появляетесь в сети и сразу уходите. Работает, если скрыто, что вы в сети, или включён уход из сети сразу после входа.")), sectionId: self.section)
+        case let .displayGhostStatus(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Показывать состояние режима призрака"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.displayGhostStatus, $0) })
+        case .displayGhostStatusFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Пока включена хотя бы одна настройка режима призрака, рядом с заголовком списка чатов стоит 👻. Это видите только вы.")), sectionId: self.section)
 
         case .hardeningHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРИВАТНОСТЬ"), sectionId: self.section)
@@ -702,6 +721,11 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не обращаться к сторонним сервисам"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.blockExternalLookups, $0) })
         case .blockExternalLookupsFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Приложение не будет само загружать значки мест с Foursquare, значки программ из App Store и предпросмотр ссылок на X, Instagram и TikTok в секретных чатах: его загрузят серверы Telegram.")), sectionId: self.section)
+
+        case let .disableOpenLinkWarning(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не спрашивать перед открытием ссылок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableOpenLinkWarning, $0) })
+        case .disableOpenLinkWarningFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Веб-ссылки открываются сразу, даже если текст ссылки отличается от адреса. Работает, когда выключено «Спрашивать перед открытием ссылок». Если включена защита от мошенников, вопрос остаётся для кнопок, подозрительных адресов и ссылок, в тексте которых указан другой сайт.")), sectionId: self.section)
 
         case .perChatHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРАВИЛА ДЛЯ ОТДЕЛЬНЫХ ЧАТОВ"), sectionId: self.section)
@@ -847,6 +871,8 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             .useScheduledMessagesFooter,
             .onlineBlink(settings.onlineBlink),
             .onlineBlinkFooter,
+            .displayGhostStatus(settings.displayGhostStatus),
+            .displayGhostStatusFooter,
             .hardeningHeader,
             .forceRelayCalls(settings.forceRelayCalls),
             .callConfirmation(settings.callConfirmation),
@@ -861,6 +887,8 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             .hardeningFooter,
             .blockExternalLookups(settings.blockExternalLookups),
             .blockExternalLookupsFooter,
+            .disableOpenLinkWarning(settings.disableOpenLinkWarning),
+            .disableOpenLinkWarningFooter,
             .perChatHeader,
             .readExclusions(settings.readExclusionModes.count),
             .typingExclusions(settings.typingExclusionModes.count),
@@ -2082,6 +2110,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
 
     case chatsHeader
     case quickAdminShortcuts(Bool)
+    case hideNotificationCounters(Bool)
     case onlyAddedStickers(Bool)
     case chatsFooter
 
@@ -2133,7 +2162,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.translation.rawValue
         case .peerIdHeader, .peerIdHidden, .peerIdBotApi, .peerIdRaw:
             return SolarAppearanceSection.peerIdFormat.rawValue
-        case .chatsHeader, .quickAdminShortcuts, .onlyAddedStickers, .chatsFooter:
+        case .chatsHeader, .quickAdminShortcuts, .hideNotificationCounters, .onlyAddedStickers, .chatsFooter:
             return SolarAppearanceSection.chats.rawValue
         case .confirmHeader, .confirmStickers, .confirmGif, .confirmVoice, .confirmRound:
             return SolarAppearanceSection.confirmations.rawValue
@@ -2187,6 +2216,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .peerIdRaw: return 23
         case .chatsHeader: return 24
         case .quickAdminShortcuts: return 25
+        case .hideNotificationCounters: return 26
         case .onlyAddedStickers: return 27
         case .chatsFooter: return 29
         case .confirmHeader: return 30
@@ -2308,6 +2338,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Чаты").uppercased(), sectionId: self.section)
         case let .quickAdminShortcuts(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Быстрые кнопки администратора"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.quickAdminShortcuts, $0) })
+        case let .hideNotificationCounters(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать счётчики на вкладках папок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideNotificationCounters, $0) })
         case let .onlyAddedStickers(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Только добавленные эмодзи и стикеры"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showOnlyAddedEmojisAndStickers, $0) })
         case .chatsFooter:
@@ -2454,6 +2486,7 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .peerIdRaw(settings.peerIdDisplayMode == .rawId),
             .chatsHeader,
             .quickAdminShortcuts(settings.quickAdminShortcuts),
+            .hideNotificationCounters(settings.hideNotificationCounters),
             .onlyAddedStickers(settings.showOnlyAddedEmojisAndStickers),
             .chatsFooter,
             .confirmHeader,
