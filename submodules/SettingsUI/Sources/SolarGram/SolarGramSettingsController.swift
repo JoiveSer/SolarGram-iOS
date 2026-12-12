@@ -1637,6 +1637,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
     case managePatterns(Int)
     case filterZalgo(Bool)
     case stripDisclaimer(Bool)
+    case shadowBanList(Int)
 
     case contentHeader
     case disableAds(Bool)
@@ -1648,7 +1649,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .regexHeader, .regexEnabled, .regexIncludeChats, .regexCaseInsensitive, .managePatterns, .filterZalgo, .stripDisclaimer:
+        case .regexHeader, .regexEnabled, .regexIncludeChats, .regexCaseInsensitive, .managePatterns, .filterZalgo, .stripDisclaimer, .shadowBanList:
             return SolarFiltersSection.regex.rawValue
         case .contentHeader, .disableAds, .disableStories, .forcedCopy, .localPremium, .streamerMode, .contentFooter:
             return SolarFiltersSection.content.rawValue
@@ -1664,6 +1665,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
         case .managePatterns: return 4
         case .filterZalgo: return 5
         case .stripDisclaimer: return 6
+        case .shadowBanList: return 7
         case .contentHeader: return 10
         case .disableAds: return 11
         case .disableStories: return 12
@@ -1695,6 +1697,8 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Убирать Zalgo (искажённый текст)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.filterZalgo, $0) })
         case let .stripDisclaimer(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать плашки иноагентов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripForeignAgentDisclaimer, $0) })
+        case let .shadowBanList(count):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Чьи сообщения скрыты"), label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.customAction?(2) })
 
         case .contentHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("КОНТЕНТ"), sectionId: self.section)
@@ -1721,7 +1725,19 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
         toggle: { keyPath, next in
             SolarSettingsStore.shared.update { s in s[keyPath: keyPath] = next }
         },
-        customAction: { _ in
+        customAction: { action in
+            if action == 2 {
+                pushControllerImpl?(solarIdListManagerController(
+                    context: context,
+                    title: solarText("Чьи сообщения скрыты"),
+                    footer: solarText("Сообщения этих людей не видны только вам. Добавить человека можно и в его профиле."),
+                    keyPath: \.shadowBannedPeerIds,
+                    batchAction: .none,
+                    storesEncodedPeerIds: true,
+                    onlyPrivateChats: true
+                ))
+                return
+            }
             pushControllerImpl?(solarRegexFiltersManagerController(context: context))
         }
     )
@@ -1744,6 +1760,7 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
             .managePatterns(settings.regexPatterns.count),
             .filterZalgo(settings.filterZalgo),
             .stripDisclaimer(settings.stripForeignAgentDisclaimer),
+            .shadowBanList(settings.shadowBannedPeerIds.count),
             .contentHeader,
             .disableAds(settings.disableAds),
             .disableStories(settings.disableStories),

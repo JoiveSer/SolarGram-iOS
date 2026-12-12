@@ -576,6 +576,7 @@ func infoItems(
                 let isStoryHiddenFromUser = settings.autoHideStoryUserIds.contains(targetRawId)
                 let isStoryFeedHidden = settings.storyFeedHiddenPeerIds.contains(targetPeerId64)
                 let isChatHidden = settings.hiddenChatIds.contains(targetPeerId64)
+                let isShadowBanned = settings.shadowBannedPeerIds.contains(targetPeerId64)
                 let isSavingExcluded = SolarSettingsStore.shared.isSavingExcluded(targetPeerId64)
                 let readMode = SolarSettingsStore.shared.readExclusion(for: targetPeerId64)
                 let typingMode = SolarSettingsStore.shared.typingExclusion(for: targetPeerId64)
@@ -689,6 +690,22 @@ func infoItems(
                             }
                         }
                         controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isChatHidden ? solarText("Чат возвращён") : solarText("Чат скрыт из списка"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                    }
+                ))
+
+                sheetItems.append(ActionSheetButtonItem(
+                    title: isShadowBanned ? solarText("Показывать сообщения в группах") : solarText("Скрывать сообщения в группах"),
+                    color: .accent,
+                    action: { [weak actionSheet, weak controller] in
+                        actionSheet?.dismissAnimated()
+                        SolarSettingsStore.shared.update { s in
+                            if isShadowBanned {
+                                s.shadowBannedPeerIds.removeAll { $0 == targetPeerId64 }
+                            } else if !s.shadowBannedPeerIds.contains(targetPeerId64) {
+                                s.shadowBannedPeerIds.append(targetPeerId64)
+                            }
+                        }
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isShadowBanned ? solarText("Сообщения снова видны") : solarText("Сообщения скрыты только у вас. Собеседник об этом не узнает."), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                     }
                 ))
 

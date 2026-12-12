@@ -162,6 +162,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var hideReactionsInChannels: Bool
     public var hideReactionsInGroups: Bool
     public var hideReactionsInPrivateChats: Bool
+    public var shadowBannedPeerIds: [Int64]
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -258,7 +259,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         phishingGuard: true,
         hideReactionsInChannels: false,
         hideReactionsInGroups: false,
-        hideReactionsInPrivateChats: false
+        hideReactionsInPrivateChats: false,
+        shadowBannedPeerIds: []
     )
 
     public init(
@@ -356,7 +358,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         phishingGuard: Bool = true,
         hideReactionsInChannels: Bool = false,
         hideReactionsInGroups: Bool = false,
-        hideReactionsInPrivateChats: Bool = false
+        hideReactionsInPrivateChats: Bool = false,
+        shadowBannedPeerIds: [Int64] = []
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -453,6 +456,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideReactionsInChannels = hideReactionsInChannels
         self.hideReactionsInGroups = hideReactionsInGroups
         self.hideReactionsInPrivateChats = hideReactionsInPrivateChats
+        self.shadowBannedPeerIds = shadowBannedPeerIds
     }
 
     public init(from decoder: Decoder) throws {
@@ -557,6 +561,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideReactionsInChannels = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInChannels) ?? d.hideReactionsInChannels
         self.hideReactionsInGroups = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInGroups) ?? d.hideReactionsInGroups
         self.hideReactionsInPrivateChats = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInPrivateChats) ?? d.hideReactionsInPrivateChats
+        self.shadowBannedPeerIds = try c.decodeIfPresent([Int64].self, forKey: .shadowBannedPeerIds) ?? d.shadowBannedPeerIds
     }
 
     public var isAnyGhostFlagEnabled: Bool {

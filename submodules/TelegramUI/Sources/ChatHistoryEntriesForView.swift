@@ -182,6 +182,7 @@ func chatHistoryEntriesForView(
         }
         return true
     }()
+    let solarShadowBannedPeerIds = Set<Int64>(solarSettings.shadowBannedPeerIds)
     let solarHidesReactions: Bool
     if let channel = chatPeer as? TelegramChannel {
         if case .broadcast = channel.info {
@@ -218,6 +219,15 @@ func chatHistoryEntriesForView(
         }
         if solarSettings.hideFromBlocked, let authorId = message.author?.id, SolarBlockedPeerStore.shared.isBlocked(authorId.toInt64()) {
             continue loop
+        }
+        if !solarShadowBannedPeerIds.isEmpty {
+            // The chat with the person itself stays readable: only their messages elsewhere are hidden.
+            if let authorId = message.author?.id, authorId != message.id.peerId, solarShadowBannedPeerIds.contains(authorId.toInt64()) {
+                continue loop
+            }
+            if let forwardAuthorId = message.forwardInfo?.author?.id, forwardAuthorId != message.id.peerId, solarShadowBannedPeerIds.contains(forwardAuthorId.toInt64()) {
+                continue loop
+            }
         }
         if solarShouldFilterRegex, message.id.namespace == Namespaces.Message.Cloud, message.adAttribute == nil, !message.media.contains(where: { $0 is TelegramMediaAction }) {
             if SolarRegexMatcher.shared.matches(message.text, patterns: solarSettings.regexPatterns, caseInsensitive: solarSettings.regexCaseInsensitive, deadline: solarFilterDeadline) {
