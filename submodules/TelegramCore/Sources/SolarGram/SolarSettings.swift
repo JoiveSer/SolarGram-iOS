@@ -206,6 +206,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var improveLinkPreviews: Bool
     public var removeMessageTail: Bool
     public var replaceBottomInfoWithIcons: Bool
+    public var quickAdminShortcuts: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -326,7 +327,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         openSpoilers: false,
         improveLinkPreviews: false,
         removeMessageTail: false,
-        replaceBottomInfoWithIcons: true
+        replaceBottomInfoWithIcons: true,
+        quickAdminShortcuts: true
     )
 
     public init(
@@ -448,7 +450,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         openSpoilers: Bool = false,
         improveLinkPreviews: Bool = false,
         removeMessageTail: Bool = false,
-        replaceBottomInfoWithIcons: Bool = true
+        replaceBottomInfoWithIcons: Bool = true,
+        quickAdminShortcuts: Bool = true
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -569,6 +572,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.improveLinkPreviews = improveLinkPreviews
         self.removeMessageTail = removeMessageTail
         self.replaceBottomInfoWithIcons = replaceBottomInfoWithIcons
+        self.quickAdminShortcuts = quickAdminShortcuts
     }
 
     public init(from decoder: Decoder) throws {
@@ -698,6 +702,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.improveLinkPreviews = try c.decodeIfPresent(Bool.self, forKey: .improveLinkPreviews) ?? d.improveLinkPreviews
         self.removeMessageTail = try c.decodeIfPresent(Bool.self, forKey: .removeMessageTail) ?? d.removeMessageTail
         self.replaceBottomInfoWithIcons = try c.decodeIfPresent(Bool.self, forKey: .replaceBottomInfoWithIcons) ?? d.replaceBottomInfoWithIcons
+        self.quickAdminShortcuts = try c.decodeIfPresent(Bool.self, forKey: .quickAdminShortcuts) ?? d.quickAdminShortcuts
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.
