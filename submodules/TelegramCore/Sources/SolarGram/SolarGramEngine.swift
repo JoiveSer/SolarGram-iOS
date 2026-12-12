@@ -160,14 +160,16 @@ public extension TelegramEngine.Messages {
     ///
     /// The result is meant for deletion, so nothing in it relies on the server's filters alone:
     /// the chat, the author and the date of every message are checked here again.
-    func solarOwnMessageIds(peerId: EnginePeer.Id, minDate: Int32) -> Signal<[EngineMessage.Id], NoError> {
+    ///
+    /// With `maxCount`, only that many newest messages are taken.
+    func solarOwnMessageIds(peerId: EnginePeer.Id, minDate: Int32, maxCount: Int? = nil) -> Signal<[EngineMessage.Id], NoError> {
         let account = self.account
         let accountPeerId = account.peerId
         let isSupportedChat = peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup || peerId.namespace == Namespaces.Peer.CloudChannel
         guard peerId != accountPeerId, isSupportedChat, minDate > 0 else {
             return .single([])
         }
-        return solarCollectOwnMessages(account: account, peerId: peerId, minDate: minDate, state: nil, previousCount: 0)
+        return solarCollectOwnMessages(account: account, peerId: peerId, minDate: minDate, maxCount: maxCount, state: nil, previousCount: 0)
         |> map { (messages: [Message]) -> [EngineMessage.Id] in
             var result: [EngineMessage.Id] = []
             for message in messages {
@@ -182,21 +184,25 @@ public extension TelegramEngine.Messages {
                 }
                 result.append(message.id)
             }
+            if let maxCount {
+                return Array(result.sorted(by: { $0.id > $1.id }).prefix(maxCount))
+            }
             return result
         }
     }
 }
 
-private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: Int32, state: SearchMessagesState?, previousCount: Int) -> Signal<[Message], NoError> {
+private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: Int32, maxCount: Int?, state: SearchMessagesState?, previousCount: Int) -> Signal<[Message], NoError> {
     let location: SearchMessagesLocation = .peer(peerId: peerId, fromId: account.peerId, tags: nil, reactions: nil, threadId: nil, minDate: minDate, maxDate: nil)
     return _internal_searchMessages(account: account, location: location, query: "", state: state, centerId: nil, limit: 100)
     |> take(1)
     |> mapToSignal { (result: SearchMessagesResult, updatedState: SearchMessagesState) -> Signal<[Message], NoError> in
         // No new messages without reaching the end means that the request failed.
-        if result.completed || result.messages.count <= previousCount {
+        // With a limit, one extra page covers the service messages that are left out of the result.
+        if result.completed || result.messages.count <= previousCount || (maxCount.flatMap { result.messages.count >= $0 + 100 } ?? false) {
             return .single(result.messages)
         }
-        return solarCollectOwnMessages(account: account, peerId: peerId, minDate: minDate, state: updatedState, previousCount: result.messages.count)
+        return solarCollectOwnMessages(account: account, peerId: peerId, minDate: minDate, maxCount: maxCount, state: updatedState, previousCount: result.messages.count)
     }
 }
 

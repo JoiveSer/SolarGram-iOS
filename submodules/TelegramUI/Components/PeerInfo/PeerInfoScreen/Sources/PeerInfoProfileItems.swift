@@ -85,12 +85,15 @@ private func solarPresentAdminStreakEditor(
 }
 
 private enum SolarOwnMessagesPeriod: Int32, CaseIterable {
+    case last100 = 0
     case day = 1
     case week = 7
     case month = 30
 
     var title: String {
         switch self {
+        case .last100:
+            return solarText("Последние 100 моих сообщений")
         case .day:
             return solarText("За последние 24 часа")
         case .week:
@@ -102,6 +105,8 @@ private enum SolarOwnMessagesPeriod: Int32, CaseIterable {
 
     func confirmationText(chatTitle: String, count: Int) -> String {
         switch self {
+        case .last100:
+            return solarText("Удалить ваши последние сообщения в чате «%@»? Найдено: %@. Они исчезнут у всех, вернуть их не получится.", chatTitle, "\(count)")
         case .day:
             return solarText("Удалить ваши сообщения в чате «%@» за последние 24 часа? Найдено: %@. Они исчезнут у всех, вернуть их не получится.", chatTitle, "\(count)")
         case .week:
@@ -129,14 +134,23 @@ private func solarPresentOwnMessagesDeletion(context: AccountContext, peerId: En
         sheetItems.append(ActionSheetButtonItem(title: period.title, color: .destructive, action: { [weak actionSheet, weak controller] in
             actionSheet?.dismissAnimated()
             presentInfo(controller, solarText("Ищу ваши сообщения..."))
-            let minDate = Int32(Date().timeIntervalSince1970) - period.rawValue * 24 * 60 * 60
-            let _ = (context.engine.messages.solarOwnMessageIds(peerId: peerId, minDate: minDate)
+            let minDate: Int32
+            let maxCount: Int?
+            switch period {
+            case .last100:
+                minDate = 1
+                maxCount = 100
+            case .day, .week, .month:
+                minDate = Int32(Date().timeIntervalSince1970) - period.rawValue * 24 * 60 * 60
+                maxCount = nil
+            }
+            let _ = (context.engine.messages.solarOwnMessageIds(peerId: peerId, minDate: minDate, maxCount: maxCount)
             |> deliverOnMainQueue).startStandalone(next: { [weak controller] (messageIds: [EngineMessage.Id]) in
                 guard let controller else {
                     return
                 }
                 if messageIds.isEmpty {
-                    presentInfo(controller, solarText("Ваших сообщений за это время не найдено"))
+                    presentInfo(controller, period == .last100 ? solarText("Ваших сообщений не найдено") : solarText("Ваших сообщений за это время не найдено"))
                     return
                 }
                 controller.present(textAlertController(context: context, title: nil, text: period.confirmationText(chatTitle: chatTitle, count: messageIds.count), actions: [
