@@ -496,6 +496,7 @@ private enum SolarGhostSection: Int32 {
     case delivery
     case onlineBlink
     case externalLookups
+    case openLinks
 }
 
 private enum SolarGhostEntry: ItemListNodeEntry {
@@ -533,6 +534,9 @@ private enum SolarGhostEntry: ItemListNodeEntry {
     case blockExternalLookups(Bool)
     case blockExternalLookupsFooter
 
+    case disableOpenLinkWarning(Bool)
+    case disableOpenLinkWarningFooter
+
     case perChatHeader
     case readExclusions(Int)
     case typingExclusions(Int)
@@ -561,6 +565,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return SolarGhostSection.hardening.rawValue
         case .blockExternalLookups, .blockExternalLookupsFooter:
             return SolarGhostSection.externalLookups.rawValue
+        case .disableOpenLinkWarning, .disableOpenLinkWarningFooter:
+            return SolarGhostSection.openLinks.rawValue
         case .perChatHeader, .readExclusions, .typingExclusions, .storyExclusions, .perChatFooter:
             return SolarGhostSection.perChat.rawValue
         case .passcodeHeader, .passcodeEnabled, .passcodeInput, .savePasscode, .clearPasscode, .passcodeFooter:
@@ -603,6 +609,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case .hardeningFooter: return 31
         case .blockExternalLookups: return 32
         case .blockExternalLookupsFooter: return 33
+        case .disableOpenLinkWarning: return 34
+        case .disableOpenLinkWarningFooter: return 35
 
         case .perChatHeader: return 40
         case .readExclusions: return 41
@@ -702,6 +710,11 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не обращаться к сторонним сервисам"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.blockExternalLookups, $0) })
         case .blockExternalLookupsFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Приложение не будет само загружать значки мест с Foursquare, значки программ из App Store и предпросмотр ссылок на X, Instagram и TikTok в секретных чатах: его загрузят серверы Telegram.")), sectionId: self.section)
+
+        case let .disableOpenLinkWarning(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не спрашивать перед открытием ссылок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableOpenLinkWarning, $0) })
+        case .disableOpenLinkWarningFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Веб-ссылки открываются сразу, даже если текст ссылки отличается от адреса. Работает, когда выключено «Спрашивать перед открытием ссылок». Если включена защита от мошенников, вопрос остаётся для кнопок, подозрительных адресов и ссылок, в тексте которых указан другой сайт.")), sectionId: self.section)
 
         case .perChatHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРАВИЛА ДЛЯ ОТДЕЛЬНЫХ ЧАТОВ"), sectionId: self.section)
@@ -861,6 +874,8 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             .hardeningFooter,
             .blockExternalLookups(settings.blockExternalLookups),
             .blockExternalLookupsFooter,
+            .disableOpenLinkWarning(settings.disableOpenLinkWarning),
+            .disableOpenLinkWarningFooter,
             .perChatHeader,
             .readExclusions(settings.readExclusionModes.count),
             .typingExclusions(settings.typingExclusionModes.count),

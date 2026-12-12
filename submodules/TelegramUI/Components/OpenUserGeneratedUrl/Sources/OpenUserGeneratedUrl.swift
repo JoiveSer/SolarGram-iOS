@@ -6,12 +6,42 @@ import ComponentFlow
 import TelegramCore
 import AccountContext
 import OverlayStatusController
+import UrlEscaping
 import UrlWhitelist
 import TelegramPresentationData
 import AlertComponent
 import AlertCheckComponent
 import AlertWebpagePreviewComponent
 import UrlHandling
+
+/// Whether the setting "Don't ask before opening links" lets `url` open without the prompt that shows its address.
+/// Only web links qualify. "Ask before opening links" wins over it, and with the protection from scammers on, the
+/// prompt stays for a site name in another alphabet and for a link whose text names another site or is not known.
+public func solarOpensLinkWithoutAsking(_ url: String) -> Bool {
+    let settings = SolarSettingsStore.shared.snapshot
+    guard settings.disableOpenLinkWarning, !settings.confirmExternalLinks else {
+        return false
+    }
+    let lowercasedUrl = url.lowercased()
+    let address: String
+    if lowercasedUrl.hasPrefix("http://") || lowercasedUrl.hasPrefix("https://") {
+        address = url
+    } else if lowercasedUrl.contains("://") {
+        return false
+    } else {
+        address = "https://" + url
+    }
+    guard let components = URLComponents(string: address), components.user == nil, components.password == nil, let host = components.host?.lowercased(), !host.isEmpty else {
+        return false
+    }
+    if settings.phishingGuard {
+        guard host.utf8.allSatisfy({ $0 < 128 }), !host.contains("xn--"), !host.contains("%") else {
+            return false
+        }
+        return consumeHonestUrlLabel(url)
+    }
+    return true
+}
 
 public func openUserGeneratedUrl(
     context: AccountContext,
@@ -111,10 +141,10 @@ public func openUserGeneratedUrl(
         concealed = true
     } else if SolarSettingsStore.shared.snapshot.confirmExternalLinks, let parsedUrl = URL(string: parsedString), let scheme = parsedUrl.scheme?.lowercased(), (scheme == "http" || scheme == "https") {
         concealed = true
-    } else if let parsedUrl = parseInternalUrl(sharedContext: context.sharedContext, context: context, query: url) {
-        if case .proxy = parsedUrl {
-            concealed = true
-        }
+    } else if let parsedUrl = parseInternalUrl(sharedContext: context.sharedContext, context: context, query: url), case .proxy = parsedUrl {
+        concealed = true
+    } else if concealed && solarOpensLinkWithoutAsking(url) {
+        concealed = false
     }
 
     let bypassConcealed = SolarSettingsStore.shared.snapshot.confirmExternalLinks ? false : skipConcealedAlert
