@@ -207,6 +207,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var removeMessageTail: Bool
     public var replaceBottomInfoWithIcons: Bool
     public var quickAdminShortcuts: Bool
+    public var showOnlyAddedEmojisAndStickers: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -328,7 +329,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         improveLinkPreviews: false,
         removeMessageTail: false,
         replaceBottomInfoWithIcons: true,
-        quickAdminShortcuts: true
+        quickAdminShortcuts: true,
+        showOnlyAddedEmojisAndStickers: false
     )
 
     public init(
@@ -451,7 +453,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         improveLinkPreviews: Bool = false,
         removeMessageTail: Bool = false,
         replaceBottomInfoWithIcons: Bool = true,
-        quickAdminShortcuts: Bool = true
+        quickAdminShortcuts: Bool = true,
+        showOnlyAddedEmojisAndStickers: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -573,6 +576,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.removeMessageTail = removeMessageTail
         self.replaceBottomInfoWithIcons = replaceBottomInfoWithIcons
         self.quickAdminShortcuts = quickAdminShortcuts
+        self.showOnlyAddedEmojisAndStickers = showOnlyAddedEmojisAndStickers
     }
 
     public init(from decoder: Decoder) throws {
@@ -703,6 +707,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.removeMessageTail = try c.decodeIfPresent(Bool.self, forKey: .removeMessageTail) ?? d.removeMessageTail
         self.replaceBottomInfoWithIcons = try c.decodeIfPresent(Bool.self, forKey: .replaceBottomInfoWithIcons) ?? d.replaceBottomInfoWithIcons
         self.quickAdminShortcuts = try c.decodeIfPresent(Bool.self, forKey: .quickAdminShortcuts) ?? d.quickAdminShortcuts
+        self.showOnlyAddedEmojisAndStickers = try c.decodeIfPresent(Bool.self, forKey: .showOnlyAddedEmojisAndStickers) ?? d.showOnlyAddedEmojisAndStickers
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

@@ -296,6 +296,28 @@ public func solarIsAdministeredPeer(_ peer: Peer) -> Bool {
     }
 }
 
+/// The featured packs for the emoji and sticker panels: none while only the packs the user has added are shown.
+public func solarPanelFeaturedPacks(_ packs: Signal<[FeaturedStickerPackItem], NoError>) -> Signal<[FeaturedStickerPackItem], NoError> {
+    let onlyAdded: Signal<Bool, NoError> = SolarSettingsStore.shared.signal
+    |> map { settings -> Bool in
+        return settings.showOnlyAddedEmojisAndStickers
+    }
+    |> distinctUntilChanged
+    return combineLatest(packs, onlyAdded)
+    |> map { packs, onlyAdded -> [FeaturedStickerPackItem] in
+        return onlyAdded ? [] : packs
+    }
+}
+
+/// Where stickers and emoji are searched for: only in the installed packs while only those are shown.
+func solarStickerSearchScope(_ scope: SearchStickersScope) -> SearchStickersScope {
+    if !scope.isEmpty && SolarSettingsStore.shared.snapshot.showOnlyAddedEmojisAndStickers {
+        return [.installed]
+    } else {
+        return scope
+    }
+}
+
 /// How many recent stickers stay on the device. The server keeps up to 200 of them itself.
 func solarRecentStickersLimit() -> Int {
     return SolarSettingsStore.shared.snapshot.unlimitedRecentStickers ? 200 : 20

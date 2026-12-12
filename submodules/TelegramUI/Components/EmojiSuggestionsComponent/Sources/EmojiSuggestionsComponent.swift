@@ -48,7 +48,7 @@ public final class EmojiSuggestionsComponent: Component {
         
         return combineLatest(
             context.account.postbox.itemCollectionsView(orderedItemListCollectionIds: [], namespaces: [Namespaces.ItemCollection.CloudEmojiPacks], aroundIndex: nil, count: 10000000),
-            context.account.viewTracker.featuredEmojiPacks(),
+            solarPanelFeaturedPacks(context.account.viewTracker.featuredEmojiPacks()),
             hasPremium,
             context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.stickerSettings])
         )

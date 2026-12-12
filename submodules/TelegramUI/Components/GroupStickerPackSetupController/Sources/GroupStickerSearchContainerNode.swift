@@ -158,7 +158,7 @@ public final class GroupStickerSearchContainerNode: SearchDisplayControllerConte
             }
             return context.engine.stickers.searchEmojiSets(query: query)
             |> mapToSignal { localResult in
-                return context.engine.stickers.searchEmojiSetsRemotely(query: query)
+                return context.engine.stickers.searchEmojiSetsRemotely(query: query, forNewPacks: true)
                 |> map { remoteResult -> [GroupStickerSearchEntry]? in
                     let mergedResult = localResult.merge(with: remoteResult)
                     var entries: [GroupStickerSearchEntry] = []

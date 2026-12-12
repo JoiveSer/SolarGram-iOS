@@ -2037,6 +2037,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
 
     case chatsHeader
     case quickAdminShortcuts(Bool)
+    case onlyAddedStickers(Bool)
     case chatsFooter
 
     case confirmHeader
@@ -2059,7 +2060,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.translation.rawValue
         case .peerIdHeader, .peerIdHidden, .peerIdBotApi, .peerIdRaw:
             return SolarAppearanceSection.peerIdFormat.rawValue
-        case .chatsHeader, .quickAdminShortcuts, .chatsFooter:
+        case .chatsHeader, .quickAdminShortcuts, .onlyAddedStickers, .chatsFooter:
             return SolarAppearanceSection.chats.rawValue
         case .confirmHeader, .confirmStickers, .confirmGif, .confirmVoice, .confirmRound:
             return SolarAppearanceSection.confirmations.rawValue
@@ -2105,6 +2106,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .peerIdRaw: return 23
         case .chatsHeader: return 24
         case .quickAdminShortcuts: return 25
+        case .onlyAddedStickers: return 27
         case .chatsFooter: return 29
         case .confirmHeader: return 30
         case .confirmStickers: return 31
@@ -2201,6 +2203,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Чаты").uppercased(), sectionId: self.section)
         case let .quickAdminShortcuts(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Быстрые кнопки администратора"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.quickAdminShortcuts, $0) })
+        case let .onlyAddedStickers(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Только добавленные эмодзи и стикеры"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showOnlyAddedEmojisAndStickers, $0) })
         case .chatsFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Кнопки администратора: недавние действия и список администраторов в меню «Ещё» в профиле ваших групп и каналов.")), sectionId: self.section)
 
@@ -2268,6 +2272,7 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .peerIdRaw(settings.peerIdDisplayMode == .rawId),
             .chatsHeader,
             .quickAdminShortcuts(settings.quickAdminShortcuts),
+            .onlyAddedStickers(settings.showOnlyAddedEmojisAndStickers),
             .chatsFooter,
             .confirmHeader,
             .confirmStickers(settings.stickerConfirmation),
