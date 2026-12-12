@@ -1970,6 +1970,20 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     interfaceInteraction.forwardMessages(selectAll || isImage ? messages : [message])
                     f(.dismissWithoutContent)
                 })))
+                if message.id.peerId != context.account.peerId && message.id.namespace == Namespaces.Message.Cloud {
+                    actions.append(.action(ContextMenuActionItem(text: solarText("В Избранное без автора"), icon: { theme in
+                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Fave"), color: theme.actionSheet.primaryTextColor)
+                    }, action: { _, f in
+                        let sourceIds: [EngineMessage.Id] = (selectAll || isImage ? messages : [message]).map { $0.id }.sorted(by: { $0.id < $1.id })
+                        let forwarded: [EnqueueMessage] = sourceIds.map { sourceId -> EnqueueMessage in
+                            return .forward(source: sourceId, threadId: nil, grouping: .auto, attributes: [ForwardOptionsMessageAttribute(hideNames: true, hideCaptions: false)], correlationId: nil)
+                        }
+                        let _ = enqueueMessages(account: context.account, peerId: context.account.peerId, messages: forwarded).startStandalone()
+                        let strings = chatPresentationInterfaceState.strings
+                        controllerInteraction.displayUndo(.forward(savedMessages: true, text: sourceIds.count == 1 ? strings.Conversation_ForwardTooltip_SavedMessages_One : strings.Conversation_ForwardTooltip_SavedMessages_Many))
+                        f(.dismissWithoutContent)
+                    })))
+                }
             }
         }
         
