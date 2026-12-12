@@ -3797,6 +3797,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                         return nil
                     }
                 })
+                if let previousIndex = stateFilters.firstIndex(where: { $0 == .allChats }), !reorderedFilterIds.contains(stateFilters[previousIndex].id) {
+                    // The hidden "All Chats" tab keeps its place.
+                    updatedFilters.removeAll(where: { $0 == .allChats })
+                    updatedFilters.insert(.allChats, at: min(previousIndex, updatedFilters.count))
+                }
                 return updatedFilters
             }
             |> deliverOnMainQueue).startStandalone(completed: { [weak self] in
@@ -4112,13 +4117,19 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var initializedFilters = false
     private func reloadFilters(firstUpdate: (() -> Void)? = nil) {
         let filterItems = chatListFilterItems(context: self.context)
+        let solarHideAllChatsSignal: Signal<Bool, NoError> = SolarSettingsStore.shared.signal
+        |> map { (settings: SolarSettings) -> Bool in
+            return settings.hideAllChatsFolder
+        }
+        |> distinctUntilChanged
         var notifiedFirstUpdate = false
         self.filterDisposable.set((combineLatest(queue: .mainQueue(),
             filterItems,
             self.context.account.postbox.peerView(id: self.context.account.peerId),
-            self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false))
+            self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false)),
+            solarHideAllChatsSignal
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, peerView, limits in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, peerView, limits, solarHideAllChats in
             guard let strongSelf = self else {
                 return
             }
@@ -4147,6 +4158,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             } else {
                 resolvedItems = []
             }
+            // The "All Chats" tab is hidden only while there is another folder to show instead.
+            let hidesAllChats = solarHideAllChats && resolvedItems.contains(where: { $0.id != .all })
+            if hidesAllChats {
+                resolvedItems.removeAll(where: { $0.id == .all })
+            }
             
             let firstItem = countAndFilterItems.1.first?.0 ?? .allChats
             let firstItemEntryId: ChatListFilterTabEntryId
@@ -4159,12 +4175,19 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             
             var selectedEntryId = !strongSelf.initializedFilters ? firstItemEntryId : strongSelf.chatListDisplayNode.mainContainerNode.currentItemFilter
             var resetCurrentEntry = false
-            if !resolvedItems.contains(where: { $0.id == selectedEntryId }) {
+            if hidesAllChats && selectedEntryId == .all {
+                // "All Chats" opened on purpose (from the tab bar's menu) stays until a folder is chosen.
+                let wasAlreadyHidden = strongSelf.initializedFilters && strongSelf.chatListDisplayNode.mainContainerNode.hidesAllChats
+                if !wasAlreadyHidden, let firstVisibleItem = resolvedItems.first {
+                    selectedEntryId = firstVisibleItem.id
+                    resetCurrentEntry = strongSelf.initializedFilters
+                }
+            } else if !resolvedItems.contains(where: { $0.id == selectedEntryId }) {
                 resetCurrentEntry = true
                 if let tabContainerData = strongSelf.tabContainerData {
                     var found = false
                     if let index = tabContainerData.0.firstIndex(where: { $0.id == selectedEntryId }) {
-                        for i in (0 ..< index - 1).reversed() {
+                        for i in (0 ..< max(0, index - 1)).reversed() {
                             if resolvedItems.contains(where: { $0.id == tabContainerData.0[i].id }) {
                                 selectedEntryId = tabContainerData.0[i].id
                                 found = true
@@ -4199,6 +4222,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             if !hasAllChats {
                 availableFilters.insert(.all, at: 0)
             }
+            if hidesAllChats {
+                // Kept last, out of reach of swipes: opening a chat list without a folder still needs it.
+                availableFilters.removeAll(where: { $0 == .all })
+                availableFilters.append(.all)
+            }
+            strongSelf.chatListDisplayNode.mainContainerNode.hidesAllChats = hidesAllChats
             strongSelf.chatListDisplayNode.mainContainerNode.updateAvailableFilters(availableFilters, limit: filtersLimit)
             
             if isPremium == nil && items.isEmpty {

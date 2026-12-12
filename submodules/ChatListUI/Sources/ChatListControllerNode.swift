@@ -78,6 +78,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     
     private var itemNodes: [ChatListFilterTabEntryId: ChatListContainerItemNode] = [:]
     private var pendingItemNode: (ChatListFilterTabEntryId, ChatListContainerItemNode, Disposable)?
+    var hidesAllChats: Bool = false
     private(set) var availableFilters: [ChatListContainerNodeFilter] = [.all] {
         didSet {
             self.availableFiltersPromise.set(self.availableFilters)
@@ -609,7 +610,11 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     
     @objc private func panGesture(_ recognizer: InteractiveTransitionGestureRecognizer) {
         let filtersLimit = self.filtersLimit.flatMap({ $0 + 1 }) ?? Int32(self.availableFilters.count)
-        let maxFilterIndex = min(Int(filtersLimit), self.availableFilters.count) - 1
+        var maxFilterIndex = min(Int(filtersLimit), self.availableFilters.count) - 1
+        if self.hidesAllChats {
+            // "All Chats" is the last one then.
+            maxFilterIndex = max(0, min(maxFilterIndex, self.availableFilters.count - 2))
+        }
 
         let canOpenStoryCamera = self.validLayout?.0.metrics.widthClass == .compact
             && self.availableFilters.first?.id == self.selectedId

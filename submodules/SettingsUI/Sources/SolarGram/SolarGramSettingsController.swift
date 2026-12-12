@@ -1817,6 +1817,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case showSeconds(Bool)
     case disableRounding(Bool)
     case unreadChatsFirst(Bool)
+    case hideAllChatsFolder(Bool)
 
     case tweaksHeader
     case hideBirthdays(Bool)
@@ -1846,7 +1847,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst:
+        case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst, .hideAllChatsFolder:
             return SolarAppearanceSection.display.rawValue
         case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink, .hidePremiumStatuses, .disableCustomBackgrounds, .hideShareButton:
             return SolarAppearanceSection.tweaks.rawValue
@@ -1865,6 +1866,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .showSeconds: return 1
         case .disableRounding: return 2
         case .unreadChatsFirst: return 3
+        case .hideAllChatsFolder: return 4
         case .tweaksHeader: return 10
         case .hideBirthdays: return 11
         case .hideGiftsUi: return 12
@@ -1905,6 +1907,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Точные числа вместо 1.2K"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableNumberRounding, $0) })
         case let .unreadChatsFirst(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Непрочитанные чаты вверху списка"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.unreadChatsFirst, $0) })
+        case let .hideAllChatsFolder(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыть папку «Все чаты»"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideAllChatsFolder, $0) })
 
         case .tweaksHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ЛИШНЕЕ В ИНТЕРФЕЙСЕ"), sectionId: self.section)
@@ -1982,6 +1986,7 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .showSeconds(settings.showMessageSeconds),
             .disableRounding(settings.disableNumberRounding),
             .unreadChatsFirst(settings.unreadChatsFirst),
+            .hideAllChatsFolder(settings.hideAllChatsFolder),
             .tweaksHeader,
             .hideBirthdays(settings.hideBirthdays),
             .hideGiftsUi(settings.hideGiftsUi),

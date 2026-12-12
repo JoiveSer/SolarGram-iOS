@@ -163,6 +163,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var hideReactionsInGroups: Bool
     public var hideReactionsInPrivateChats: Bool
     public var shadowBannedPeerIds: [Int64]
+    public var hideAllChatsFolder: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -260,7 +261,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideReactionsInChannels: false,
         hideReactionsInGroups: false,
         hideReactionsInPrivateChats: false,
-        shadowBannedPeerIds: []
+        shadowBannedPeerIds: [],
+        hideAllChatsFolder: false
     )
 
     public init(
@@ -359,7 +361,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideReactionsInChannels: Bool = false,
         hideReactionsInGroups: Bool = false,
         hideReactionsInPrivateChats: Bool = false,
-        shadowBannedPeerIds: [Int64] = []
+        shadowBannedPeerIds: [Int64] = [],
+        hideAllChatsFolder: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -457,6 +460,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideReactionsInGroups = hideReactionsInGroups
         self.hideReactionsInPrivateChats = hideReactionsInPrivateChats
         self.shadowBannedPeerIds = shadowBannedPeerIds
+        self.hideAllChatsFolder = hideAllChatsFolder
     }
 
     public init(from decoder: Decoder) throws {
@@ -562,6 +566,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideReactionsInGroups = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInGroups) ?? d.hideReactionsInGroups
         self.hideReactionsInPrivateChats = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInPrivateChats) ?? d.hideReactionsInPrivateChats
         self.shadowBannedPeerIds = try c.decodeIfPresent([Int64].self, forKey: .shadowBannedPeerIds) ?? d.shadowBannedPeerIds
+        self.hideAllChatsFolder = try c.decodeIfPresent(Bool.self, forKey: .hideAllChatsFolder) ?? d.hideAllChatsFolder
     }
 
     public var isAnyGhostFlagEnabled: Bool {
