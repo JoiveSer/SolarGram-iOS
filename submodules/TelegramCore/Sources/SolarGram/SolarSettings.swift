@@ -1,6 +1,8 @@
 import Foundation
 import SwiftSignalKit
 
+public let solarGramVersion = "1.2"
+
 public enum SolarDeletedSaveMode: Int, Codable, Equatable, Sendable, CaseIterable {
     case off = 0
     case untilRestart = 1
@@ -8,9 +10,9 @@ public enum SolarDeletedSaveMode: Int, Codable, Equatable, Sendable, CaseIterabl
 
     public var title: String {
         switch self {
-        case .off: return "Выкл"
-        case .untilRestart: return "Только до перезахода"
-        case .persistent: return "Навсегда (перезаход)"
+        case .off: return solarText("Выкл")
+        case .untilRestart: return solarText("Только до перезахода")
+        case .persistent: return solarText("Навсегда (перезаход)")
         }
     }
 }
@@ -22,7 +24,7 @@ public enum SolarPeerIdDisplayMode: Int, Codable, Equatable, Sendable, CaseItera
 
     public var title: String {
         switch self {
-        case .hidden: return "Скрыт"
+        case .hidden: return solarText("Скрыт")
         case .botApi: return "Bot API (-100...)"
         case .rawId: return "Raw ID"
         }
@@ -36,9 +38,9 @@ public enum SolarChatExclusionMode: Int, Codable, Equatable, Sendable, CaseItera
 
     public var title: String {
         switch self {
-        case .globalDefault: return "Как глобально"
-        case .forceAllow: return "Всегда разрешать"
-        case .forceBlock: return "Всегда скрывать"
+        case .globalDefault: return solarText("Как глобально")
+        case .forceAllow: return solarText("Всегда разрешать")
+        case .forceBlock: return solarText("Всегда скрывать")
         }
     }
 }
@@ -188,7 +190,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         attachmentsMaxSizeMb: 64,
         keepOneViewMedia: true,
         deletedMessagePrefix: "🧹",
-        editedMessageLabel: "ред.",
+        editedMessageLabel: "",
         semiTransparentDeleted: false,
         antiRecallExcludedPeerIds: [],
         readExclusionModes: [:],
@@ -279,7 +281,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         attachmentsMaxSizeMb: Int = 64,
         keepOneViewMedia: Bool = true,
         deletedMessagePrefix: String = "🧹",
-        editedMessageLabel: String = "ред.",
+        editedMessageLabel: String = "",
         semiTransparentDeleted: Bool = false,
         antiRecallExcludedPeerIds: [Int64] = [],
         readExclusionModes: [Int64: Int] = [:],
@@ -462,6 +464,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.keepOneViewMedia = try c.decodeIfPresent(Bool.self, forKey: .keepOneViewMedia) ?? d.keepOneViewMedia
         self.deletedMessagePrefix = try c.decodeIfPresent(String.self, forKey: .deletedMessagePrefix) ?? d.deletedMessagePrefix
         self.editedMessageLabel = try c.decodeIfPresent(String.self, forKey: .editedMessageLabel) ?? d.editedMessageLabel
+        if self.editedMessageLabel == "ред." {
+            // The default of 1.1. An empty label is Telegram's own one, in the interface language.
+            self.editedMessageLabel = ""
+        }
         self.semiTransparentDeleted = try c.decodeIfPresent(Bool.self, forKey: .semiTransparentDeleted) ?? d.semiTransparentDeleted
         self.antiRecallExcludedPeerIds = try c.decodeIfPresent([Int64].self, forKey: .antiRecallExcludedPeerIds) ?? d.antiRecallExcludedPeerIds
         self.readExclusionModes = try c.decodeIfPresent([Int64: Int].self, forKey: .readExclusionModes) ?? d.readExclusionModes
@@ -609,6 +615,12 @@ public final class SolarSettingsStore: @unchecked Sendable {
         if changed {
             self.promise.set(next)
         }
+    }
+
+    var isZalgoFilterEnabled: Bool {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.currentValue.filterZalgo
     }
 
     public func registerLocalAccountPeerId(_ peerId: Int64) {

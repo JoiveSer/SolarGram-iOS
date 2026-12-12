@@ -79,6 +79,7 @@ extension ReplayContext {
 
         let _ = transaction.addMessages(messages, location: location)
         if case .UpperHistoryBlock = location {
+            SolarAutoBanCenter.shared.observeMessages(accountPeerId: self.accountPeerId, messages: messages)
             let streakOnlyPrivate = SolarSettingsStore.shared.snapshot.streakOnlyPrivate
             for message in messages {
                 if case let .Id(msgId) = message.id {

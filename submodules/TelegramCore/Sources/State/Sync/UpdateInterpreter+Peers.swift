@@ -227,6 +227,7 @@ extension UpdateInterpreter {
     
     mutating func applyPendingJoinRequests(_ updatePendingJoinRequestsData: Api.Update.Cons_updatePendingJoinRequests) {
         let (peer, requestsPending) = (updatePendingJoinRequestsData.peer, updatePendingJoinRequestsData.requestsPending)
+        SolarAutoBanCenter.shared.observeJoinRequests(accountPeerId: accountPeerId, chatPeerId: peer.peerId, userIds: updatePendingJoinRequestsData.recentRequesters)
         updatedState.updateCachedPeerData(peer.peerId, { current in
             if peer.peerId.namespace == Namespaces.Peer.CloudGroup {
                 let previous: CachedGroupData

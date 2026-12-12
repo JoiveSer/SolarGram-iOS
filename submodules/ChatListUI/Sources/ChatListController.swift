@@ -4633,16 +4633,16 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
                 self.present(textAlertController(
                     context: self.context,
-                    title: "Просмотр сторис без невидимки",
-                    text: "Владелец увидит ваш просмотр сторис. Включить скрытие просмотров (Anonymous Controls)?",
+                    title: solarText("Просмотр сторис без невидимки"),
+                    text: solarText("Владелец увидит ваш просмотр сторис. Включить скрытие просмотров (Anonymous Controls)?"),
                     actions: [
-                        TextAlertAction(type: .defaultAction, title: "Скрыть и открыть", action: { [weak self] in
+                        TextAlertAction(type: .defaultAction, title: solarText("Скрыть и открыть"), action: { [weak self] in
                             SolarSettingsStore.shared.update { s in
                                 s.ghostHideStoryViews = true
                             }
                             self?.push(storyContainerScreen)
                         }),
-                        TextAlertAction(type: .genericAction, title: "Открыть обычно", action: { [weak self] in
+                        TextAlertAction(type: .genericAction, title: solarText("Открыть обычно"), action: { [weak self] in
                             self?.push(storyContainerScreen)
                         }),
                         TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {})

@@ -412,7 +412,7 @@ public final class SolarActivityRadarStore: @unchecked Sendable {
                 peerId: peerId,
                 peerTitle: peerTitle,
                 kind: isOnline ? .online : .offline,
-                details: isOnline ? "Появился(лась) в сети" : "Вышел(ла) из сети"
+                details: isOnline ? solarText("Появился(лась) в сети") : solarText("Вышел(ла) из сети")
             )
             if settings.activityRadarEnabled {
                 self.record(event)
@@ -490,12 +490,6 @@ public final class SolarRegexMatcher: @unchecked Sendable {
             }
         }
         return false
-    }
-
-    public static func stripZalgo(_ text: String) -> String {
-        guard !text.isEmpty else { return text }
-        let result = text.unicodeScalars.filter { $0.properties.generalCategory != .nonspacingMark }
-        return String(String.UnicodeScalarView(result))
     }
 }
 

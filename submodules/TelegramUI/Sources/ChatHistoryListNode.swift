@@ -49,6 +49,8 @@ private struct SolarHistoryRefreshState: Equatable {
     let regexIncludeChats: Bool
     let hideFromBlocked: Bool
     let filterZalgo: Bool
+    let stripForeignAgentDisclaimer: Bool
+    let editedMessageLabel: String
     let semiTransparentDeleted: Bool
     let localPremium: Bool
     let showMessageSeconds: Bool
@@ -1977,6 +1979,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 regexIncludeChats: settings.regexIncludeChats,
                 hideFromBlocked: settings.hideFromBlocked,
                 filterZalgo: settings.filterZalgo,
+                stripForeignAgentDisclaimer: settings.stripForeignAgentDisclaimer,
+                editedMessageLabel: settings.editedMessageLabel,
                 semiTransparentDeleted: settings.semiTransparentDeleted,
                 localPremium: settings.localPremium,
                 showMessageSeconds: settings.showMessageSeconds

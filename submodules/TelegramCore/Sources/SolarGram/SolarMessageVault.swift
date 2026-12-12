@@ -366,21 +366,21 @@ public final class SolarMessageVault: @unchecked Sendable {
         if !message.text.isEmpty {
             displayText = message.text
         } else if message.media.contains(where: { $0 is TelegramMediaImage }) {
-            displayText = "[Фото]"
+            displayText = solarText("[Фото]")
         } else if let file = message.media.first(where: { $0 is TelegramMediaFile }) as? TelegramMediaFile {
             if file.isVoice {
-                displayText = "[Голосовое сообщение]"
+                displayText = solarText("[Голосовое сообщение]")
             } else if file.isInstantVideo {
-                displayText = "[Видеосообщение]"
+                displayText = solarText("[Видеосообщение]")
             } else if file.isVideo {
-                displayText = "[Видео]"
+                displayText = solarText("[Видео]")
             } else if file.isSticker {
-                displayText = "[Стикер]"
+                displayText = solarText("[Стикер]")
             } else {
-                displayText = "[Файл: \(file.fileName ?? "вложение")]"
+                displayText = solarText("[Файл: %@]", "\(file.fileName ?? solarText("вложение"))")
             }
         } else {
-            displayText = "[Сообщение]"
+            displayText = solarText("[Сообщение]")
         }
 
         let record = SolarMessageRecord(

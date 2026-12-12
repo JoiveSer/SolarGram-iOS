@@ -428,6 +428,8 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 }
                 
                 
+                rawText = SolarOutgoingGuard.displayText(rawText, settings: SolarSettingsStore.shared.snapshot)
+
                 if incoming && item.associatedData.isSuspiciousPeer, let entities = messageEntities {
                     messageEntities = entities.filter(\.isShownFromSuspiciousPeer)
                 }

@@ -9,20 +9,20 @@ public extension EnginePeer {
         switch self {
         case let .user(user):
             if let firstName = user.firstName, !firstName.isEmpty {
-                return firstName
+                return SolarOutgoingGuard.displayName(firstName)
             } else if let lastName = user.lastName, !lastName.isEmpty {
-                return lastName
+                return SolarOutgoingGuard.displayName(lastName)
             } else if let _ = user.phone {
                 return "" //formatPhoneNumber("+\(phone)")
             } else {
                 return "Deleted Account"
             }
         case let .legacyGroup(group):
-            return group.title
+            return SolarOutgoingGuard.displayName(group.title)
         case let .channel(channel):
-            return channel.title
+            return SolarOutgoingGuard.displayName(channel.title)
         case let .community(community):
-            return community.title
+            return SolarOutgoingGuard.displayName(community.title)
         case .secretChat:
             return ""
         }
@@ -38,26 +38,26 @@ public extension EnginePeer {
                 if let lastName = user.lastName, !lastName.isEmpty {
                     switch displayOrder {
                     case .firstLast:
-                        return "\(firstName) \(lastName)"
+                        return SolarOutgoingGuard.displayName("\(firstName) \(lastName)")
                     case .lastFirst:
-                        return "\(lastName) \(firstName)"
+                        return SolarOutgoingGuard.displayName("\(lastName) \(firstName)")
                     }
                 } else {
-                    return firstName
+                    return SolarOutgoingGuard.displayName(firstName)
                 }
             } else if let lastName = user.lastName, !lastName.isEmpty {
-                return lastName
+                return SolarOutgoingGuard.displayName(lastName)
             } else if let _ = user.phone {
                 return "" //formatPhoneNumber("+\(phone)")
             } else {
                 return strings.User_DeletedAccount
             }
         case let .legacyGroup(group):
-            return group.title
+            return SolarOutgoingGuard.displayName(group.title)
         case let .channel(channel):
-            return channel.title
+            return SolarOutgoingGuard.displayName(channel.title)
         case let .community(community):
-            return community.title
+            return SolarOutgoingGuard.displayName(community.title)
         case .secretChat:
             return ""
         }

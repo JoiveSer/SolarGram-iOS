@@ -1,3 +1,33 @@
+# SolarGram for iOS
+
+Unofficial open-source Telegram client built on the official [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS) (`release-13.2`). It is not affiliated with Telegram. The Windows version is [SolarGram](https://github.com/JoiveSer/SolarGram).
+
+- Features and code layout: [docs/IOS_PORTING_PLAN.md](docs/IOS_PORTING_PLAN.md)
+- Installing the IPA: [docs/SIDELOAD.md](docs/SIDELOAD.md)
+- Building: run **SolarGram iOS (Sideload IPA)** in the Actions tab
+
+## Credits
+
+SolarGram uses the code and ideas of these open-source projects. The same list is in the app: Settings > SolarGram > Credits.
+
+| Project | Used for |
+| --- | --- |
+| [Telegram for iOS](https://github.com/TelegramMessenger/Telegram-iOS) | The app itself |
+| [AyuGramDesktop](https://github.com/AyuGram/AyuGramDesktop) | Ghost mode, saving deleted messages and edits, one-time media, read dates, regex filters, streamer mode, send confirmations |
+| [Partisan Telegram](https://github.com/wrwrabbit/tdesktop), [Vartagram](https://github.com/wrwrabbit/Vartagram) | Duress PIN, hidden chats |
+| [SereinGram](https://github.com/eltavine/SereinGram) | Tracking parameter removal, streamer masking, Pangu spacing |
+| [GhostgramPC](https://github.com/ichmagmaus111/GhostgramPC) | Eternal online, forwarding without the author, Anti-Caps |
+| [LuxuryGram](https://github.com/GofMan5/LuxuryGram) | Relay-only calls, call confirmation, repeating messages |
+| [Kotatogram](https://github.com/kotatogram/kotatogram-desktop) | Text replacements |
+| [Forkgram](https://github.com/crazypeace/forkgram-tdesktop) | Delete for everyone by default |
+| [entinyGram](https://github.com/entaytion/entinyGram), [Donutgram](https://github.com/kittenello/Donutgram) | Presence log |
+| [Novagram](https://github.com/confeden/Novagram), [Nagram](https://github.com/NextAlone/Nagram) | Photo metadata removal, copying in protected chats |
+| [64Gram](https://github.com/TDesktop-x64/tdesktop), [NFGram](https://github.com/frknkrc44/NFGram) | Exact counters, hiding birthdays, gifts and similar channels |
+| [Regram](https://github.com/RegramDev/Regram) | Regex time limits |
+| [decoder-dev/Telegram-iOS](https://github.com/decoder-dev/Telegram-iOS) | Login code leak guard |
+
+---
+
 # Telegram iOS Source Code Compilation Guide
 
 We welcome all developers to use our API and source code to create applications on our platform.

@@ -2531,7 +2531,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         let editRecords = SolarMessageVault.shared.editedRecords(peerId: message.id.peerId.toInt64(), messageId: message.id.id)
         if !editRecords.isEmpty {
             actions.append(.separator)
-            actions.append(.action(ContextMenuActionItem(text: "История правок (\(editRecords.count))", icon: { theme in
+            actions.append(.action(ContextMenuActionItem(text: solarText("История правок (%@)", "\(editRecords.count)"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
             }, action: { c, _ in
                 c?.dismiss(completion: {
@@ -2541,19 +2541,19 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     for (index, record) in editRecords.enumerated() {
                         let dateString = formatter.string(from: Date(timeIntervalSince1970: TimeInterval(record.capturedAt)))
                         let author = record.authorName.isEmpty ? "" : " • \(record.authorName)"
-                        let body = record.text.isEmpty ? "[без текста]" : record.text
+                        let body = record.text.isEmpty ? solarText("[без текста]") : record.text
                         blocks.append("[\(index + 1)] \(dateString)\(author)\n\(body)")
                     }
                     let fullText = blocks.joined(separator: "\n\n──────────────\n\n")
                     controllerInteraction.presentController(textAlertController(
                         context: context,
-                        title: "История правок (SolarGram)",
+                        title: solarText("История правок (SolarGram)"),
                         text: fullText,
                         actions: [
-                            TextAlertAction(type: .defaultAction, title: "Копировать всё", action: {
+                            TextAlertAction(type: .defaultAction, title: solarText("Копировать всё"), action: {
                                 UIPasteboard.general.string = fullText
                                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .copy(text: "История правок скопирована"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
+                                controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .copy(text: solarText("История правок скопирована")), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
                             }),
                             TextAlertAction(type: .genericAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})
                         ],
@@ -2567,15 +2567,15 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             if editRecords.isEmpty {
                 actions.append(.separator)
             }
-            let modeTag = deletedAttr.isSessionOnly ? "до перезахода" : "навсегда"
-            actions.append(.action(ContextMenuActionItem(text: "Удалено • \(modeTag)", icon: { theme in
+            let modeTag = deletedAttr.isSessionOnly ? solarText("до перезахода") : solarText("навсегда")
+            actions.append(.action(ContextMenuActionItem(text: solarText("Удалено • %@", "\(modeTag)"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
             }, action: { c, _ in
                 c?.dismiss(completion: {
-                    let copiedText = message.text.isEmpty ? "[медиа / без текста]" : message.text
+                    let copiedText = message.text.isEmpty ? solarText("[медиа / без текста]") : message.text
                     UIPasteboard.general.string = copiedText
                     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                    controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .copy(text: "Текст удалённого сообщения скопирован"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
+                    controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .copy(text: solarText("Текст удалённого сообщения скопирован")), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
                 })
             })))
         }
@@ -2586,7 +2586,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
             let firstMedia = message.media.first(where: { !($0 is TelegramMediaAction) })
             if !message.text.isEmpty || firstMedia != nil {
-                actions.append(.action(ContextMenuActionItem(text: "Повторить (SolarGram)", icon: { theme in
+                actions.append(.action(ContextMenuActionItem(text: solarText("Повторить (SolarGram)"), icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
                     c?.dismiss(completion: {
@@ -2611,18 +2611,18 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
 
             let msgId = message.id
             if msgId.namespace == Namespaces.Message.Cloud || msgId.namespace == Namespaces.Message.Local {
-                actions.append(.action(ContextMenuActionItem(text: "Скрыть локально", icon: { theme in
+                actions.append(.action(ContextMenuActionItem(text: solarText("Скрыть локально"), icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
                     c?.dismiss(completion: {
                         SolarHiddenMessageStore.shared.hide(peerId: msgId.peerId.toInt64(), messageId: msgId.id)
                         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Сообщение скрыто локально", timeout: 2.0, customUndoText: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
+                        controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: solarText("Сообщение скрыто локально"), timeout: 2.0, customUndoText: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
                     })
                 })))
             }
 
-            actions.append(.action(ContextMenuActionItem(text: "Детали сообщения", icon: { theme in
+            actions.append(.action(ContextMenuActionItem(text: solarText("Детали сообщения"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
             }, action: { c, _ in
                 c?.dismiss(completion: {
@@ -2637,22 +2637,31 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     if let author = message.author {
                         lines.append("Sender ID: \(author.id.id._internalGetInt64Value())")
                     }
-                    lines.append("Дата: \(sentStr)")
+                    lines.append(solarText("Дата: %@", "\(sentStr)"))
                     for attr in message.attributes {
                         if let edited = attr as? EditedMessageAttribute {
-                            lines.append("Редактировано: \(df.string(from: Date(timeIntervalSince1970: TimeInterval(edited.date))))")
+                            lines.append(solarText("Редактировано: %@", "\(df.string(from: Date(timeIntervalSince1970: TimeInterval(edited.date))))"))
+                        }
+                    }
+                    if !message.flags.contains(.Incoming) {
+                        let readMarks = SolarReadMarkStore.shared
+                        if let date = readMarks.historyReadDate(accountPeerId: context.account.peerId, messageId: message.id) {
+                            lines.append(solarText("Прочитано: %@", df.string(from: Date(timeIntervalSince1970: TimeInterval(date)))))
+                        }
+                        if let date = readMarks.contentsReadDate(accountPeerId: context.account.peerId, messageId: message.id) {
+                            lines.append(solarText("Просмотрено / прослушано: %@", df.string(from: Date(timeIntervalSince1970: TimeInterval(date)))))
                         }
                     }
                     if message.isCopyProtected() {
-                        lines.append("Защита: NoForwards")
+                        lines.append(solarText("Защита: NoForwards"))
                     }
                     let details = lines.joined(separator: "\n")
                     controllerInteraction.presentController(textAlertController(
                         context: context,
-                        title: "Детали (SolarGram)",
+                        title: solarText("Детали (SolarGram)"),
                         text: details,
                         actions: [
-                            TextAlertAction(type: .defaultAction, title: "Копировать", action: {
+                            TextAlertAction(type: .defaultAction, title: solarText("Копировать"), action: {
                                 UIPasteboard.general.string = details
                             }),
                             TextAlertAction(type: .genericAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})

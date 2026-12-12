@@ -78,7 +78,7 @@ private enum SolarArchiveEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarArchiveControllerArguments
         switch self {
         case .filterHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ФИЛЬТР АРХИВА", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ФИЛЬТР АРХИВА"), sectionId: self.section)
         case let .filterOption(_, title, filter, selected):
             return ItemListDisclosureItem(
                 presentationData: presentationData,
@@ -99,8 +99,8 @@ private enum SolarArchiveEntry: ItemListNodeEntry {
         case let .recordsHeader(title):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: title, sectionId: self.section)
         case let .record(_, record):
-            let kindBadge = record.kind == .deleted ? "🧹 Удалено" : "✏️ Правка"
-            let ttlBadge = record.isSessionOnly ? "сессия" : "навсегда"
+            let kindBadge = record.kind == .deleted ? solarText("🧹 Удалено") : solarText("✏️ Правка")
+            let ttlBadge = record.isSessionOnly ? solarText("сессия") : solarText("навсегда")
             let formatter = DateFormatter()
             formatter.dateFormat = "dd.MM HH:mm"
             let timeText = formatter.string(from: Date(timeIntervalSince1970: TimeInterval(record.capturedAt)))
@@ -124,12 +124,12 @@ private enum SolarArchiveEntry: ItemListNodeEntry {
                 }
             )
         case .emptyNotice:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Архив пока пуст. Удалённые сообщения и история редактирования появятся здесь автоматически."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Архив пока пуст. Удалённые сообщения и история редактирования появятся здесь автоматически.")), sectionId: self.section)
         case .clearAll:
             return ItemListActionItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: "Очистить весь архив SolarGram",
+                title: solarText("Очистить весь архив SolarGram"),
                 kind: .destructive,
                 alignment: .center,
                 sectionId: self.section,
@@ -160,11 +160,11 @@ private func solarArchiveEntries(filter: SolarArchiveFilter, revision: Int) -> [
 
     var entries: [SolarArchiveEntry] = [
         .filterHeader,
-        .filterOption(0, "Все записи (\(deleted.count + edited.count))", .all, filter == .all),
-        .filterOption(1, "Удалённые сообщения (\(stats.deletedCount))", .deleted, filter == .deleted),
-        .filterOption(2, "История правок (\(stats.editedCount))", .edited, filter == .edited),
-        .filterFooter("На диске (навсегда): \(stats.persistentCount) • В RAM (до перезахода): \(stats.sessionCount)"),
-        .recordsHeader("ЗАПИСИ (\(min(records.count, 150)))"),
+        .filterOption(0, solarText("Все записи (%@)", "\(deleted.count + edited.count)"), .all, filter == .all),
+        .filterOption(1, solarText("Удалённые сообщения (%@)", "\(stats.deletedCount)"), .deleted, filter == .deleted),
+        .filterOption(2, solarText("История правок (%@)", "\(stats.editedCount)"), .edited, filter == .edited),
+        .filterFooter(solarText("На диске (навсегда): %@ • В RAM (до перезахода): %@", "\(stats.persistentCount)", "\(stats.sessionCount)")),
+        .recordsHeader(solarText("ЗАПИСИ (%@)", "\(min(records.count, 150))")),
     ]
 
     if records.isEmpty {
@@ -197,34 +197,34 @@ public func solarMessageArchiveController(context: AccountContext) -> ViewContro
             let formatter = DateFormatter()
             formatter.dateFormat = "dd.MM.yyyy HH:mm:ss"
             let dateText = formatter.string(from: Date(timeIntervalSince1970: TimeInterval(record.capturedAt)))
-            let kindLabel = record.kind == .deleted ? "Удалённое сообщение" : "Старая версия (правка)"
-            let ttlLabel = record.isSessionOnly ? "Только до перезахода" : "Сохранено навсегда"
+            let kindLabel = record.kind == .deleted ? solarText("Удалённое сообщение") : solarText("Старая версия (правка)")
+            let ttlLabel = record.isSessionOnly ? solarText("Только до перезахода") : solarText("Сохранено навсегда")
             var detailLines: [String] = [
-                "Чат: \(record.peerTitle) (\(record.peerId))",
-                "Тип: \(kindLabel) • \(ttlLabel)",
-                "Зафиксировано: \(dateText)"
+                solarText("Чат: %@ (%@)", "\(record.peerTitle)", "\(record.peerId)"),
+                solarText("Тип: %@ • %@", "\(kindLabel)", "\(ttlLabel)"),
+                solarText("Зафиксировано: %@", "\(dateText)")
             ]
             if !record.authorName.isEmpty {
-                detailLines.append("Автор: \(record.authorName)")
+                detailLines.append(solarText("Автор: %@", "\(record.authorName)"))
             }
             if !record.attachments.isEmpty {
-                let attList = record.attachments.map { "\($0.displayName) (\($0.sizeBytes / 1024) КБ)" }.joined(separator: ", ")
-                detailLines.append("Вложения: \(attList)")
+                let attList = record.attachments.map { solarText("%@ (%@ КБ)", "\($0.displayName)", "\($0.sizeBytes / 1024)") }.joined(separator: ", ")
+                detailLines.append(solarText("Вложения: %@", "\(attList)"))
             }
             detailLines.append("")
-            detailLines.append(record.text.isEmpty ? "[без текста]" : record.text)
+            detailLines.append(record.text.isEmpty ? solarText("[без текста]") : record.text)
             let summaryText = detailLines.joined(separator: "\n")
 
             var actions: [TextAlertAction] = [
-                TextAlertAction(type: .defaultAction, title: "Копировать текст", action: {
+                TextAlertAction(type: .defaultAction, title: solarText("Копировать текст"), action: {
                     UIPasteboard.general.string = record.text.isEmpty ? summaryText : record.text
-                    presentUndoImpl?(.copy(text: "Текст скопирован"))
+                    presentUndoImpl?(.copy(text: solarText("Текст скопирован")))
                 })
             ]
 
             let attachmentUrls = record.attachments.compactMap { SolarMessageVault.shared.attachmentURL(storedFileName: $0.storedFileName) }
             if !attachmentUrls.isEmpty {
-                actions.append(TextAlertAction(type: .genericAction, title: "Экспортировать медиа (\(attachmentUrls.count))", action: {
+                actions.append(TextAlertAction(type: .genericAction, title: solarText("Экспортировать медиа (%@)", "\(attachmentUrls.count)"), action: {
                     presentActivityImpl?(attachmentUrls)
                 }))
             }
@@ -243,12 +243,12 @@ public func solarMessageArchiveController(context: AccountContext) -> ViewContro
             let actionSheet = ActionSheetController(presentationData: presentationData)
             actionSheet.setItemGroups([
                 ActionSheetItemGroup(items: [
-                    ActionSheetButtonItem(title: "Очистить весь архив SolarGram", color: .destructive, action: { [weak actionSheet] in
+                    ActionSheetButtonItem(title: solarText("Очистить весь архив SolarGram"), color: .destructive, action: { [weak actionSheet] in
                         actionSheet?.dismissAnimated()
                         SolarMessageVault.shared.clearAll()
                         let next = currentRevision.modify { $0 + 1 }
                         revisionPromise.set(next)
-                        presentUndoImpl?(.succeed(text: "Архив очищен", timeout: nil, customUndoText: nil))
+                        presentUndoImpl?(.succeed(text: solarText("Архив очищен"), timeout: nil, customUndoText: nil))
                     })
                 ]),
                 ActionSheetItemGroup(items: [
@@ -274,7 +274,7 @@ public func solarMessageArchiveController(context: AccountContext) -> ViewContro
 
         let controllerState = ItemListControllerState(
             presentationData: itemListPresentationData,
-            title: .text("Архив сообщений"),
+            title: .text(solarText("Архив сообщений")),
             leftNavigationButton: nil,
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -352,7 +352,7 @@ private enum SolarRadarEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarRadarArguments
         switch self {
         case let .header(count):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ЖУРНАЛ РАДАРА (\(count))", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ЖУРНАЛ РАДАРА (%@)", "\(count)"), sectionId: self.section)
         case let .event(_, event):
             let formatter = DateFormatter()
             formatter.dateFormat = "dd.MM HH:mm:ss"
@@ -379,12 +379,12 @@ private enum SolarRadarEntry: ItemListNodeEntry {
                 }
             )
         case .empty:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Событий пока нет. При активном Радаре фиксируются выходы в сеть/оффлайн, срабатывания Leak Guard и Auto-Ban."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Событий пока нет. При активном Радаре фиксируются выходы в сеть/оффлайн, срабатывания Leak Guard и Auto-Ban.")), sectionId: self.section)
         case .clear:
             return ItemListActionItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: "Очистить журнал Радара",
+                title: solarText("Очистить журнал Радара"),
                 kind: .destructive,
                 alignment: .center,
                 sectionId: self.section,
@@ -406,13 +406,13 @@ public func solarActivityRadarController(context: AccountContext) -> ViewControl
     let arguments = SolarRadarArguments(
         openEvent: { event in
             UIPasteboard.general.string = "\(event.peerId)"
-            presentUndoImpl?(.copy(text: "ID \(event.peerId) скопирован"))
+            presentUndoImpl?(.copy(text: solarText("ID %@ скопирован", "\(event.peerId)")))
         },
         clearEvents: {
             SolarActivityRadarStore.shared.clear()
             let next = currentRevision.modify { $0 + 1 }
             revisionPromise.set(next)
-            presentUndoImpl?(.succeed(text: "Журнал Радара очищен", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.succeed(text: solarText("Журнал Радара очищен"), timeout: nil, customUndoText: nil))
         }
     )
 
@@ -439,7 +439,7 @@ public func solarActivityRadarController(context: AccountContext) -> ViewControl
 
         let controllerState = ItemListControllerState(
             presentationData: itemListPresentationData,
-            title: .text("Радар активности"),
+            title: .text(solarText("Радар активности")),
             leftNavigationButton: nil,
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -498,41 +498,41 @@ internal func solarPresentStreakEditorAlert(
     let bestStr = existing.map { "\($0.best)" } ?? currentStr
 
     let alert = UIAlertController(
-        title: "Редактор огонька (Admin)",
-        message: "Чат: \(peerTitle)\nПоле 1: текущий огонёк (дней)\nПоле 2: рекорд (оставьте пустым для авто).",
+        title: solarText("Редактор огонька (Admin)"),
+        message: solarText("Чат: %@\nПоле 1: текущий огонёк (дней)\nПоле 2: рекорд (оставьте пустым для авто).", "\(peerTitle)"),
         preferredStyle: .alert
     )
     alert.addTextField { tf in
-        tf.placeholder = "Текущий огонёк (например 100)"
+        tf.placeholder = solarText("Текущий огонёк (например 100)")
         tf.keyboardType = .numberPad
         tf.text = currentStr
     }
     alert.addTextField { tf in
-        tf.placeholder = "Рекорд (необязательно)"
+        tf.placeholder = solarText("Рекорд (необязательно)")
         tf.keyboardType = .numberPad
         tf.text = bestStr
     }
 
-    alert.addAction(UIAlertAction(title: "Сохранить (обычный)", style: .default) { [weak alert] _ in
+    alert.addAction(UIAlertAction(title: solarText("Сохранить (обычный)"), style: .default) { [weak alert] _ in
         let curVal = Int((alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         let bestText = (alert?.textFields?.dropFirst().first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let bestVal = bestText.isEmpty ? nil : Int(bestText)
         SolarStreakStore.shared.setManualStreak(peerId: peerId64, current: curVal, best: bestVal, pinned: false, peerTitle: peerTitle)
-        onUpdated("Огонёк установлен: 🔥\(max(0, curVal))")
+        onUpdated(solarText("Огонёк установлен: 🔥%@", "\(max(0, curVal))"))
     })
 
-    alert.addAction(UIAlertAction(title: "Сохранить и Закрепить 📌", style: .default) { [weak alert] _ in
+    alert.addAction(UIAlertAction(title: solarText("Сохранить и Закрепить 📌"), style: .default) { [weak alert] _ in
         let curVal = Int((alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         let bestText = (alert?.textFields?.dropFirst().first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let bestVal = bestText.isEmpty ? nil : Int(bestText)
         SolarStreakStore.shared.setManualStreak(peerId: peerId64, current: curVal, best: bestVal, pinned: true, peerTitle: peerTitle)
-        onUpdated("Огонёк закреплён: 🔥\(max(0, curVal)) 📌")
+        onUpdated(solarText("Огонёк закреплён: 🔥%@ 📌", "\(max(0, curVal))"))
     })
 
     if existing != nil {
-        alert.addAction(UIAlertAction(title: "Сбросить огонёк", style: .destructive) { _ in
+        alert.addAction(UIAlertAction(title: solarText("Сбросить огонёк"), style: .destructive) { _ in
             SolarStreakStore.shared.resetStreak(peerId: peerId64)
-            onUpdated("Огонёк сброшен")
+            onUpdated(solarText("Огонёк сброшен"))
         })
     }
 
@@ -623,12 +623,12 @@ private enum SolarIdListEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarIdListArguments
         switch self {
         case .addHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ДОБАВИТЬ ИЗ ЧАТОВ ИЛИ ПО ID", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ДОБАВИТЬ ИЗ ЧАТОВ ИЛИ ПО ID"), sectionId: self.section)
         case .pickPeerButton:
             return ItemListActionItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: "Выбрать чат или контакт...",
+                title: solarText("Выбрать чат или контакт..."),
                 kind: .generic,
                 alignment: .natural,
                 sectionId: self.section,
@@ -643,7 +643,7 @@ private enum SolarIdListEntry: ItemListNodeEntry {
                 systemStyle: .glass,
                 title: NSAttributedString(string: "ID", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
                 text: value,
-                placeholder: "Или вручную: 123456789 / -100...",
+                placeholder: solarText("Или вручную: 123456789 / -100..."),
                 type: .regular(capitalization: false, autocorrection: false),
                 returnKeyType: .done,
                 clearType: .always,
@@ -659,7 +659,7 @@ private enum SolarIdListEntry: ItemListNodeEntry {
             return ItemListActionItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: "Добавить по введённому ID",
+                title: solarText("Добавить по введённому ID"),
                 kind: .generic,
                 alignment: .natural,
                 sectionId: self.section,
@@ -684,7 +684,7 @@ private enum SolarIdListEntry: ItemListNodeEntry {
         case let .footer(text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         case let .listHeader(count):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "АКТИВНЫЙ СПИСОК (\(count))", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("АКТИВНЫЙ СПИСОК (%@)", "\(count)"), sectionId: self.section)
         case let .idRow(_, idValue, title, subtitle, peer, supportsBan):
             return ItemListDisclosureItem(
                 presentationData: presentationData,
@@ -693,7 +693,7 @@ private enum SolarIdListEntry: ItemListNodeEntry {
                 context: peer != nil ? arguments.context : nil,
                 iconPeer: peer,
                 title: title,
-                label: supportsBan ? "Действия" : subtitle,
+                label: supportsBan ? solarText("Действия") : subtitle,
                 labelStyle: .detailText,
                 sectionId: self.section,
                 style: .blocks,
@@ -707,7 +707,7 @@ private enum SolarIdListEntry: ItemListNodeEntry {
                 }
             )
         case .emptyNotice:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Список пуст. Нажмите «Выбрать чат или контакт...» или добавьте пользователя прямо из экрана профиля."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Список пуст. Нажмите «Выбрать чат или контакт...» или добавьте пользователя прямо из экрана профиля.")), sectionId: self.section)
         }
     }
 }
@@ -731,7 +731,7 @@ public func solarIdListManagerController(
     let addAction: () -> Void = {
         let trimmed = draftAtomic.with { $0 }.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsedId = context.engine.peers.solarParseStoredPeerId(trimmed, asEncodedPeerId: storesEncodedPeerIds) else {
-            presentUndoImpl?(.info(title: nil, text: "Введите корректный числовой ID (например: 123456789 или -100...)", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.info(title: nil, text: solarText("Введите корректный числовой ID (например: 123456789 или -100...)"), timeout: nil, customUndoText: nil))
             return
         }
         SolarSettingsStore.shared.update { settings in
@@ -743,7 +743,7 @@ public func solarIdListManagerController(
         }
         _ = draftAtomic.swap("")
         draftPromise.set("")
-        presentUndoImpl?(.succeed(text: "ID \(trimmed) добавлен", timeout: nil, customUndoText: nil))
+        presentUndoImpl?(.succeed(text: solarText("ID %@ добавлен", "\(trimmed)"), timeout: nil, customUndoText: nil))
     }
 
     let arguments = SolarIdListArguments(
@@ -771,7 +771,7 @@ public func solarIdListManagerController(
                         settings[keyPath: keyPath] = list
                     }
                 }
-                presentUndoImpl?(.succeed(text: "Добавлен в список", timeout: nil, customUndoText: nil))
+                presentUndoImpl?(.succeed(text: solarText("Добавлен в список"), timeout: nil, customUndoText: nil))
             }
             pushControllerImpl?(picker)
         },
@@ -786,21 +786,21 @@ public func solarIdListManagerController(
                 list.removeAll { $0 == idValue }
                 settings[keyPath: keyPath] = list
             }
-            presentUndoImpl?(.succeed(text: "Запись удалена", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.succeed(text: solarText("Запись удалена"), timeout: nil, customUndoText: nil))
         },
         runBatchForId: batchAction == .banInAllChannels ? { idValue in
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let sheet = ActionSheetController(presentationData: presentationData)
             sheet.setItemGroups([
                 ActionSheetItemGroup(items: [
-                    ActionSheetButtonItem(title: "Забанить \(idValue) во всех моих каналах", color: .destructive, action: { [weak sheet] in
+                    ActionSheetButtonItem(title: solarText("Забанить %@ во всех моих каналах", "\(idValue)"), color: .destructive, action: { [weak sheet] in
                         sheet?.dismissAnimated()
                         let _ = (context.engine.peers.solarBanUserInAllOwnedChannels(userId: idValue)
                         |> deliverOnMainQueue).startStandalone(next: { count in
-                            presentUndoImpl?(.succeed(text: "Забанен в \(count) каналах", timeout: nil, customUndoText: nil))
+                            presentUndoImpl?(.succeed(text: solarText("Забанен в %@ каналах", "\(count)"), timeout: nil, customUndoText: nil))
                         })
                     }),
-                    ActionSheetButtonItem(title: "Удалить из списка", color: .accent, action: { [weak sheet] in
+                    ActionSheetButtonItem(title: solarText("Удалить из списка"), color: .accent, action: { [weak sheet] in
                         sheet?.dismissAnimated()
                         SolarSettingsStore.shared.update { settings in
                             var list = settings[keyPath: keyPath]
@@ -820,7 +820,7 @@ public func solarIdListManagerController(
         runGlobalBatch: batchAction == .applyStoryAutoHide ? {
             let _ = (context.engine.messages.solarApplyStoryAutoHideToAll()
             |> deliverOnMainQueue).startStandalone(next: { updated in
-                presentUndoImpl?(.succeed(text: "Скрытие применено (сторис обновлено: \(updated))", timeout: nil, customUndoText: nil))
+                presentUndoImpl?(.succeed(text: solarText("Скрытие применено (сторис обновлено: %@)", "\(updated)"), timeout: nil, customUndoText: nil))
             })
         } : nil
     )
@@ -858,7 +858,7 @@ public func solarIdListManagerController(
             .addButton
         ]
         if batchAction == .applyStoryAutoHide && !ids.isEmpty {
-            entries.append(.batchButton("Применить ко всем моим активным сторис"))
+            entries.append(.batchButton(solarText("Применить ко всем моим активным сторис")))
         }
         entries.append(.footer(footer))
         entries.append(.listHeader(ids.count))
@@ -870,7 +870,7 @@ public func solarIdListManagerController(
                 let peer = resolvedPeers[engineId] ?? nil
                 let idText = context.engine.peers.solarFormatStoredIdForDisplay(value, isEncodedPeerId: storesEncodedPeerIds)
                 let titleText = peer?.displayTitle(strings: updatedPresentationData.strings, displayOrder: .firstLast) ?? idText
-                let subtitleText = peer != nil ? "\(idText) • Удалить" : "Удалить"
+                let subtitleText = peer != nil ? solarText("%@ • Удалить", "\(idText)") : solarText("Удалить")
                 entries.append(.idRow(Int32(idx), value, titleText, subtitleText, peer, batchAction == .banInAllChannels))
             }
         }
@@ -993,31 +993,31 @@ private enum SolarStreaksEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarStreaksManagerArguments
         switch self {
         case .settingsHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПРАВИЛА ОГОНЬКОВ 🔥", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРАВИЛА ОГОНЬКОВ 🔥"), sectionId: self.section)
         case let .enabled(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Отображать огоньки в списке чатов", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.chatStreaksEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отображать огоньки в списке чатов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.chatStreaksEnabled, $0) })
         case let .onlyPrivate(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Только личные чаты (без групп)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streakOnlyPrivate, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Только личные чаты (без групп)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streakOnlyPrivate, $0) })
         case let .minDays(days):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Показывать с порога", label: "от \(days) дн.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.pickMinDays() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Показывать с порога"), label: solarText("от %@ дн.", "\(days)"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.pickMinDays() })
         case .settingsFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Огонёк засчитывается только при взаимной переписке за локальные сутки (входящее и исходящее сообщение). Избранное, боты, каналы и служебные чаты исключены автоматически."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Огонёк засчитывается только при взаимной переписке за локальные сутки (входящее и исходящее сообщение). Избранное, боты, каналы и служебные чаты исключены автоматически.")), sectionId: self.section)
 
         case .adminHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ADMIN РЕДАКТОР ОГОНЬКОВ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ADMIN РЕДАКТОР ОГОНЬКОВ"), sectionId: self.section)
         case .pickChatButton:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Задать огонёк для чата (Выбрать чат)...", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.addViaPicker() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Задать огонёк для чата (Выбрать чат)..."), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.addViaPicker() })
         case .addByIdButton:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Задать огонёк по ID чата...", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.addViaIdPrompt() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Задать огонёк по ID чата..."), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.addViaIdPrompt() })
         case let .resetAllButton(count):
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Сбросить все огоньки (\(count))", kind: count > 0 ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сбросить все огоньки (%@)", "\(count)"), kind: count > 0 ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                 if count > 0 {
                     arguments.resetAll()
                 }
             })
 
         case let .listHeader(count):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "АКТИВНЫЕ И РУЧНЫЕ ОГОНЬКИ (\(count))", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("АКТИВНЫЕ И РУЧНЫЕ ОГОНЬКИ (%@)", "\(count)"), sectionId: self.section)
         case let .row(_, peerId, title, detail, peer):
             return ItemListDisclosureItem(
                 presentationData: presentationData,
@@ -1036,7 +1036,7 @@ private enum SolarStreaksEntry: ItemListNodeEntry {
                 }
             )
         case .emptyNotice:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Пока нет зафиксированных огоньков. Общайтесь взаимно каждый день или задайте нужное значение вручную через Admin редактор."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Пока нет зафиксированных огоньков. Общайтесь взаимно каждый день или задайте нужное значение вручную через Admin редактор.")), sectionId: self.section)
         }
     }
 }
@@ -1072,7 +1072,7 @@ public func solarStreaksManagerController(context: AccountContext) -> ViewContro
             let sheet = ActionSheetController(presentationData: presentationData)
             let choices = [1, 2, 3, 5, 7, 14, 30]
             let items = choices.map { days in
-                ActionSheetButtonItem(title: "От \(days) дн.", color: .accent, action: { [weak sheet] in
+                ActionSheetButtonItem(title: solarText("От %@ дн.", "\(days)"), color: .accent, action: { [weak sheet] in
                     sheet?.dismissAnimated()
                     SolarSettingsStore.shared.update { s in s.streakMinDays = days }
                 })
@@ -1094,7 +1094,7 @@ public func solarStreaksManagerController(context: AccountContext) -> ViewContro
                 hasChatListSelector: true,
                 hasContactSelector: true,
                 hasGlobalSearch: true,
-                title: "Выберите чат для огонька 🔥"
+                title: solarText("Выберите чат для огонька 🔥")
             ))
             picker.peerSelected = { [weak picker] peer, _ in
                 picker?.dismiss()
@@ -1110,21 +1110,21 @@ public func solarStreaksManagerController(context: AccountContext) -> ViewContro
             guard let host = solarTopMostHost(from: controllerBox.controller) else { return }
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let alert = UIAlertController(
-                title: "Задать огонёк по ID",
-                message: "Введите User ID или Bot API ID канала/группы (например -100...).",
+                title: solarText("Задать огонёк по ID"),
+                message: solarText("Введите User ID или Bot API ID канала/группы (например -100...)."),
                 preferredStyle: .alert
             )
             alert.addTextField { tf in
-                tf.placeholder = "Например: 123456789 или -100..."
+                tf.placeholder = solarText("Например: 123456789 или -100...")
                 tf.keyboardType = .numbersAndPunctuation
             }
-            alert.addAction(UIAlertAction(title: "Далее", style: .default) { [weak alert] _ in
+            alert.addAction(UIAlertAction(title: solarText("Далее"), style: .default) { [weak alert] _ in
                 let raw = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 guard let parsed = context.engine.peers.solarParseStoredPeerId(raw, asEncodedPeerId: true) else {
-                    presentUndo(.info(title: nil, text: "Некорректный ID", timeout: nil, customUndoText: nil))
+                    presentUndo(.info(title: nil, text: solarText("Некорректный ID"), timeout: nil, customUndoText: nil))
                     return
                 }
-                showEditor(parsed, "Чат \(raw)")
+                showEditor(parsed, solarText("Чат %@", "\(raw)"))
             })
             alert.addAction(UIAlertAction(title: presentationData.strings.Common_Cancel, style: .cancel, handler: nil))
             host.present(alert, animated: true)
@@ -1137,10 +1137,10 @@ public func solarStreaksManagerController(context: AccountContext) -> ViewContro
             let sheet = ActionSheetController(presentationData: presentationData)
             sheet.setItemGroups([
                 ActionSheetItemGroup(items: [
-                    ActionSheetButtonItem(title: "Сбросить все огоньки", color: .destructive, action: { [weak sheet] in
+                    ActionSheetButtonItem(title: solarText("Сбросить все огоньки"), color: .destructive, action: { [weak sheet] in
                         sheet?.dismissAnimated()
                         SolarStreakStore.shared.clearAllStreaks()
-                        presentUndo(.info(title: nil, text: "Все огоньки сброшены", timeout: nil, customUndoText: nil))
+                        presentUndo(.info(title: nil, text: solarText("Все огоньки сброшены"), timeout: nil, customUndoText: nil))
                     })
                 ]),
                 ActionSheetItemGroup(items: [
@@ -1197,11 +1197,11 @@ public func solarStreaksManagerController(context: AccountContext) -> ViewContro
                 let peer = resolvedPeers[engineId] ?? nil
                 let fallbackId = context.engine.peers.solarFormatStoredIdForDisplay(item.peerId, isEncodedPeerId: true)
                 let resolvedTitle = peer?.displayTitle(strings: updatedPresentationData.strings, displayOrder: .firstLast)
-                    ?? (item.info.peerTitle.isEmpty ? "Чат \(fallbackId)" : item.info.peerTitle)
+                    ?? (item.info.peerTitle.isEmpty ? solarText("Чат %@", "\(fallbackId)") : item.info.peerTitle)
                 let pinned = item.info.isManualPinned || settings.streakPinnedPeerIds.contains(item.peerId)
                 let pinMark = pinned ? " 📌" : ""
                 let adminMark = item.info.isManualOverride ? " · Admin" : ""
-                let detail = "🔥 \(item.info.current) дн. • макс \(item.info.best)\(pinMark)\(adminMark)"
+                let detail = solarText("🔥 %@ дн. • макс %@%@%@", "\(item.info.current)", "\(item.info.best)", "\(pinMark)", "\(adminMark)")
                 entries.append(.row(Int32(idx), item.peerId, resolvedTitle, detail, peer))
             }
         }
@@ -1209,7 +1209,7 @@ public func solarStreaksManagerController(context: AccountContext) -> ViewContro
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Огоньки 🔥 (Admin)"),
+                title: .text(solarText("Огоньки 🔥 (Admin)")),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -1289,14 +1289,14 @@ private enum SolarTextReplacementsEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarTextReplacementsArguments
         switch self {
         case .addHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ДОБАВИТЬ СВОЮ АВТОЗАМЕНУ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ДОБАВИТЬ СВОЮ АВТОЗАМЕНУ"), sectionId: self.section)
         case let .patternInput(value):
             return ItemListSingleLineInputItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: NSAttributedString(string: "Что", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
+                title: NSAttributedString(string: solarText("Что"), font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
                 text: value,
-                placeholder: "Например: /shrug или =>",
+                placeholder: solarText("Например: /shrug или =>"),
                 type: .regular(capitalization: false, autocorrection: false),
                 returnKeyType: .next,
                 clearType: .always,
@@ -1308,9 +1308,9 @@ private enum SolarTextReplacementsEntry: ItemListNodeEntry {
             return ItemListSingleLineInputItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: NSAttributedString(string: "На что", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
+                title: NSAttributedString(string: solarText("На что"), font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
                 text: value,
-                placeholder: "Например: ¯\\_(ツ)_/¯ или ⇒",
+                placeholder: solarText("Например: ¯\\_(ツ)_/¯ или ⇒"),
                 type: .regular(capitalization: false, autocorrection: false),
                 returnKeyType: .done,
                 clearType: .always,
@@ -1319,17 +1319,17 @@ private enum SolarTextReplacementsEntry: ItemListNodeEntry {
                 action: { arguments.addRule() }
             )
         case .addButton:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Добавить замену", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.addRule() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Добавить замену"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.addRule() })
         case .footer:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Свои замены применяются при отправке поверх встроенных (-> →, <- ←, -- —, ... …)."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Свои замены применяются при отправке вместе со встроенными (:shrug:, :lenny:, --> →, <-- ←, != ≠).")), sectionId: self.section)
         case let .rulesHeader(count):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПОЛЬЗОВАТЕЛЬСКИЕ ПРАВИЛА (\(count))", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПОЛЬЗОВАТЕЛЬСКИЕ ПРАВИЛА (%@)", "\(count)"), sectionId: self.section)
         case let .rule(idx, rule):
             return ItemListDisclosureItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
                 title: "\(rule.pattern)  →  \(rule.replacement)",
-                label: "Удалить",
+                label: solarText("Удалить"),
                 labelStyle: .detailText,
                 sectionId: self.section,
                 style: .blocks,
@@ -1339,7 +1339,7 @@ private enum SolarTextReplacementsEntry: ItemListNodeEntry {
                 }
             )
         case .emptyNotice:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Пока нет пользовательских правил. Используются стандартные замены."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Пока нет пользовательских правил. Используются стандартные замены.")), sectionId: self.section)
         }
     }
 }
@@ -1359,7 +1359,7 @@ public func solarTextReplacementsManagerController(context: AccountContext) -> V
         let pattern = patternAtomic.with { $0 }
         let replacement = replacementAtomic.with { $0 }
         guard !pattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            presentUndoImpl?(.info(title: nil, text: "Введите текст шаблона для замены", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.info(title: nil, text: solarText("Введите текст шаблона для замены"), timeout: nil, customUndoText: nil))
             return
         }
         SolarSettingsStore.shared.update { s in
@@ -1370,7 +1370,7 @@ public func solarTextReplacementsManagerController(context: AccountContext) -> V
         _ = patternAtomic.swap("")
         _ = replacementAtomic.swap("")
         draftPromise.set(SolarReplacementDraftState(pattern: "", replacement: ""))
-        presentUndoImpl?(.succeed(text: "Правило добавлено", timeout: nil, customUndoText: nil))
+        presentUndoImpl?(.succeed(text: solarText("Правило добавлено"), timeout: nil, customUndoText: nil))
     }
 
     let arguments = SolarTextReplacementsArguments(
@@ -1388,7 +1388,7 @@ public func solarTextReplacementsManagerController(context: AccountContext) -> V
                 guard index >= 0 && index < s.customTextReplacements.count else { return }
                 s.customTextReplacements.remove(at: index)
             }
-            presentUndoImpl?(.succeed(text: "Правило удалено", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.succeed(text: solarText("Правило удалено"), timeout: nil, customUndoText: nil))
         }
     )
 
@@ -1422,7 +1422,7 @@ public func solarTextReplacementsManagerController(context: AccountContext) -> V
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Свои автозамены"),
+                title: .text(solarText("Свои автозамены")),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -1448,9 +1448,9 @@ public enum SolarPerChatPrivacyKind {
 
     var title: String {
         switch self {
-        case .readReceipts: return "Отметки прочтения по чатам"
-        case .typingIndicator: return "Статус набора по чатам"
-        case .storyViews: return "Просмотр сторис по чатам"
+        case .readReceipts: return solarText("Отметки прочтения по чатам")
+        case .typingIndicator: return solarText("Статус набора по чатам")
+        case .storyViews: return solarText("Просмотр сторис по чатам")
         }
     }
 }
@@ -1506,11 +1506,11 @@ private enum SolarPerChatPrivacyEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarPerChatPrivacyArguments
         switch self {
         case .addButton:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Выбрать чат и задать правило...", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.pickPeer() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Выбрать чат и задать правило..."), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.pickPeer() })
         case .footer:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Персональное правило перекрывает глобальный тумблер для конкретного чата. Например, читать только близких даже при включённом Anonymous Controls."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Персональное правило перекрывает глобальный тумблер для конкретного чата. Например, читать только близких даже при включённом Anonymous Controls.")), sectionId: self.section)
         case let .listHeader(count):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПЕРЕОПРЕДЕЛЁННЫЕ ЧАТЫ (\(count))", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПЕРЕОПРЕДЕЛЁННЫЕ ЧАТЫ (%@)", "\(count)"), sectionId: self.section)
         case let .peerRow(_, peerId, title, modeTitle, peer):
             return ItemListDisclosureItem(
                 presentationData: presentationData,
@@ -1527,7 +1527,7 @@ private enum SolarPerChatPrivacyEntry: ItemListNodeEntry {
                 action: { arguments.editPeer(peerId, title) }
             )
         case .emptyNotice:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Персональных исключений пока нет — используются глобальные правила."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Персональных исключений пока нет — используются глобальные правила.")), sectionId: self.section)
         }
     }
 }
@@ -1559,15 +1559,15 @@ public func solarPerChatPrivacyController(context: AccountContext, kind: SolarPe
         let sheet = ActionSheetController(presentationData: presentationData)
         sheet.setItemGroups([
             ActionSheetItemGroup(items: [
-                ActionSheetButtonItem(title: "Как глобально (сбросить)", color: .accent, action: { [weak sheet] in
+                ActionSheetButtonItem(title: solarText("Как глобально (сбросить)"), color: .accent, action: { [weak sheet] in
                     sheet?.dismissAnimated()
                     applyMode(peerId64, .globalDefault)
                 }),
-                ActionSheetButtonItem(title: "Всегда разрешать в «\(peerTitle)»", color: .accent, action: { [weak sheet] in
+                ActionSheetButtonItem(title: solarText("Всегда разрешать в «%@»", "\(peerTitle)"), color: .accent, action: { [weak sheet] in
                     sheet?.dismissAnimated()
                     applyMode(peerId64, .forceAllow)
                 }),
-                ActionSheetButtonItem(title: "Всегда скрывать в «\(peerTitle)»", color: .destructive, action: { [weak sheet] in
+                ActionSheetButtonItem(title: solarText("Всегда скрывать в «%@»", "\(peerTitle)"), color: .destructive, action: { [weak sheet] in
                     sheet?.dismissAnimated()
                     applyMode(peerId64, .forceBlock)
                 })
@@ -1729,14 +1729,14 @@ private enum SolarRegexListEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarRegexListArguments
         switch self {
         case .addHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ДОБАВИТЬ REGEX", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ДОБАВИТЬ REGEX"), sectionId: self.section)
         case let .input(value):
             return ItemListSingleLineInputItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: NSAttributedString(string: "Шаблон", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
+                title: NSAttributedString(string: solarText("Шаблон"), font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
                 text: value,
-                placeholder: "(?i)ставки|казино|реклама",
+                placeholder: solarText("ставки|казино|реклама"),
                 type: .regular(capitalization: false, autocorrection: false),
                 returnKeyType: .done,
                 clearType: .always,
@@ -1752,7 +1752,7 @@ private enum SolarRegexListEntry: ItemListNodeEntry {
             return ItemListActionItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
-                title: "Добавить Regex-правило",
+                title: solarText("Добавить Regex-правило"),
                 kind: .generic,
                 alignment: .natural,
                 sectionId: self.section,
@@ -1762,15 +1762,15 @@ private enum SolarRegexListEntry: ItemListNodeEntry {
                 }
             )
         case .footer:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Сообщения, текст которых совпадает с любым из правил, скрываются в ленте чатов."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Сообщения, текст которых совпадает с любым из правил, скрываются в ленте чатов.")), sectionId: self.section)
         case let .listHeader(count):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПРАВИЛА (\(count))", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРАВИЛА (%@)", "\(count)"), sectionId: self.section)
         case let .pattern(idx, pattern):
             return ItemListDisclosureItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
                 title: pattern,
-                label: "Удалить",
+                label: solarText("Удалить"),
                 labelStyle: .detailText,
                 sectionId: self.section,
                 style: .blocks,
@@ -1780,7 +1780,7 @@ private enum SolarRegexListEntry: ItemListNodeEntry {
                 }
             )
         case .emptyNotice:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Список Regex-фильтров пуст."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Список Regex-фильтров пуст.")), sectionId: self.section)
         }
     }
 }
@@ -1794,11 +1794,11 @@ public func solarRegexFiltersManagerController(context: AccountContext) -> ViewC
     let addAction: () -> Void = {
         let pattern = draftAtomic.with { $0 }.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !pattern.isEmpty else {
-            presentUndoImpl?(.info(title: nil, text: "Введите регулярное выражение", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.info(title: nil, text: solarText("Введите регулярное выражение"), timeout: nil, customUndoText: nil))
             return
         }
         guard (try? NSRegularExpression(pattern: pattern, options: [])) != nil else {
-            presentUndoImpl?(.info(title: nil, text: "Синтаксическая ошибка в Regex", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.info(title: nil, text: solarText("Синтаксическая ошибка в Regex"), timeout: nil, customUndoText: nil))
             return
         }
         SolarSettingsStore.shared.update { settings in
@@ -1808,7 +1808,7 @@ public func solarRegexFiltersManagerController(context: AccountContext) -> ViewC
         }
         _ = draftAtomic.swap("")
         draftPromise.set("")
-        presentUndoImpl?(.succeed(text: "Правило добавлено", timeout: nil, customUndoText: nil))
+        presentUndoImpl?(.succeed(text: solarText("Правило добавлено"), timeout: nil, customUndoText: nil))
     }
 
     let arguments = SolarRegexListArguments(
@@ -1822,7 +1822,7 @@ public func solarRegexFiltersManagerController(context: AccountContext) -> ViewC
                 guard index >= 0 && index < settings.regexPatterns.count else { return }
                 settings.regexPatterns.remove(at: index)
             }
-            presentUndoImpl?(.succeed(text: "Правило удалено", timeout: nil, customUndoText: nil))
+            presentUndoImpl?(.succeed(text: solarText("Правило удалено"), timeout: nil, customUndoText: nil))
         }
     )
 
@@ -1854,7 +1854,7 @@ public func solarRegexFiltersManagerController(context: AccountContext) -> ViewC
 
         let controllerState = ItemListControllerState(
             presentationData: itemListPresentationData,
-            title: .text("Regex-правила"),
+            title: .text(solarText("Regex-правила")),
             leftNavigationButton: nil,
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)

@@ -88,7 +88,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
                 interaction.openSettings(.premiumManagement)
             }))
         } else if settings.suggestPhoneNumberConfirmation, case let .user(peer) = data.peer {
-            let phoneNumber = formatPhoneNumber(context: context, number: peer.phone ?? "")
+            let phoneNumber = solarStreamerMaskedPhone(formatPhoneNumber(context: context, number: peer.phone ?? ""))
             items[.phone]!.append(PeerInfoScreenInfoItem(id: 0, title: presentationData.strings.Settings_CheckPhoneNumberTitle(phoneNumber).string, text: .markdown(presentationData.strings.Settings_CheckPhoneNumberText), linkAction: { link in
                 if case .tap = link {
                     interaction.openFaq(presentationData.strings.Settings_CheckPhoneNumberFAQAnchor)
@@ -260,7 +260,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     } else if solarSnapshot.isAnyGhostFlagEnabled {
         solarLabel = "🛡 \(solarActiveCount)"
     } else {
-        solarLabel = "v1.1"
+        solarLabel = "v\(solarGramVersion)"
     }
     items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 99, label: .text(solarLabel), text: "SolarGram • Anonymous Controls", icon: PresentationResourcesSettings.security, action: {
         interaction.openSettings(.solarGram)
@@ -488,7 +488,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
     }
     
     if case let .user(user) = data.peer {
-        items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(user.phone.flatMap({ formatPhoneNumber(context: context, number: $0) }) ?? ""), text: presentationData.strings.Settings_PhoneNumber, icon: PresentationResourcesSettings.recentCalls, action: {
+        items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(user.phone.flatMap({ solarStreamerMaskedPhone(formatPhoneNumber(context: context, number: $0)) }) ?? ""), text: presentationData.strings.Settings_PhoneNumber, icon: PresentationResourcesSettings.recentCalls, action: {
             interaction.openSettings(.phoneNumber)
         }))
     }
@@ -496,7 +496,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
     if let addressName = data.peer?.addressName, !addressName.isEmpty {
         username = "@\(addressName)"
     }
-    items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemUsername, label: .text(username), text: presentationData.strings.Settings_Username, icon: PresentationResourcesSettings.email, action: {
+    items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemUsername, label: .text(solarStreamerMaskedOwnUsername(username)), text: presentationData.strings.Settings_Username, icon: PresentationResourcesSettings.email, action: {
           interaction.openSettings(.username)
     }))
     

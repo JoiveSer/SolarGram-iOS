@@ -741,7 +741,7 @@ public final class ChatTitleComponent: Component {
                                 titleSegments = [AnimatedTextComponent.Item(
                                     id: AnyHashable(0),
                                     isUnbreakable: true,
-                                    content: .text(formatPhoneNumber(context: component.context, number: phone))
+                                    content: .text(solarStreamerMaskedPhone(formatPhoneNumber(context: component.context, number: phone)))
                                 )]
                             } else {
                                 titleSegments = [AnimatedTextComponent.Item(

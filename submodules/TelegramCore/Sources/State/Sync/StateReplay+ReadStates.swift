@@ -14,6 +14,7 @@ extension ReplayContext {
     
     func applyReadOutbox(_ messageId: MessageId, _ timestamp: Int32?) {
         transaction.applyOutgoingReadMaxId(messageId)
+        SolarReadMarkStore.shared.recordHistoryRead(accountPeerId: accountPeerId, messageId: messageId, date: timestamp)
         if messageId.peerId != accountPeerId, messageId.peerId.namespace == Namespaces.Peer.CloudUser, let timestamp = timestamp {
             recordPeerActivityTimestamp(peerId: messageId.peerId, timestamp: timestamp, into: &peerActivityTimestamps)
         }
@@ -139,6 +140,9 @@ extension ReplayContext {
             }
         } else {
             for messageId in transaction.messageIdsForGlobalIds(messageIds) {
+                if let message = transaction.getMessage(messageId), !message.flags.contains(.Incoming) {
+                    SolarReadMarkStore.shared.recordContentsRead(accountPeerId: accountPeerId, messageId: messageId, date: date)
+                }
                 markMessageContentAsConsumedRemotely(transaction: transaction, messageId: messageId, consumeDate: date)
             }
         }

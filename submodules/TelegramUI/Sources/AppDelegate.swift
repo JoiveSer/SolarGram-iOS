@@ -255,6 +255,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     let hasActiveAudioSession = Promise<Bool>(false)
     
     private let sharedContextPromise = Promise<SharedApplicationContext>()
+    private var solarStreamerModeDisposable: Disposable?
 
     private var accountManager: AccountManager<TelegramAccountManagerTypes>?
     private var accountManagerState: AccountManagerState?
@@ -447,6 +448,18 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.nativeWindow = window
         
         hostView.containerView.layer.addSublayer(MetalEngine.shared.rootLayer)
+
+        // Streamer mode: the whole app is left out of screenshots, screen recordings and broadcasts.
+        self.solarStreamerModeDisposable = (SolarSettingsStore.shared.signal
+        |> map(\.streamerMode)
+        |> distinctUntilChanged
+        |> deliverOnMainQueue).start(next: { [weak containerView = hostView.containerView] value in
+            guard let containerView, value != getLayerDisableScreenshots(containerView.layer) else {
+                return
+            }
+            setLayerDisableScreenshots(containerView.layer, value)
+        })
+
         // On the first start after an update, compile the pipelines that would otherwise stall their first use.
         if MetalEngine.shared.pipelineCache.isFresh {
             prewarmLiquidGlassShapes([.crest], qos: .utility)

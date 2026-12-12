@@ -774,21 +774,23 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
                         peerId: peerId.toInt64(),
                         peerTitle: "Login Code Guard",
                         kind: .profileActivity,
-                        details: "Заблокирована случайная отправка кода входа \(leakedCode) в чат \(peerId.toInt64())"
+                        details: solarText("Заблокирована случайная отправка кода входа %@ в чат %@", "\(leakedCode)", "\(peerId.toInt64())")
                     ))
+                    SolarOutgoingGuard.shared.reportBlockedMessage(SolarBlockedCodeMessage(accountPeerId: account.peerId, peerId: peerId, message: item, code: leakedCode))
                     continue
                 }
                 var updatedText = text
-                let hasFormattingEntities = attributes.contains { attr in
-                    if let entities = attr as? TextEntitiesMessageAttribute {
-                        return !entities.entities.isEmpty
-                    }
-                    return false
-                }
-                if !text.isEmpty && !hasFormattingEntities {
-                    updatedText = SolarOutgoingGuard.processOutgoingText(text, settings: solar)
-                }
                 var updatedAttributes = attributes
+                // Results of inline bots are sent the way the bot made them.
+                if !text.isEmpty && !attributes.contains(where: { $0 is OutgoingChatContextResultMessageAttribute }) {
+                    let entitiesIndex = attributes.firstIndex(where: { $0 is TextEntitiesMessageAttribute })
+                    let entities = entitiesIndex.flatMap { (attributes[$0] as? TextEntitiesMessageAttribute)?.entities } ?? []
+                    let processed = SolarOutgoingGuard.processOutgoingText(text, entities: entities, settings: solar)
+                    updatedText = processed.text
+                    if let entitiesIndex, processed.entities != entities {
+                        updatedAttributes[entitiesIndex] = TextEntitiesMessageAttribute(entities: processed.entities)
+                    }
+                }
                 if solar.silentSendInGhostMode && solar.isAnyGhostFlagEnabled && !updatedAttributes.contains(where: { $0 is NotificationInfoMessageAttribute }) {
                     updatedAttributes.append(NotificationInfoMessageAttribute(flags: [.muted]))
                 }
@@ -874,6 +876,9 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
         |> map { resultIds, ephemeralMessageIds -> [MessageId?] in
             for messageId in ephemeralMessageIds {
                 let _ = _internal_sendEphemeralOutgoingMessage(account: account, messageId: messageId).startStandalone()
+            }
+            if resultIds.contains(where: { $0?.namespace == Namespaces.Message.Local }) {
+                solarMarkReadAfterAction(account: account, peerId: peerId)
             }
             return resultIds
         }

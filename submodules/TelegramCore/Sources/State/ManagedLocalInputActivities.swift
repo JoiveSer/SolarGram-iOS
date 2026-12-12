@@ -178,6 +178,14 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
             if SolarSettingsStore.shared.shouldHideTyping(peerId: peerId.toInt64()) {
                 return .complete()
             }
+            if let activity, SolarSettingsStore.shared.snapshot.ghostHideUploadProgress {
+                switch activity {
+                case .uploadingFile, .uploadingPhoto, .uploadingVideo, .uploadingInstantVideo:
+                    return .complete()
+                default:
+                    break
+                }
+            }
             if let inputPeer = apiInputPeer(peer) {
                 var flags: Int32 = 0
                 let topMessageId = threadId.flatMap { Int32(clamping: $0) }

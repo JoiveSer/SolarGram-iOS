@@ -263,6 +263,20 @@ extension ChatControllerImpl {
             sendImmediately = true
         }
         
+        // With a confirmation required, the recording goes to the preview first and is sent from there.
+        let solarConfirmation: (() -> Void)?
+        let solarConfirmationKind: SolarSendConfirmationKind = self.audioRecorderValue != nil ? .voice : .round
+        if case let .send(viewOnce) = updatedAction, solarConfirmationKind.isEnabled {
+            updatedAction = .preview
+            solarConfirmation = { [weak self] in
+                self?.presentSolarSendConfirmationIfNeeded(solarConfirmationKind, completion: {
+                    self?.interfaceInteraction?.sendRecordedMedia(false, viewOnce)
+                })
+            }
+        } else {
+            solarConfirmation = nil
+        }
+
         if let audioRecorderValue = self.audioRecorderValue {
             switch action {
             case .pause:
@@ -336,6 +350,7 @@ extension ChatControllerImpl {
                                     if sendImmediately {
                                         strongSelf.interfaceInteraction?.sendRecordedMedia(false, false)
                                     }
+                                    solarConfirmation?()
                                 }
                             }
                         })
@@ -446,6 +461,7 @@ extension ChatControllerImpl {
                                     })
                                     strongSelf.recorderFeedback = nil
                                     strongSelf.updateDownButtonVisibility()
+                                    solarConfirmation?()
                                 }
                             }
                         }))

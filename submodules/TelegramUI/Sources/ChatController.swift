@@ -2505,7 +2505,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 shouldAnimateMessageTransition = true
             }
             
-            strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak strongSelf] postpone in
+            strongSelf.presentSendAlertsIfNeeded(.sticker, completion: { [weak strongSelf] postpone in
                 guard let strongSelf else {
                     return
                 }
@@ -2761,7 +2761,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
                 }
                 
-                strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak self] postpone in
+                strongSelf.presentSendAlertsIfNeeded(.gif, completion: { [weak self] postpone in
                     guard let strongSelf = self else {
                         return
                     }
@@ -2817,7 +2817,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 }
             }
             
-            strongSelf.enqueueChatContextResult(collection, result, hideVia: true, closeMediaInput: true, silentPosting: silentPosting, resetTextInputState: resetTextInputState)
+            strongSelf.presentSolarSendConfirmationIfNeeded(.gif, completion: { [weak self] in
+                self?.enqueueChatContextResult(collection, result, hideVia: true, closeMediaInput: true, silentPosting: silentPosting, resetTextInputState: resetTextInputState)
+            })
             
             return true
         }, editGif: { [weak self] file, addCaption in

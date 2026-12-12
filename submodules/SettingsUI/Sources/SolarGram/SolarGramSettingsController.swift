@@ -26,6 +26,7 @@ private final class SolarHubArguments {
     let openRadar: () -> Void
     let exportBackup: () -> Void
     let importBackup: () -> Void
+    let openCredits: () -> Void
 
     init(
         openAnonymousControls: @escaping () -> Void,
@@ -40,7 +41,8 @@ private final class SolarHubArguments {
         openArchive: @escaping () -> Void,
         openRadar: @escaping () -> Void,
         exportBackup: @escaping () -> Void,
-        importBackup: @escaping () -> Void
+        importBackup: @escaping () -> Void,
+        openCredits: @escaping () -> Void
     ) {
         self.openAnonymousControls = openAnonymousControls
         self.enableFullAnonymity = enableFullAnonymity
@@ -55,6 +57,7 @@ private final class SolarHubArguments {
         self.openRadar = openRadar
         self.exportBackup = exportBackup
         self.importBackup = importBackup
+        self.openCredits = openCredits
     }
 }
 
@@ -86,6 +89,7 @@ private enum SolarHubEntry: ItemListNodeEntry {
     case radar(String)
     case exportBackup
     case importBackup
+    case credits
     case aboutText
 
     var section: ItemListSectionId {
@@ -96,7 +100,7 @@ private enum SolarHubEntry: ItemListNodeEntry {
             return SolarHubSection.categories.rawValue
         case .vaultHeader, .archive, .radar, .exportBackup, .importBackup:
             return SolarHubSection.quickVault.rawValue
-        case .aboutText:
+        case .credits, .aboutText:
             return SolarHubSection.about.rawValue
         }
     }
@@ -121,6 +125,7 @@ private enum SolarHubEntry: ItemListNodeEntry {
         case .radar: return 32
         case .exportBackup: return 33
         case .importBackup: return 34
+        case .credits: return 49
         case .aboutText: return 50
         }
     }
@@ -133,58 +138,60 @@ private enum SolarHubEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarHubArguments
         switch self {
         case .shieldHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ЩИТ ПРИВАТНОСТИ • SOLARGRAM v1.1", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ЩИТ ПРИВАТНОСТИ"), sectionId: self.section)
         case .shieldEnableAll:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "🛡 Включить максимальную анонимность", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.enableFullAnonymity() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("🛡 Включить максимальную анонимность"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.enableFullAnonymity() })
         case let .shieldDisableGhost(anyGhost):
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Сбросить флаги невидимки", kind: anyGhost ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сбросить флаги невидимки"), kind: anyGhost ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                 if anyGhost {
                     arguments.disableGhostFlags()
                 }
             })
         case let .shieldFooter(activeCount, localPrem, vaultCount):
             let premState = localPrem ? "ON" : "OFF"
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Активных защит Anonymous Controls: \(activeCount)/12 • Local Premium: \(premState) • В архиве: \(vaultCount) зап."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Активных защит Anonymous Controls: %@/12 • Local Premium: %@ • В архиве: %@ зап.", "\(activeCount)", "\(premState)", "\(vaultCount)")), sectionId: self.section)
 
         case .categoriesHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "РАЗДЕЛЫ SOLARGRAM", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("РАЗДЕЛЫ SOLARGRAM"), sectionId: self.section)
         case let .anonymousControls(status, badge):
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.security, title: "Anonymous Controls", titleBadge: badge, label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAnonymousControls() })
         case let .antiRecall(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.deleteChats, title: "Анти-удаление и Медиа", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAntiRecall() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.deleteChats, title: solarText("Анти-удаление и Медиа"), label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAntiRecall() })
         case let .streaksManager(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.stories, title: "Огоньки в чатах 🔥", titleBadge: "ADMIN", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStreaksManager() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.stories, title: solarText("Огоньки в чатах 🔥"), titleBadge: "ADMIN", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStreaksManager() })
         case let .exclusives(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.notifications, title: "Радар, Сторис, ЧС и PIN", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openExclusives() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.notifications, title: solarText("Радар, Сторис, ЧС и PIN"), label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openExclusives() })
         case let .outgoingGuard(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.privateChats, title: "Исходящий фильтр (OutgoingGuard)", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openOutgoingGuard() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.privateChats, title: solarText("Исходящий фильтр (OutgoingGuard)"), label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openOutgoingGuard() })
         case let .filters(status, badge):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.premium, title: "Фильтры и Local Premium", titleBadge: badge, label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openFilters() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.premium, title: solarText("Фильтры и Local Premium"), titleBadge: badge, label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openFilters() })
         case let .appearance(status):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.appearance, title: "Интерфейс и подтверждения", label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAppearance() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.appearance, title: solarText("Интерфейс и подтверждения"), label: status, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAppearance() })
         case .categoriesFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("SolarGram v1.1 • 1:1 паритет iOS и Desktop: прямые хуки в TelegramCore и UI без сторонних прослоек."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Неофициальный клиент Telegram с открытым исходным кодом.")), sectionId: self.section)
 
         case .vaultHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "АРХИВ И РЕЗЕРВНАЯ КОПИЯ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("АРХИВ И РЕЗЕРВНАЯ КОПИЯ"), sectionId: self.section)
         case let .archive(summary):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.savedMessages, title: "Архив сообщений (удалённые / правки)", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.savedMessages, title: solarText("Архив сообщений (удалённые / правки)"), label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
         case let .radar(summary):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.clock, title: "Журнал Радара активности", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadar() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.clock, title: solarText("Журнал Радара активности"), label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadar() })
         case .exportBackup:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.dataAndStorage, title: "Экспорт настроек SolarGram (JSON)", label: "Поделиться", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.exportBackup() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.dataAndStorage, title: solarText("Экспорт настроек SolarGram (JSON)"), label: solarText("Поделиться"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.exportBackup() })
         case .importBackup:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.devices, title: "Импорт настроек SolarGram (JSON)", label: "Вставить", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.importBackup() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.devices, title: solarText("Импорт настроек SolarGram (JSON)"), label: solarText("Вставить"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.importBackup() })
 
+        case .credits:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.support, title: solarText("Благодарности и открытый код"), label: "", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openCredits() })
         case .aboutText:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("SolarGram v1.1 • iOS / Desktop Parity Build"), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain("SolarGram \(solarGramVersion) • iOS"), sectionId: self.section)
         }
     }
 }
 
 private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
     let activeAnon = settings.activeAnonymousControlCount
-    let anonStatus = settings.anonymousSectionPasscodeEnabled ? "🔒 \(activeAnon) вкл" : "\(activeAnon) вкл"
+    let anonStatus = settings.anonymousSectionPasscodeEnabled ? solarText("🔒 %@ вкл", "\(activeAnon)") : solarText("%@ вкл", "\(activeAnon)")
     let anonBadge: String? = settings.anonymousSectionPasscodeEnabled ? "PIN" : (settings.isFullGhostEnabled ? "FULL" : nil)
 
     let outgoingCount = [
@@ -192,7 +199,6 @@ private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
         settings.antiCapsEnabled,
         settings.textReplacementsEnabled,
         settings.panguSpacingEnabled,
-        settings.stripForeignAgentDisclaimer,
         settings.loginCodeLeakGuard,
         settings.forwardWithoutAuthor,
         settings.deleteForAllByDefault
@@ -210,6 +216,7 @@ private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
     let filterCount = [
         settings.regexFiltersEnabled,
         settings.filterZalgo,
+        settings.stripForeignAgentDisclaimer,
         settings.disableAds,
         settings.disableStories,
         settings.forcedCopy,
@@ -229,11 +236,11 @@ private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
         .shieldFooter(activeAnon, settings.localPremium, vaultCount),
         .categoriesHeader,
         .anonymousControls(anonStatus, anonBadge),
-        .antiRecall("\(settings.deletedSaveMode.title) • \(settings.attachmentsMaxSizeMb) МБ"),
-        .streaksManager(settings.chatStreaksEnabled ? "\(streakCount) актив." : "Выкл"),
-        .exclusives("\(exclusiveCount) актив."),
-        .outgoingGuard("\(outgoingCount) актив."),
-        .filters("\(filterCount) актив.", settings.localPremium ? "PREM" : nil),
+        .antiRecall(solarText("%@ • %@ МБ", "\(settings.deletedSaveMode.title)", "\(settings.attachmentsMaxSizeMb)")),
+        .streaksManager(settings.chatStreaksEnabled ? solarText("%@ актив.", "\(streakCount)") : solarText("Выкл")),
+        .exclusives(solarText("%@ актив.", "\(exclusiveCount)")),
+        .outgoingGuard(solarText("%@ актив.", "\(outgoingCount)")),
+        .filters(solarText("%@ актив.", "\(filterCount)"), settings.localPremium ? "PREM" : nil),
         .appearance(settings.peerIdDisplayMode.title),
         .categoriesFooter,
         .vaultHeader,
@@ -241,6 +248,7 @@ private func solarHubEntries(settings: SolarSettings) -> [SolarHubEntry] {
         .radar("\(radarCount)"),
         .exportBackup,
         .importBackup,
+        .credits,
         .aboutText
     ]
 }
@@ -265,26 +273,26 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let alert = UIAlertController(
                 title: "Anonymous Controls 🔒",
-                message: "Введите PIN-код раздела для доступа к настройкам анонимности.",
+                message: solarText("Введите PIN-код раздела для доступа к настройкам анонимности."),
                 preferredStyle: .alert
             )
             alert.addTextField { tf in
-                tf.placeholder = "PIN-код"
+                tf.placeholder = solarText("PIN-код")
                 tf.isSecureTextEntry = true
                 tf.keyboardType = .numberPad
             }
-            alert.addAction(UIAlertAction(title: "Открыть", style: .default) { [weak alert] _ in
+            alert.addAction(UIAlertAction(title: solarText("Открыть"), style: .default) { [weak alert] _ in
                 let entered = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 if SolarDuressSecurity.checkAnonymousPin(entered) {
                     _ = unlockedAnonAtomic.swap(true)
                     controllerBox.controller?.push(solarAnonymousControlsController(context: context))
                 } else {
-                    presentUndo(.info(title: nil, text: "Неверный PIN-код Anonymous Controls", timeout: nil, customUndoText: nil))
+                    presentUndo(.info(title: nil, text: solarText("Неверный PIN-код Anonymous Controls"), timeout: nil, customUndoText: nil))
                 }
             })
             if LocalAuth.biometricAuthentication != nil {
                 alert.addAction(UIAlertAction(title: "Face ID / Touch ID", style: .default) { _ in
-                    let _ = (LocalAuth.auth(reason: "Доступ к Anonymous Controls SolarGram")
+                    let _ = (LocalAuth.auth(reason: solarText("Доступ к Anonymous Controls SolarGram"))
                     |> deliverOnMainQueue).startStandalone(next: { ok, _ in
                         if ok {
                             _ = unlockedAnonAtomic.swap(true)
@@ -298,7 +306,7 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
             return
         }
         if LocalAuth.biometricAuthentication != nil {
-            let _ = (LocalAuth.auth(reason: "Доступ к Anonymous Controls SolarGram")
+            let _ = (LocalAuth.auth(reason: solarText("Доступ к Anonymous Controls SolarGram"))
             |> deliverOnMainQueue).startStandalone(next: { ok, _ in
                 if ok {
                     _ = unlockedAnonAtomic.swap(true)
@@ -327,11 +335,11 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
                 s.confirmExternalLinks = true
                 s.outgoingNoForwards = true
             }
-            presentUndo(.succeed(text: "Максимальная анонимность включена", timeout: nil, customUndoText: nil))
+            presentUndo(.succeed(text: solarText("Максимальная анонимность включена"), timeout: nil, customUndoText: nil))
         },
         disableGhostFlags: {
             SolarSettingsStore.shared.setAllGhostFlags(false)
-            presentUndo(.info(title: nil, text: "Флаги сетевой невидимки сброшены", timeout: nil, customUndoText: nil))
+            presentUndo(.info(title: nil, text: solarText("Флаги сетевой невидимки сброшены"), timeout: nil, customUndoText: nil))
         },
         openAntiRecall: { controllerBox.controller?.push(solarAntiRecallController(context: context)) },
         openStreaksManager: { controllerBox.controller?.push(solarStreaksManagerController(context: context)) },
@@ -343,11 +351,11 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
         openRadar: { controllerBox.controller?.push(solarActivityRadarController(context: context)) },
         exportBackup: {
             guard let json = SolarSettingsStore.shared.exportBackupJsonString() else {
-                presentUndo(.info(title: nil, text: "Не удалось сформировать JSON", timeout: nil, customUndoText: nil))
+                presentUndo(.info(title: nil, text: solarText("Не удалось сформировать JSON"), timeout: nil, customUndoText: nil))
                 return
             }
             UIPasteboard.general.string = json
-            let tempUrl = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("solargram_settings_v1.1.json")
+            let tempUrl = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("solargram_settings_v\(solarGramVersion).json")
             try? json.data(using: .utf8)?.write(to: tempUrl, options: [.atomic])
             if let host = solarTopMostHost(from: controllerBox.controller) {
                 let activity = UIActivityViewController(activityItems: [tempUrl], applicationActivities: nil)
@@ -357,38 +365,39 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
                 }
                 host.present(activity, animated: true)
             }
-            presentUndo(.copy(text: "JSON настроек скопирован и готов к экспорту"))
+            presentUndo(.copy(text: solarText("JSON настроек скопирован и готов к экспорту")))
         },
         importBackup: {
             guard let host = solarTopMostHost(from: controllerBox.controller) else { return }
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let alert = UIAlertController(
-                title: "Импорт настроек SolarGram",
-                message: "Вставьте JSON резервной копии ниже или нажмите «Из буфера обмена».",
+                title: solarText("Импорт настроек SolarGram"),
+                message: solarText("Вставьте JSON резервной копии ниже или нажмите «Из буфера обмена»."),
                 preferredStyle: .alert
             )
             alert.addTextField { tf in
                 tf.placeholder = "{ \"ghostHideOnline\": true, ... }"
             }
-            alert.addAction(UIAlertAction(title: "Импортировать", style: .default) { [weak alert] _ in
+            alert.addAction(UIAlertAction(title: solarText("Импортировать"), style: .default) { [weak alert] _ in
                 let text = alert?.textFields?.first?.text ?? ""
                 if SolarSettingsStore.shared.importBackupJsonString(text) {
-                    presentUndo(.succeed(text: "Настройки SolarGram импортированы", timeout: nil, customUndoText: nil))
+                    presentUndo(.succeed(text: solarText("Настройки SolarGram импортированы"), timeout: nil, customUndoText: nil))
                 } else {
-                    presentUndo(.info(title: nil, text: "Некорректный формат JSON", timeout: nil, customUndoText: nil))
+                    presentUndo(.info(title: nil, text: solarText("Некорректный формат JSON"), timeout: nil, customUndoText: nil))
                 }
             })
-            alert.addAction(UIAlertAction(title: "Из буфера обмена", style: .default) { _ in
+            alert.addAction(UIAlertAction(title: solarText("Из буфера обмена"), style: .default) { _ in
                 let clip = UIPasteboard.general.string ?? ""
                 if SolarSettingsStore.shared.importBackupJsonString(clip) {
-                    presentUndo(.succeed(text: "Настройки импортированы из буфера", timeout: nil, customUndoText: nil))
+                    presentUndo(.succeed(text: solarText("Настройки импортированы из буфера"), timeout: nil, customUndoText: nil))
                 } else {
-                    presentUndo(.info(title: nil, text: "Буфер не содержит валидный JSON", timeout: nil, customUndoText: nil))
+                    presentUndo(.info(title: nil, text: solarText("Буфер не содержит валидный JSON"), timeout: nil, customUndoText: nil))
                 }
             })
             alert.addAction(UIAlertAction(title: presentationData.strings.Common_Cancel, style: .cancel, handler: nil))
             host.present(alert, animated: true)
-        }
+        },
+        openCredits: { controllerBox.controller?.push(solarCreditsController(context: context)) }
     )
 
     let signal = combineLatest(queue: .mainQueue(),
@@ -404,7 +413,7 @@ public func solarGramSettingsController(context: AccountContext) -> ViewControll
 
         let controllerState = ItemListControllerState(
             presentationData: itemListPresentationData,
-            title: .text("SolarGram v1.1"),
+            title: .text("SolarGram \(solarGramVersion)"),
             leftNavigationButton: nil,
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -578,75 +587,75 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarAnonArguments
         switch self {
         case .stealthHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "СЕТЕВАЯ НЕВИДИМКА (GHOST)", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("СЕТЕВАЯ НЕВИДИМКА (GHOST)"), sectionId: self.section)
         case let .hideRead(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Не читать сообщения (readHistory)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideReadReceipts, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не читать сообщения (readHistory)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideReadReceipts, $0) })
         case let .hideStories(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Не отправлять просмотры сторис", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideStoryViews, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не отправлять просмотры сторис"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideStoryViews, $0) })
         case let .hideOnline(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать онлайн-статус", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideOnline, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать онлайн-статус"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideOnline, $0) })
         case let .sendOfflineAfterOnline(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Вспышка онлайн (~1.5с при входе)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.sendOfflinePacketAfterOnline, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Вспышка онлайн (~1.5с при входе)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.sendOfflinePacketAfterOnline, $0) })
         case let .hideTyping(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать «печатает...»", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideTyping, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать «печатает...»"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideTyping, $0) })
         case let .hideUpload(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать отправку фото/видео/ГС", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideUploadProgress, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать отправку фото/видео/ГС"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.ghostHideUploadProgress, $0) })
         case let .eternalOnline(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Вечный онлайн (Eternal Online)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.eternalOnline, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Вечный онлайн (Eternal Online)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.eternalOnline, $0) })
         case let .markReadAfterSend(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Читать чат при отправке ответа", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.markReadAfterSend, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Читать чат при отправке ответа"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.markReadAfterSend, $0) })
         case let .silentSend(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Отправка без звука в режиме призрака", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.silentSendInGhostMode, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отправка без звука в режиме призрака"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.silentSendInGhostMode, $0) })
         case let .spySaveReadMarks(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Локально сохранять мои прочитанные сообщения", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.spySaveReadMarks, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Запоминать, когда прочитали мои сообщения"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.spySaveReadMarks, $0) })
         case .stealthFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Отключение «Читать чат при отправке ответа» позволяет отвечать в личке, оставляя собеседника с непрочитанными (тролль-режим). При «Скрывать онлайн» вечный онлайн блокируется."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Отключение «Читать чат при отправке ответа» позволяет отвечать в личке, оставляя собеседника с непрочитанными (тролль-режим). При «Скрывать онлайн» вечный онлайн блокируется.")), sectionId: self.section)
 
         case .hardeningHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПРИВАТНОСТЬ И ЗАЩИТА ОТ УТЕЧЕК", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРИВАТНОСТЬ И ЗАЩИТА ОТ УТЕЧЕК"), sectionId: self.section)
         case let .forceRelayCalls(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Звонки только через Relay (без P2P / IP)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forceRelayCalls, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Звонки только через Relay (без P2P / IP)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forceRelayCalls, $0) })
         case let .callConfirmation(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать исходящие звонки", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.callConfirmation, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подтверждать исходящие звонки"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.callConfirmation, $0) })
         case let .stripImageExif(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Вырезать EXIF / GPS из отправляемых фото", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripImageExif, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Вырезать EXIF / GPS из отправляемых фото"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripImageExif, $0) })
         case let .disableLinkPreviews(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Блокировать серверный превью ссылок", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableLinkPreviews, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Блокировать серверный превью ссылок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableLinkPreviews, $0) })
         case let .autoRejectSecretChats(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Автоматически отклонять секретные чаты", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.autoRejectSecretChats, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Автоматически отклонять секретные чаты"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.autoRejectSecretChats, $0) })
         case let .confirmExternalLinks(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать открытие внешних ссылок", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.confirmExternalLinks, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подтверждать открытие внешних ссылок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.confirmExternalLinks, $0) })
         case let .hideFromBlocked(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать сообщения от заблокированных", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideFromBlocked, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать сообщения от заблокированных"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideFromBlocked, $0) })
         case let .outgoingNoForwards(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Запрещать пересылку моих исходящих", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.outgoingNoForwards, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Запрещать пересылку моих исходящих"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.outgoingNoForwards, $0) })
         case let .suggestGhostBeforeStory(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Предупреждать перед сторис без призрака", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.suggestGhostModeBeforeViewingStory, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Предупреждать перед сторис без призрака"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.suggestGhostModeBeforeViewingStory, $0) })
         case .hardeningFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("«Запрещать пересылку моих исходящих» добавляет флаг NoForwards при отправке в поддерживаемых чатах, ограничивая пересылку и сохранение на стороне клиента."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("«Запрещать пересылку моих исходящих» добавляет флаг NoForwards при отправке в поддерживаемых чатах, ограничивая пересылку и сохранение на стороне клиента.")), sectionId: self.section)
 
         case .perChatHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПЕРСОНАЛЬНЫЕ ПРАВИЛА ПО ЧАТАМ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПЕРСОНАЛЬНЫЕ ПРАВИЛА ПО ЧАТАМ"), sectionId: self.section)
         case let .readExclusions(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Исключения отметок прочтения", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.readReceipts) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Исключения отметок прочтения"), label: solarText("%@ чат.", "\(count)"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.readReceipts) })
         case let .typingExclusions(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Исключения статуса «печатает...»", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.typingIndicator) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Исключения статуса «печатает...»"), label: solarText("%@ чат.", "\(count)"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.typingIndicator) })
         case let .storyExclusions(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Исключения просмотра сторис", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.storyViews) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Исключения просмотра сторис"), label: solarText("%@ чат.", "\(count)"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openPerChatExclusions(.storyViews) })
         case .perChatFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Вы также можете настраивать правила чтения и набора прямо на экране профиля нужного контакта или группы."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Вы также можете настраивать правила чтения и набора прямо на экране профиля нужного контакта или группы.")), sectionId: self.section)
 
         case .passcodeHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "БЛОКИРОВКА РАЗДЕЛА (PIN / FACE ID)", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("БЛОКИРОВКА РАЗДЕЛА (PIN / FACE ID)"), sectionId: self.section)
         case let .passcodeEnabled(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Запрашивать код / Face ID при входе", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.anonymousSectionPasscodeEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Запрашивать код / Face ID при входе"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.anonymousSectionPasscodeEnabled, $0) })
         case let .passcodeInput(draft, hasSaved):
             return ItemListSingleLineInputItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
                 title: NSAttributedString(string: "PIN", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
                 text: draft,
-                placeholder: hasSaved ? "Задан (введите новый для смены)" : "Введите 4-12 цифр",
+                placeholder: hasSaved ? solarText("Задан (введите новый для смены)") : solarText("Введите 4-12 цифр"),
                 type: .password,
                 returnKeyType: .done,
                 clearType: .always,
@@ -656,20 +665,20 @@ private enum SolarGhostEntry: ItemListNodeEntry {
                 action: { arguments.savePin() }
             )
         case .savePasscode:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранить PIN Anonymous Controls", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.savePin() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сохранить PIN Anonymous Controls"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.savePin() })
         case let .clearPasscode(hasSaved):
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: hasSaved ? "Удалить сохранённый PIN" : "PIN не задан", kind: hasSaved ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: hasSaved ? solarText("Удалить сохранённый PIN") : solarText("PIN не задан"), kind: hasSaved ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                 if hasSaved {
                     arguments.clearPin()
                 }
             })
         case .passcodeFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Хранится локально в виде SHA-256 хеша. Если на устройстве активен Face ID / Touch ID, вход поддерживается и по биометрии."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Хранится локально в виде SHA-256 хеша. Если на устройстве активен Face ID / Touch ID, вход поддерживается и по биометрии.")), sectionId: self.section)
 
         case .enableAll:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Включить полный Anonymous Preset", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.applyPreset(true) })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Включить полный Anonymous Preset"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.applyPreset(true) })
         case .disableAll:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Отключить все флаги невидимки", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.applyPreset(false) })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отключить все флаги невидимки"), kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.applyPreset(false) })
         }
     }
 }
@@ -695,7 +704,7 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
         savePin: {
             let code = pinAtomic.with { $0 }.trimmingCharacters(in: .whitespacesAndNewlines)
             guard code.count >= 4 else {
-                presentUndo(.info(title: nil, text: "Минимум 4 символа для PIN", timeout: nil, customUndoText: nil))
+                presentUndo(.info(title: nil, text: solarText("Минимум 4 символа для PIN"), timeout: nil, customUndoText: nil))
                 return
             }
             let hash = SolarDuressSecurity.hashPin(code)
@@ -705,14 +714,14 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             }
             _ = pinAtomic.swap("")
             pinPromise.set("")
-            presentUndo(.succeed(text: "PIN для Anonymous Controls сохранён", timeout: nil, customUndoText: nil))
+            presentUndo(.succeed(text: solarText("PIN для Anonymous Controls сохранён"), timeout: nil, customUndoText: nil))
         },
         clearPin: {
             SolarSettingsStore.shared.update { s in
                 s.anonymousPasscodeHash = ""
                 s.anonymousSectionPasscodeEnabled = false
             }
-            presentUndo(.info(title: nil, text: "PIN удалён", timeout: nil, customUndoText: nil))
+            presentUndo(.info(title: nil, text: solarText("PIN удалён"), timeout: nil, customUndoText: nil))
         },
         openPerChatExclusions: { kind in
             controllerBox.controller?.push(solarPerChatPrivacyController(context: context, kind: kind))
@@ -733,10 +742,10 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
                     s.confirmExternalLinks = true
                     s.outgoingNoForwards = true
                 }
-                presentUndo(.succeed(text: "Максимальный режим анонимности включён", timeout: nil, customUndoText: nil))
+                presentUndo(.succeed(text: solarText("Максимальный режим анонимности включён"), timeout: nil, customUndoText: nil))
             } else {
                 SolarSettingsStore.shared.setAllGhostFlags(false)
-                presentUndo(.info(title: nil, text: "Сетевая невидимка отключена", timeout: nil, customUndoText: nil))
+                presentUndo(.info(title: nil, text: solarText("Сетевая невидимка отключена"), timeout: nil, customUndoText: nil))
             }
         }
     )
@@ -945,62 +954,62 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarAntiRecallArguments
         switch self {
         case .modeHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "РЕЖИМ СОХРАНЕНИЯ УДАЛЁННЫХ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("РЕЖИМ СОХРАНЕНИЯ УДАЛЁННЫХ"), sectionId: self.section)
         case let .modeOff(selected):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Выкл", titleColor: selected ? .accent : .primary, label: selected ? "Активно" : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.selectMode(.off) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Выкл"), titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.selectMode(.off) })
         case let .modeUntilRestart(selected):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Только до перезахода", titleColor: selected ? .accent : .primary, label: selected ? "Активно" : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.selectMode(.untilRestart) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Только до перезахода"), titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.selectMode(.untilRestart) })
         case let .modePersistent(selected):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Навсегда (перезаход)", titleColor: selected ? .accent : .primary, label: selected ? "Активно" : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.selectMode(.persistent) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Навсегда (перезаход)"), titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.selectMode(.persistent) })
         case .modeFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("• «Только до перезахода»: сообщение остаётся с пометкой 🧹 пока приложение открыто, а после перезахода удаляется из Postbox и базы.\n• «Навсегда (перезаход)»: сохраняется в Postbox и на диск в архив постоянно."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("• «Только до перезахода»: сообщение остаётся с пометкой 🧹 пока приложение открыто, а после перезахода удаляется из Postbox и базы.\n• «Навсегда (перезаход)»: сохраняется в Postbox и на диск в архив постоянно.")), sectionId: self.section)
 
         case .optionsHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПАРАМЕТРЫ АРХИВАЦИИ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПАРАМЕТРЫ АРХИВАЦИИ"), sectionId: self.section)
         case let .saveEdits(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "История редактирований", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveEditHistory, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("История редактирований"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveEditHistory, $0) })
         case let .saveForBots(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять удалённое у ботов", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveForBots, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сохранять удалённое у ботов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveForBots, $0) })
         case let .semiTransparent(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Полупрозрачный вид удалённых", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.semiTransparentDeleted, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Полупрозрачный вид удалённых"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.semiTransparentDeleted, $0) })
 
         case .mediaHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПРАВИЛА СОХРАНЕНИЯ МЕДИА", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРАВИЛА СОХРАНЕНИЯ МЕДИА"), sectionId: self.section)
         case let .saveMedia(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Копировать медиа на диск при удалении", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaOnDelete, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Копировать медиа на диск при удалении"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaOnDelete, $0) })
         case let .keepOneViewMedia(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять исчезающие (1-просмотр) фото/видео", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.keepOneViewMedia, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сохранять исчезающие (1-просмотр) фото/видео"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.keepOneViewMedia, $0) })
         case let .saveMediaPrivate(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа в личных чатах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaPrivate, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Медиа в личных чатах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaPrivate, $0) })
         case let .saveMediaGroups(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа в группах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaGroups, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Медиа в группах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaGroups, $0) })
         case let .saveMediaChannels(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа в каналах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaChannels, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Медиа в каналах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaChannels, $0) })
         case let .saveMediaBots(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Медиа у ботов", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaBots, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Медиа у ботов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaBots, $0) })
         case let .saveMediaStickers(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять стикеры и GIF-файлы", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaStickers, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сохранять стикеры и GIF-файлы"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.saveMediaStickers, $0) })
         case let .mediaMaxSize(mb):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Максимальный размер файла", label: "\(mb) МБ", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.pickMaxSize() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Максимальный размер файла"), label: solarText("%@ МБ", "\(mb)"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.pickMaxSize() })
         case .mediaFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Тонкие правила позволяют не забивать память iPhone большими файлами из каналов и стикерами."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Тонкие правила позволяют не забивать память iPhone большими файлами из каналов и стикерами.")), sectionId: self.section)
 
         case .labelsHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПОМЕТКИ В ЧАТЕ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПОМЕТКИ В ЧАТЕ"), sectionId: self.section)
         case let .deletedPrefix(value):
-            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: "Префикс", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor), text: value, placeholder: "🧹", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 12, sectionId: self.section, textUpdated: { arguments.setPrefix($0) }, action: {})
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: solarText("Префикс"), font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor), text: value, placeholder: "🧹", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 12, sectionId: self.section, textUpdated: { arguments.setPrefix($0) }, action: {})
         case let .editedLabel(value):
-            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: "Метка", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor), text: value, placeholder: "ред.", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 16, sectionId: self.section, textUpdated: { arguments.setEditLabel($0) }, action: {})
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: solarText("Метка"), font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor), text: value, placeholder: presentationData.strings.Conversation_MessageEditedLabel, type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 16, sectionId: self.section, textUpdated: { arguments.setEditLabel($0) }, action: {})
 
         case .exclusionsHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ИСКЛЮЧЕНИЯ ЧАТОВ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ИСКЛЮЧЕНИЯ ЧАТОВ"), sectionId: self.section)
         case let .excludedChats(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Чаты без сохранения удалённых", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openExcludedChats() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Чаты без сохранения удалённых"), label: solarText("%@ чат.", "\(count)"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openExcludedChats() })
         case .exclusionsFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("В выбранных чатах удалённые и отредактированные сообщения удаляются как в обычном Telegram без архивации."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("В выбранных чатах удалённые и отредактированные сообщения удаляются как в обычном Telegram без архивации.")), sectionId: self.section)
 
         case let .openArchive(summary):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.savedMessages, title: "Открыть архив сообщений", label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesSettings.savedMessages, title: solarText("Открыть архив сообщений"), label: summary, labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openArchive() })
         }
     }
 }
@@ -1020,7 +1029,7 @@ public func solarAntiRecallController(context: AccountContext) -> ViewController
             let sheet = ActionSheetController(presentationData: presentationData)
             let sizes = [8, 16, 32, 64, 128, 256, 512]
             let items = sizes.map { size in
-                ActionSheetButtonItem(title: "\(size) МБ", color: .accent, action: { [weak sheet] in
+                ActionSheetButtonItem(title: solarText("%@ МБ", "\(size)"), color: .accent, action: { [weak sheet] in
                     sheet?.dismissAnimated()
                     SolarSettingsStore.shared.update { s in s.attachmentsMaxSizeMb = size }
                 })
@@ -1044,8 +1053,8 @@ public func solarAntiRecallController(context: AccountContext) -> ViewController
         openExcludedChats: {
             controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
-                title: "Исключения Анти-удаления",
-                footer: "Выбранные чаты, группы и каналы полностью игнорируются хранилищем удалённых сообщений.",
+                title: solarText("Исключения Анти-удаления"),
+                footer: solarText("Выбранные чаты, группы и каналы полностью игнорируются хранилищем удалённых сообщений."),
                 keyPath: \.antiRecallExcludedPeerIds,
                 batchAction: .none,
                 storesEncodedPeerIds: true
@@ -1093,13 +1102,13 @@ public func solarAntiRecallController(context: AccountContext) -> ViewController
             .exclusionsHeader,
             .excludedChats(settings.antiRecallExcludedPeerIds.count),
             .exclusionsFooter,
-            .openArchive("\(stats.deletedCount + stats.editedCount) зап.")
+            .openArchive(solarText("%@ зап.", "\(stats.deletedCount + stats.editedCount)"))
         ]
 
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Анти-удаление и Медиа"),
+                title: .text(solarText("Анти-удаление и Медиа")),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -1143,7 +1152,6 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
     case textReplacements(Bool)
     case customReplacements(Int)
     case panguSpacing(Bool)
-    case stripDisclaimer(Bool)
     case textFooter
 
     case securityHeader
@@ -1155,7 +1163,7 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .textHeader, .stripTracking, .antiCaps, .textReplacements, .customReplacements, .panguSpacing, .stripDisclaimer, .textFooter:
+        case .textHeader, .stripTracking, .antiCaps, .textReplacements, .customReplacements, .panguSpacing, .textFooter:
             return SolarOutgoingSection.textGuards.rawValue
         case .securityHeader, .codeLeakGuard, .approveCodeOnce, .forwardNoAuthor, .deleteForAll, .securityFooter:
             return SolarOutgoingSection.security.rawValue
@@ -1170,7 +1178,6 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         case .textReplacements: return 3
         case .customReplacements: return 4
         case .panguSpacing: return 5
-        case .stripDisclaimer: return 6
         case .textFooter: return 7
         case .securityHeader: return 10
         case .codeLeakGuard: return 11
@@ -1189,34 +1196,32 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarOutgoingArguments
         switch self {
         case .textHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ФИЛЬТР ИСХОДЯЩЕГО ТЕКСТА", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ФИЛЬТР ИСХОДЯЩЕГО ТЕКСТА"), sectionId: self.section)
         case let .stripTracking(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Очищать UTM / трекеры в ссылках", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripTrackingOnSend, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Очищать UTM / трекеры в ссылках"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripTrackingOnSend, $0) })
         case let .antiCaps(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Anti-Caps / исправление раскладки", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.antiCapsEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Anti-Caps: убирать КАПС в сообщениях"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.antiCapsEnabled, $0) })
         case let .textReplacements(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Автозамены (->, --, ...)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.textReplacementsEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Автозамены (:shrug:, -->, !=)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.textReplacementsEnabled, $0) })
         case let .customReplacements(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Редактор своих автозамен", label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openCustomReplacements() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Редактор своих автозамен"), label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openCustomReplacements() })
         case let .panguSpacing(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Пробелы CJK / Latin (Pangu)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.panguSpacingEnabled, $0) })
-        case let .stripDisclaimer(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Удалять шаблоны дисклеймеров", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripForeignAgentDisclaimer, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Пробелы CJK / Latin (Pangu)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.panguSpacingEnabled, $0) })
         case .textFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Применяется автоматически при постановке сообщения в очередь EnqueueMessage."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Применяется при отправке. Код, ссылки и упоминания не меняются, форматирование сохраняется.")), sectionId: self.section)
 
         case .securityHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "БЕЗОПАСНОСТЬ И ПЕРЕСЫЛКА", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("БЕЗОПАСНОСТЬ И ПЕРЕСЫЛКА"), sectionId: self.section)
         case let .codeLeakGuard(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Блокировать утечку кода входа (777000)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.loginCodeLeakGuard, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Блокировать утечку кода входа (777000)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.loginCodeLeakGuard, $0) })
         case .approveCodeOnce:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Разрешить отправку кода на 15 сек", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.approveCodeOnce() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Разрешить отправку кода на 15 сек"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.approveCodeOnce() })
         case let .forwardNoAuthor(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Пересылать без автора по умолчанию", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forwardWithoutAuthor, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Пересылать без автора по умолчанию"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forwardWithoutAuthor, $0) })
         case let .deleteForAll(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Удалять у всех по умолчанию", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.deleteForAllByDefault, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Удалять у всех по умолчанию"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.deleteForAllByDefault, $0) })
         case .securityFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("При обнаружении свежего 5-значного кода от сервисного чата Telegram (777000) сообщение блокируется до отправки."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Если в сообщении есть код входа, который Telegram прислал за последние 15 минут, приложение остановит отправку и спросит подтверждение.")), sectionId: self.section)
         }
     }
 }
@@ -1234,7 +1239,7 @@ public func solarOutgoingGuardController(context: AccountContext) -> ViewControl
         approveCodeOnce: {
             SolarOutgoingGuard.shared.approveCodeLeakOnce()
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            controllerBox.controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Отправка кода разрешена на 15 секунд", timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+            controllerBox.controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: solarText("Отправка кода разрешена на 15 секунд"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
         }
     )
 
@@ -1255,7 +1260,6 @@ public func solarOutgoingGuardController(context: AccountContext) -> ViewControl
             .textReplacements(settings.textReplacementsEnabled),
             .customReplacements(settings.customTextReplacements.count),
             .panguSpacing(settings.panguSpacingEnabled),
-            .stripDisclaimer(settings.stripForeignAgentDisclaimer),
             .textFooter,
             .securityHeader,
             .codeLeakGuard(settings.loginCodeLeakGuard),
@@ -1400,41 +1404,41 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarExclusivesArguments
         switch self {
         case .modulesHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "МОДУЛИ И КОНТРОЛЬ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("МОДУЛИ И КОНТРОЛЬ"), sectionId: self.section)
         case let .chatStreaks(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Огоньки в чатах (Streaks)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.chatStreaksEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Огоньки в чатах (Streaks)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.chatStreaksEnabled, $0) })
         case let .openStreaksManager(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Admin редактор огоньков 🔥", label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStreaksManager() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Admin редактор огоньков 🔥"), label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStreaksManager() })
         case let .activityRadar(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Радар активности (Онлайн/Оффлайн)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.activityRadarEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Радар активности (Онлайн/Оффлайн)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.activityRadarEnabled, $0) })
         case let .presenceOnlineAlerts(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Уведомлять при входе в сеть (Toast)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.presenceOnlineAlerts, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Уведомлять при входе в сеть (Toast)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.presenceOnlineAlerts, $0) })
         case let .radarWatchedList(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Список отслеживания онлайна", label: "\(count) чат.", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadarWatched() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Список отслеживания онлайна"), label: solarText("%@ чат.", "\(count)"), labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadarWatched() })
         case let .openRadar(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Журнал Радара активности", label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadar() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Журнал Радара активности"), label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openRadar() })
         case let .storyAutoHide(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Авто-скрытие моих сторис", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.storyAutoHideEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Авто-скрытие моих сторис"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.storyAutoHideEnabled, $0) })
         case let .storyHideList(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "От кого скрывать мои сторис", label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStoryHideList() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("От кого скрывать мои сторис"), label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStoryHideList() })
         case let .storyFeedHideList(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Скрытые сторис в ленте", label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStoryFeedHideList() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрытые сторис в ленте"), label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openStoryFeedHideList() })
         case let .channelAutoBan(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Auto-Ban Guard каналов", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.channelAutoBanEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Auto-Ban Guard каналов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.channelAutoBanEnabled, $0) })
         case let .autoBanList(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Список ЧС каналов (Global Ban)", label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAutoBanList() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Список ЧС каналов (Global Ban)"), label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openAutoBanList() })
 
         case .duressHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "DURESS PASSCODE (ЛОЖНЫЙ ВХОД)", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("DURESS PASSCODE (ЛОЖНЫЙ ВХОД)"), sectionId: self.section)
         case let .duressEnabled(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Включить экстренный PIN", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.duressPasscodeEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Включить экстренный PIN"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.duressPasscodeEnabled, $0) })
         case let .duressPinInput(pin, hasSaved):
             return ItemListSingleLineInputItem(
                 presentationData: presentationData,
                 systemStyle: .glass,
                 title: NSAttributedString(string: "PIN", font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor),
                 text: pin,
-                placeholder: hasSaved ? "Задан (введите новый для смены)" : "Введите 4-8 цифр",
+                placeholder: hasSaved ? solarText("Задан (введите новый для смены)") : solarText("Введите 4-8 цифр"),
                 type: .password,
                 returnKeyType: .done,
                 clearType: .always,
@@ -1444,22 +1448,22 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
                 action: { arguments.saveDuressPin() }
             )
         case .saveDuressPin:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранить Duress PIN", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.saveDuressPin() })
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сохранить Duress PIN"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.saveDuressPin() })
         case let .resetDecoy(isActive):
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: isActive ? "Выключить активный Decoy Mode сейчас" : "Decoy Mode выключен", kind: isActive ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: isActive ? solarText("Выключить активный Decoy Mode сейчас") : solarText("Decoy Mode выключен"), kind: isActive ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                 if isActive {
                     arguments.resetDecoyMode()
                 }
             })
         case .duressFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("При вводе экстренного код-пароля на экране блокировки iPhone приложение откроется в ложном режиме (все чаты скрыты), пока не будет введён настоящий код-пароль."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("При вводе экстренного код-пароля на экране блокировки iPhone приложение откроется в ложном режиме (все чаты скрыты), пока не будет введён настоящий код-пароль.")), sectionId: self.section)
 
         case .hiddenHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "СКРЫТЫЕ ЧАТЫ (HIDDEN CHATS)", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("СКРЫТЫЕ ЧАТЫ (HIDDEN CHATS)"), sectionId: self.section)
         case let .hiddenRevealed(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Временно показывать скрытые чаты", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hiddenChatsRevealed, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Временно показывать скрытые чаты"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hiddenChatsRevealed, $0) })
         case let .hiddenChatsList(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Управление скрытыми чатами", label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openHiddenChatsList() })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Управление скрытыми чатами"), label: "\(count) ID", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.openHiddenChatsList() })
         }
     }
 }
@@ -1485,7 +1489,7 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         saveDuressPin: {
             let code = pinAtomic.with { $0 }.trimmingCharacters(in: .whitespacesAndNewlines)
             guard code.count >= 4 else {
-                presentUndo(.info(title: nil, text: "Минимум 4 символа для Duress PIN", timeout: nil, customUndoText: nil))
+                presentUndo(.info(title: nil, text: solarText("Минимум 4 символа для Duress PIN"), timeout: nil, customUndoText: nil))
                 return
             }
             let hash = SolarDuressSecurity.hashPin(code)
@@ -1495,11 +1499,11 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
             }
             _ = pinAtomic.swap("")
             pinPromise.set("")
-            presentUndo(.succeed(text: "Duress PIN сохранён (SHA-256)", timeout: nil, customUndoText: nil))
+            presentUndo(.succeed(text: solarText("Duress PIN сохранён (SHA-256)"), timeout: nil, customUndoText: nil))
         },
         resetDecoyMode: {
             SolarSettingsStore.shared.update { s in s.decoyModeActive = false }
-            presentUndo(.succeed(text: "Decoy Mode сброшен", timeout: nil, customUndoText: nil))
+            presentUndo(.succeed(text: solarText("Decoy Mode сброшен"), timeout: nil, customUndoText: nil))
         },
         openStreaksManager: {
             controllerBox.controller?.push(solarStreaksManagerController(context: context))
@@ -1510,8 +1514,8 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         openRadarWatched: {
             controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
-                title: "Отслеживание онлайна",
-                footer: "При появлении этих контактов в сети сработает мгновенное уведомление в SolarGram даже при отключённом глобальном тумблере.",
+                title: solarText("Отслеживание онлайна"),
+                footer: solarText("При появлении этих контактов в сети сработает мгновенное уведомление в SolarGram даже при отключённом глобальном тумблере."),
                 keyPath: \.presenceWatchedPeerIds,
                 batchAction: .none,
                 storesEncodedPeerIds: true,
@@ -1521,8 +1525,8 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         openStoryHideList: {
             controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
-                title: "Скрывать мои сторис",
-                footer: "Выбранные пользователи автоматически исключаются из новых историй, а кнопка выше применяет список ко всем уже опубликованным сторис.",
+                title: solarText("Скрывать мои сторис"),
+                footer: solarText("Выбранные пользователи автоматически исключаются из новых историй, а кнопка выше применяет список ко всем уже опубликованным сторис."),
                 keyPath: \.autoHideStoryUserIds,
                 batchAction: .applyStoryAutoHide,
                 onlyPrivateChats: true
@@ -1531,8 +1535,8 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         openStoryFeedHideList: {
             controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
-                title: "Скрыть сторис в ленте",
-                footer: "Истории этих пользователей и каналов не отображаются в верхней ленте чатов (поддерживаются Bot API ID с -100...).",
+                title: solarText("Скрыть сторис в ленте"),
+                footer: solarText("Истории этих пользователей и каналов не отображаются в верхней ленте чатов (поддерживаются Bot API ID с -100...)."),
                 keyPath: \.storyFeedHiddenPeerIds,
                 batchAction: .none,
                 storesEncodedPeerIds: true
@@ -1541,8 +1545,8 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         openAutoBanList: {
             controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
-                title: "ЧС каналов (Auto-Ban)",
-                footer: "Нажмите на запись из списка, чтобы мгновенно забанить пользователя во всех ваших каналах, где вы владелец или админ с правом бана.",
+                title: solarText("ЧС каналов (Auto-Ban)"),
+                footer: solarText("Нажмите на запись из списка, чтобы мгновенно забанить пользователя во всех ваших каналах, где вы владелец или админ с правом бана."),
                 keyPath: \.channelBlockedUserIds,
                 batchAction: .banInAllChannels,
                 onlyPrivateChats: true
@@ -1551,8 +1555,8 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         openHiddenChatsList: {
             controllerBox.controller?.push(solarIdListManagerController(
                 context: context,
-                title: "Скрытые чаты",
-                footer: "Чаты из этого списка скрыты из списка диалогов, если не включён тумблер временного показа (поддерживаются ID пользователей и -100... каналов/групп).",
+                title: solarText("Скрытые чаты"),
+                footer: solarText("Чаты из этого списка скрыты из списка диалогов, если не включён тумблер временного показа (поддерживаются ID пользователей и -100... каналов/групп)."),
                 keyPath: \.hiddenChatIds,
                 batchAction: .none,
                 storesEncodedPeerIds: true
@@ -1599,7 +1603,7 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Радар, Сторис и PIN"),
+                title: .text(solarText("Радар, Сторис и PIN")),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -1627,6 +1631,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
     case regexCaseInsensitive(Bool)
     case managePatterns(Int)
     case filterZalgo(Bool)
+    case stripDisclaimer(Bool)
 
     case contentHeader
     case disableAds(Bool)
@@ -1638,7 +1643,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .regexHeader, .regexEnabled, .regexIncludeChats, .regexCaseInsensitive, .managePatterns, .filterZalgo:
+        case .regexHeader, .regexEnabled, .regexIncludeChats, .regexCaseInsensitive, .managePatterns, .filterZalgo, .stripDisclaimer:
             return SolarFiltersSection.regex.rawValue
         case .contentHeader, .disableAds, .disableStories, .forcedCopy, .localPremium, .streamerMode, .contentFooter:
             return SolarFiltersSection.content.rawValue
@@ -1653,6 +1658,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
         case .regexCaseInsensitive: return 3
         case .managePatterns: return 4
         case .filterZalgo: return 5
+        case .stripDisclaimer: return 6
         case .contentHeader: return 10
         case .disableAds: return 11
         case .disableStories: return 12
@@ -1671,32 +1677,34 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarBoolArguments
         switch self {
         case .regexHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ФИЛЬТРАЦИЯ СООБЩЕНИЙ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ФИЛЬТРАЦИЯ СООБЩЕНИЙ"), sectionId: self.section)
         case let .regexEnabled(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Regex-фильтры сообщений", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.regexFiltersEnabled, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Regex-фильтры сообщений"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.regexFiltersEnabled, $0) })
         case let .regexIncludeChats(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Применять Regex и в личных чатах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.regexIncludeChats, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Применять Regex и в личных чатах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.regexIncludeChats, $0) })
         case let .regexCaseInsensitive(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Игнорировать регистр", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.regexCaseInsensitive, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Игнорировать регистр"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.regexCaseInsensitive, $0) })
         case let .managePatterns(count):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Редактор Regex-правил", label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.customAction?(1) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Редактор Regex-правил"), label: "\(count)", labelStyle: .detailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.customAction?(1) })
         case let .filterZalgo(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Очищать Zalgo-текст", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.filterZalgo, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Очищать Zalgo-текст"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.filterZalgo, $0) })
+        case let .stripDisclaimer(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать плашки иноагентов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripForeignAgentDisclaimer, $0) })
 
         case .contentHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "КОНТЕНТ И КЛИЕНТСКИЕ ФЛАГИ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("КОНТЕНТ И КЛИЕНТСКИЕ ФЛАГИ"), sectionId: self.section)
         case let .disableAds(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Убрать рекламу в каналах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableAds, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Убрать рекламу в каналах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableAds, $0) })
         case let .disableStories(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрыть панель историй в списке чатов", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableStories, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыть панель историй в списке чатов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableStories, $0) })
         case let .forcedCopy(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Принудительное копирование", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forcedCopy, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Принудительное копирование"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.forcedCopy, $0) })
         case let .localPremium(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Локальный Premium (без серверных лимитов)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.localPremium, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Локальный Premium (без серверных лимитов)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.localPremium, $0) })
         case let .streamerMode(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Режим стримера (маскировка)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streamerMode, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Режим стримера (маскировка)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.streamerMode, $0) })
         case .contentFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Принудительное копирование работает для обычных каналов и групп, не затрагивая Секретные чаты."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Принудительное копирование работает для обычных каналов и групп, не затрагивая Секретные чаты.")), sectionId: self.section)
         }
     }
 }
@@ -1730,6 +1738,7 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
             .regexCaseInsensitive(settings.regexCaseInsensitive),
             .managePatterns(settings.regexPatterns.count),
             .filterZalgo(settings.filterZalgo),
+            .stripDisclaimer(settings.stripForeignAgentDisclaimer),
             .contentHeader,
             .disableAds(settings.disableAds),
             .disableStories(settings.disableStories),
@@ -1742,7 +1751,7 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Фильтры и контент"),
+                title: .text(solarText("Фильтры и контент")),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)
@@ -1849,46 +1858,46 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         let arguments = arguments as! SolarAppearanceArguments
         switch self {
         case .displayHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ОТОБРАЖЕНИЕ ЧИСЕЛ, ЧАТОВ И ВРЕМЕНИ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ОТОБРАЖЕНИЕ ЧИСЕЛ, ЧАТОВ И ВРЕМЕНИ"), sectionId: self.section)
         case let .showSeconds(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Показывать секунды в чатах", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showMessageSeconds, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Показывать секунды в чатах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showMessageSeconds, $0) })
         case let .disableRounding(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Точные числа (без 1.2K)", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableNumberRounding, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Точные числа (без 1.2K)"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableNumberRounding, $0) })
         case let .unreadChatsFirst(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Непрочитанные чаты вверху списка", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.unreadChatsFirst, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Непрочитанные чаты вверху списка"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.unreadChatsFirst, $0) })
 
         case .tweaksHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ЧИСТЫЙ ИНТЕРФЕЙС И УДОБСТВО", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ЧИСТЫЙ ИНТЕРФЕЙС И УДОБСТВО"), sectionId: self.section)
         case let .hideBirthdays(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать дни рождения в профилях", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideBirthdays, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать дни рождения в профилях"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideBirthdays, $0) })
         case let .hideGiftsUi(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать блоки подарков / звёзд", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideGiftsUi, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать блоки подарков / звёзд"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideGiftsUi, $0) })
         case let .hideSimilarChannels(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать «Похожие каналы»", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideSimilarChannels, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать «Похожие каналы»"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideSimilarChannels, $0) })
         case let .disableGreetingSticker(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Убрать стикер приветствия", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableGreetingSticker, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Убрать стикер приветствия"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableGreetingSticker, $0) })
         case let .copyUsernameAsLink(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Копировать @username как t.me ссылку", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.copyUsernameAsLink, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Копировать @username как t.me ссылку"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.copyUsernameAsLink, $0) })
 
         case .peerIdHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "PEER ID В ПРОФИЛЯХ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("PEER ID В ПРОФИЛЯХ"), sectionId: self.section)
         case let .peerIdHidden(selected):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Скрыт", titleColor: selected ? .accent : .primary, label: selected ? "Активно" : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setPeerIdMode(.hidden) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыт"), titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setPeerIdMode(.hidden) })
         case let .peerIdBotApi(selected):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Bot API (-100...)", titleColor: selected ? .accent : .primary, label: selected ? "Активно" : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setPeerIdMode(.botApi) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Bot API (-100...)", titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setPeerIdMode(.botApi) })
         case let .peerIdRaw(selected):
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Raw ID", titleColor: selected ? .accent : .primary, label: selected ? "Активно" : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setPeerIdMode(.rawId) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Raw ID", titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setPeerIdMode(.rawId) })
 
         case .confirmHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ПОДТВЕРЖДЕНИЕ ОТПРАВКИ", sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПОДТВЕРЖДЕНИЕ ОТПРАВКИ"), sectionId: self.section)
         case let .confirmStickers(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать отправку стикеров", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stickerConfirmation, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подтверждать отправку стикеров"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stickerConfirmation, $0) })
         case let .confirmGif(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать отправку GIF", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.gifConfirmation, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подтверждать отправку GIF"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.gifConfirmation, $0) })
         case let .confirmVoice(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать голосовые", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.voiceConfirmation, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подтверждать голосовые"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.voiceConfirmation, $0) })
         case let .confirmRound(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Подтверждать видеокружки", value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.roundConfirmation, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подтверждать видеокружки"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.roundConfirmation, $0) })
         }
     }
 }
@@ -1938,7 +1947,7 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
         return (
             ItemListControllerState(
                 presentationData: itemListPresentationData,
-                title: .text("Интерфейс и помощники"),
+                title: .text(solarText("Интерфейс и помощники")),
                 leftNavigationButton: nil,
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)

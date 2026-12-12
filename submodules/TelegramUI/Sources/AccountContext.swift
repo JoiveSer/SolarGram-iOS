@@ -306,6 +306,7 @@ public final class AccountContextImpl: AccountContext {
     private var isFrozenDisposable: Disposable?
     public private(set) var isFrozen: Bool
     private var solarOnlineAlertDisposable: Disposable?
+    private var solarBlockedCodeDisposable: Disposable?
     
     public let imageCache: AnyObject?
     
@@ -636,9 +637,30 @@ public final class AccountContextImpl: AccountContext {
             let presentationData = self.sharedContext.currentPresentationData.with { $0 }
             self.sharedContext.mainWindow?.present(UndoOverlayController(
                 presentationData: presentationData,
-                content: .info(title: nil, text: "🟢 \(event.peerTitle) в сети", timeout: 2.5, customUndoText: nil),
+                content: .info(title: nil, text: solarText("🟢 %@ в сети", "\(event.peerTitle)"), timeout: 2.5, customUndoText: nil),
                 elevatedLayout: false,
                 action: { _ in return false }
+            ), on: .root)
+        })
+
+        self.solarBlockedCodeDisposable = (SolarOutgoingGuard.shared.blockedMessages
+        |> deliverOnMainQueue).startStrict(next: { [weak self] blocked in
+            guard let self, blocked.accountPeerId == self.account.peerId else {
+                return
+            }
+            let account = self.account
+            self.sharedContext.mainWindow?.present(textAlertController(
+                context: self,
+                title: solarText("Код входа в Telegram"),
+                text: solarText("В сообщении есть недавний код входа (%@). Никому не сообщайте такие коды, даже поддержке Telegram.\n\nВсё равно отправить?", blocked.code),
+                actions: [
+                    TextAlertAction(type: .destructiveAction, title: solarText("Всё равно отправить"), action: {
+                        SolarOutgoingGuard.shared.approveCodeLeakOnce()
+                        let _ = enqueueMessages(account: account, peerId: blocked.peerId, messages: [blocked.message]).startStandalone()
+                    }),
+                    TextAlertAction(type: .defaultAction, title: solarText("Не отправлять"), action: {})
+                ],
+                actionLayout: .vertical
             ), on: .root)
         })
         
@@ -732,6 +754,7 @@ public final class AccountContextImpl: AccountContext {
         self.peerNameColorsConfigurationDisposable?.dispose()
         self.isFrozenDisposable?.dispose()
         self.solarOnlineAlertDisposable?.dispose()
+        self.solarBlockedCodeDisposable?.dispose()
     }
     
     public func storeSecureIdPassword(password: String) {
@@ -1045,15 +1068,15 @@ public final class AccountContextImpl: AccountContext {
                 }
                 let presentationData = strongSelf.sharedContext.currentPresentationData.with { $0 }
                 let peerTitle = peer?.compactDisplayTitle ?? "ID \(peerId.toInt64())"
-                let kindLabel = isVideo ? "Видеозвонок" : "Аудиозвонок"
-                let note = SolarSettingsStore.shared.snapshot.forceRelayCalls ? "Звонок пойдёт через серверы Telegram (P2P выкл)." : "Подтвердите вызов."
+                let kindLabel = isVideo ? solarText("Видеозвонок") : solarText("Аудиозвонок")
+                let note = SolarSettingsStore.shared.snapshot.forceRelayCalls ? solarText("Звонок пойдёт через серверы Telegram (P2P выкл).") : solarText("Подтвердите вызов.")
                 strongSelf.sharedContext.mainWindow?.present(textAlertController(
                     context: strongSelf,
                     title: "\(kindLabel): \(peerTitle)?",
                     text: note,
                     actions: [
                         TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
-                        TextAlertAction(type: .defaultAction, title: "Позвонить", action: { [weak strongSelf] in
+                        TextAlertAction(type: .defaultAction, title: solarText("Позвонить"), action: { [weak strongSelf] in
                             strongSelf?.performRequestCall(peerId: peerId, isVideo: isVideo, completion: completion)
                         })
                     ]

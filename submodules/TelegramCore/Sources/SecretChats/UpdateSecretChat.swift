@@ -110,7 +110,7 @@ func updateSecretChat(encryptionProvider: EncryptionProvider, accountPeerId: Pee
                         peerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(adminId)).toInt64(),
                         peerTitle: "Secret Chat Shield",
                         kind: .profileActivity,
-                        details: "Автоотклонён входящий секретный чат (\(chat.peerId.id._internalGetInt64Value()))"
+                        details: solarText("Автоотклонён входящий секретный чат (%@)", "\(chat.peerId.id._internalGetInt64Value())")
                     ))
                 } else if settings.acceptOnThisDevice {
                     let state = SecretChatState(role: .participant, embeddedState: .handshake(.accepting), keychain: SecretChatKeychain(keys: []), keyFingerprint: nil, messageAutoremoveTimeout: nil)

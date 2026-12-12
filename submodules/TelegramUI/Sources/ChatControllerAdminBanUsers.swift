@@ -596,13 +596,16 @@ extension ChatControllerImpl {
                 }))
             }
             
+            let solarDeleteForAll = SolarSettingsStore.shared.snapshot.deleteForAllByDefault
+            let deleteActionsStart = (contextItems.count, items.count)
             var unsendPersonalMessages = false
             if options.contains(.unsendPersonal) {
                 canDisplayContextMenu = false
                 items.append(ActionSheetTextItem(title: self.presentationData.strings.Chat_UnsendMyMessagesAlertTitle(personalPeerName ?? "").string))
-                items.append(ActionSheetSwitchItem(title: self.presentationData.strings.Chat_UnsendMyMessages, isOn: false, action: { value in
+                items.append(ActionSheetSwitchItem(title: self.presentationData.strings.Chat_UnsendMyMessages, isOn: solarDeleteForAll, action: { value in
                     unsendPersonalMessages = value
                 }))
+                unsendPersonalMessages = solarDeleteForAll
             } else if options.contains(.deleteGlobally) {
                 let globalTitle: String
                 if isChannel {
@@ -722,6 +725,12 @@ extension ChatControllerImpl {
                 }))
             }
             
+            // Off means deleting only for oneself is the usual choice, so that option goes first.
+            if !solarDeleteForAll, canDisplayContextMenu, options.contains(.deleteGlobally), options.contains(.deleteLocally) {
+                contextItems.swapAt(deleteActionsStart.0, deleteActionsStart.0 + 1)
+                items.swapAt(deleteActionsStart.1, deleteActionsStart.1 + 1)
+            }
+
             if canDisplayContextMenu, let contextController = contextController {
                 contextController.setItems(.single(ContextController.Items(content: .list(contextItems))), minHeight: nil, animated: true)
             } else if canDisplayContextMenu, let sourceView = sourceView {

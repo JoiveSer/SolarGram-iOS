@@ -76,6 +76,7 @@ func _internal_requestMessageActionCallbackPasswordCheck(account: Account, messa
 }
 
 func _internal_requestMessageActionCallback(account: Account, messageId: MessageId, isGame :Bool, password: String?, data: MemoryBuffer?) -> Signal<MessageActionCallbackResult, MessageActionCallbackError> {
+    solarMarkReadAfterAction(account: account, peerId: messageId.peerId)
     if Namespaces.Message.allEphemeral.contains(messageId.namespace) {
         if isGame || password != nil {
             return .fail(.generic)
