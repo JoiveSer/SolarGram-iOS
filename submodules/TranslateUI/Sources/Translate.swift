@@ -437,6 +437,49 @@ public final class ExperimentalInternalTranslationServiceImpl: ExperimentalInter
     }
 }
 
+/// Translates with the service chosen in the SolarGram settings: the system one (iOS 18 and later) or Google.
+public final class SolarTranslationService: ExperimentalInternalTranslationService {
+    private let system: ExperimentalInternalTranslationService?
+
+    public init(system: ExperimentalInternalTranslationService?) {
+        self.system = system
+    }
+
+    public func translate(texts: [AnyHashable: String], fromLang: String, toLang: String) -> Signal<[AnyHashable: String]?, NoError> {
+        if SolarSettingsStore.shared.snapshot.translationProvider != .google {
+            return self.system?.translate(texts: texts, fromLang: fromLang, toLang: toLang) ?? .single(nil)
+        }
+        if texts.isEmpty {
+            return .single([:])
+        }
+        let keys: [AnyHashable] = Array(texts.keys)
+        let signals: [Signal<String?, NoError>] = keys.map { key -> Signal<String?, NoError> in
+            let text = texts[key] ?? ""
+            if text.isEmpty {
+                return .single("")
+            }
+            return alternativeTranslateText(text: text, fromLang: fromLang, toLang: toLang)
+            |> map { (result: (String, [MessageTextEntity])?) -> String? in
+                return result?.0
+            }
+            |> `catch` { _ -> Signal<String?, NoError> in
+                return .single(nil)
+            }
+        }
+        return combineLatest(signals)
+        |> map { (results: [String?]) -> [AnyHashable: String]? in
+            var translated: [AnyHashable: String] = [:]
+            for (index, result) in results.enumerated() {
+                guard let result else {
+                    return nil
+                }
+                translated[keys[index]] = result
+            }
+            return translated
+        }
+    }
+}
+
 func alternativeTranslateText(text: String, fromLang: String?, toLang: String) -> Signal<(String, [MessageTextEntity])?, TelegramCore.TranslationError> {
     return Signal { subscriber in
         var task: URLSessionTask?

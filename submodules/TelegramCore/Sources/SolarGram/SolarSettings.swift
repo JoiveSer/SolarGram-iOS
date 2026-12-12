@@ -31,6 +31,13 @@ public enum SolarPeerIdDisplayMode: Int, Codable, Equatable, Sendable, CaseItera
     }
 }
 
+/// Who translates messages. Anything but Telegram falls back to Telegram when it fails.
+public enum SolarTranslationProvider: Int, Codable, Equatable, Sendable, CaseIterable {
+    case telegram = 0
+    case system = 1
+    case google = 2
+}
+
 public enum SolarChatExclusionMode: Int, Codable, Equatable, Sendable, CaseIterable {
     case globalDefault = 0
     case forceAllow = 1
@@ -166,6 +173,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var hideAllChatsFolder: Bool
     public var rememberLastSeen: Bool
     public var unlimitedRecentStickers: Bool
+    public var translationProvider: SolarTranslationProvider
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -266,7 +274,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         shadowBannedPeerIds: [],
         hideAllChatsFolder: false,
         rememberLastSeen: false,
-        unlimitedRecentStickers: false
+        unlimitedRecentStickers: false,
+        translationProvider: .telegram
     )
 
     public init(
@@ -368,7 +377,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         shadowBannedPeerIds: [Int64] = [],
         hideAllChatsFolder: Bool = false,
         rememberLastSeen: Bool = false,
-        unlimitedRecentStickers: Bool = false
+        unlimitedRecentStickers: Bool = false,
+        translationProvider: SolarTranslationProvider = .telegram
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -469,6 +479,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideAllChatsFolder = hideAllChatsFolder
         self.rememberLastSeen = rememberLastSeen
         self.unlimitedRecentStickers = unlimitedRecentStickers
+        self.translationProvider = translationProvider
     }
 
     public init(from decoder: Decoder) throws {
@@ -577,6 +588,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideAllChatsFolder = try c.decodeIfPresent(Bool.self, forKey: .hideAllChatsFolder) ?? d.hideAllChatsFolder
         self.rememberLastSeen = try c.decodeIfPresent(Bool.self, forKey: .rememberLastSeen) ?? d.rememberLastSeen
         self.unlimitedRecentStickers = try c.decodeIfPresent(Bool.self, forKey: .unlimitedRecentStickers) ?? d.unlimitedRecentStickers
+        self.translationProvider = try c.decodeIfPresent(SolarTranslationProvider.self, forKey: .translationProvider) ?? d.translationProvider
     }
 
     public var isAnyGhostFlagEnabled: Bool {

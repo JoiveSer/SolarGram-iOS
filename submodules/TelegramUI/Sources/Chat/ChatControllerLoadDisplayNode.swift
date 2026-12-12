@@ -693,10 +693,13 @@ extension ChatControllerImpl {
             }
         }
         
-        if #available(iOS 18.0, *) {
-            if engineExperimentalInternalTranslationService == nil, let hostView = self.context.sharedContext.mainWindow?.hostView {
-                let translationService = ExperimentalInternalTranslationServiceImpl(view: hostView.containerView)
-                engineExperimentalInternalTranslationService = translationService
+        if engineExperimentalInternalTranslationService == nil {
+            if #available(iOS 18.0, *) {
+                if let hostView = self.context.sharedContext.mainWindow?.hostView {
+                    engineExperimentalInternalTranslationService = SolarTranslationService(system: ExperimentalInternalTranslationServiceImpl(view: hostView.containerView))
+                }
+            } else {
+                engineExperimentalInternalTranslationService = SolarTranslationService(system: nil)
             }
         }
         

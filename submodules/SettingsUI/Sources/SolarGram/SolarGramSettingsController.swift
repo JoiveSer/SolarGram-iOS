@@ -1794,13 +1794,16 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
 private final class SolarAppearanceArguments {
     let toggle: (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void
     let setPeerIdMode: (SolarPeerIdDisplayMode) -> Void
+    let setTranslationProvider: (SolarTranslationProvider) -> Void
 
     init(
         toggle: @escaping (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void,
-        setPeerIdMode: @escaping (SolarPeerIdDisplayMode) -> Void
+        setPeerIdMode: @escaping (SolarPeerIdDisplayMode) -> Void,
+        setTranslationProvider: @escaping (SolarTranslationProvider) -> Void
     ) {
         self.toggle = toggle
         self.setPeerIdMode = setPeerIdMode
+        self.setTranslationProvider = setTranslationProvider
     }
 }
 
@@ -1810,6 +1813,7 @@ private enum SolarAppearanceSection: Int32 {
     case peerIdFormat
     case confirmations
     case reactions
+    case translation
 }
 
 private enum SolarAppearanceEntry: ItemListNodeEntry {
@@ -1836,6 +1840,12 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case hideReactionsInGroups(Bool)
     case hideReactionsInPrivateChats(Bool)
 
+    case translationHeader
+    case translationTelegram(Bool)
+    case translationSystem(Bool)
+    case translationGoogle(Bool)
+    case translationFooter
+
     case peerIdHeader
     case peerIdHidden(Bool)
     case peerIdBotApi(Bool)
@@ -1855,6 +1865,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.tweaks.rawValue
         case .reactionsHeader, .hideReactionsInChannels, .hideReactionsInGroups, .hideReactionsInPrivateChats:
             return SolarAppearanceSection.reactions.rawValue
+        case .translationHeader, .translationTelegram, .translationSystem, .translationGoogle, .translationFooter:
+            return SolarAppearanceSection.translation.rawValue
         case .peerIdHeader, .peerIdHidden, .peerIdBotApi, .peerIdRaw:
             return SolarAppearanceSection.peerIdFormat.rawValue
         case .confirmHeader, .confirmStickers, .confirmGif, .confirmVoice, .confirmRound:
@@ -1884,6 +1896,11 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .hideReactionsInChannels: return 41
         case .hideReactionsInGroups: return 42
         case .hideReactionsInPrivateChats: return 43
+        case .translationHeader: return 50
+        case .translationTelegram: return 51
+        case .translationSystem: return 52
+        case .translationGoogle: return 53
+        case .translationFooter: return 54
         case .peerIdHeader: return 20
         case .peerIdHidden: return 21
         case .peerIdBotApi: return 22
@@ -1946,6 +1963,17 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case let .hideReactionsInPrivateChats(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("В личных чатах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideReactionsInPrivateChats, $0) })
 
+        case .translationHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Кто переводит сообщения").uppercased(), sectionId: self.section)
+        case let .translationTelegram(selected):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Telegram", titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setTranslationProvider(.telegram) })
+        case let .translationSystem(selected):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Переводчик Apple (iOS 18 и новее)"), titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setTranslationProvider(.system) })
+        case let .translationGoogle(selected):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Google", titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setTranslationProvider(.google) })
+        case .translationFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Переводчик Apple работает на устройстве. Google получает текст сообщений, которые вы переводите. Если перевести не получилось, это делает Telegram.")), sectionId: self.section)
+
         case .peerIdHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ID В ПРОФИЛЕ"), sectionId: self.section)
         case let .peerIdHidden(selected):
@@ -1976,6 +2004,9 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
         },
         setPeerIdMode: { mode in
             SolarSettingsStore.shared.update { s in s.peerIdDisplayMode = mode }
+        },
+        setTranslationProvider: { provider in
+            SolarSettingsStore.shared.update { s in s.translationProvider = provider }
         }
     )
 
@@ -2018,7 +2049,12 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .reactionsHeader,
             .hideReactionsInChannels(settings.hideReactionsInChannels),
             .hideReactionsInGroups(settings.hideReactionsInGroups),
-            .hideReactionsInPrivateChats(settings.hideReactionsInPrivateChats)
+            .hideReactionsInPrivateChats(settings.hideReactionsInPrivateChats),
+            .translationHeader,
+            .translationTelegram(settings.translationProvider == .telegram),
+            .translationSystem(settings.translationProvider == .system),
+            .translationGoogle(settings.translationProvider == .google),
+            .translationFooter
         ]
 
         return (

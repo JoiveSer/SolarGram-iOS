@@ -299,9 +299,16 @@ public func translateMessageIds(context: AccountContext, messageIds: [EngineMess
         default:
             break
         }
-        return context.engine.messages.translateMessages(messageIds: messageIdsToTranslate, fromLang: fromLang, toLang: toLang, enableLocalIfPossible: enableLocalIfPossible)
+        let translateSignal: Signal<Never, NoError> = context.engine.messages.translateMessages(messageIds: messageIdsToTranslate, fromLang: fromLang, toLang: toLang, enableLocalIfPossible: enableLocalIfPossible)
         |> `catch` { _ -> Signal<Never, NoError> in
             return .complete()
+        }
+        if SolarSettingsStore.shared.snapshot.translationProvider == .telegram {
+            return translateSignal
+        }
+        return context.engine.messages.translateMessages(messageIds: messageIdsToTranslate, fromLang: fromLang, toLang: toLang, enableLocalIfPossible: true)
+        |> `catch` { _ -> Signal<Never, NoError> in
+            return translateSignal
         }
     } |> switchToLatest
 }
