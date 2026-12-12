@@ -189,7 +189,7 @@ public final class MergedAvatarsNode: ASDisplayNode {
             let imageRect = CGRect(origin: CGPoint(x: currentX, y: 0.0), size: CGSize(width: mergedImageSize, height: mergedImageSize))
             context.setBlendMode(.copy)
             context.setFillColor(UIColor.clear.cgColor)
-            context.fillEllipse(in: imageRect.insetBy(dx: -parameters.borderWidth, dy: -parameters.borderWidth))
+            SolarAvatarShape.fill(in: imageRect, outset: parameters.borderWidth, context: context)
             context.setBlendMode(.normal)
             
             context.saveGState()
@@ -206,7 +206,7 @@ public final class MergedAvatarsNode: ASDisplayNode {
                     context.draw(image.cgImage!, in: imageRect)
                 } else {
                     context.setFillColor(UIColor.gray.cgColor)
-                    context.fillEllipse(in: imageRect)
+                    SolarAvatarShape.fill(in: imageRect, context: context)
                 }
             }
             context.restoreGState()

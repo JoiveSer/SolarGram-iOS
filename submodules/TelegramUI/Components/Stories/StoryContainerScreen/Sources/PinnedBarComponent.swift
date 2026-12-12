@@ -250,9 +250,9 @@ private final class PinnedBarMessageComponent: Component {
                 avatarNode.updateSize(size: avatarFrame.size)
                 if let peer = component.message.author {
                     if peer.smallProfileImage != nil {
-                        avatarNode.setPeerV2(context: component.context, theme: component.theme, peer: peer, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
+                        avatarNode.setPeerV2(context: component.context, theme: component.theme, peer: peer, clipStyle: .circle, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
                     } else {
-                        avatarNode.setPeer(context: component.context, theme: component.theme, peer: peer, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
+                        avatarNode.setPeer(context: component.context, theme: component.theme, peer: peer, clipStyle: .circle, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
                     }
                 } else {
                     avatarNode.setCustomLetters([" "])

@@ -5891,7 +5891,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         self.avatarVideoNode?.updateVisibility(isVisible)
       
         if let videoNode = self.avatarVideoNode {
-            videoNode.updateLayout(size: self.avatarNode.frame.size, cornerRadius: self.avatarNode.frame.size.width / 2.0, transition: .immediate)
+            videoNode.updateLayout(size: self.avatarNode.frame.size, cornerRadius: SolarAvatarShape.cornerRadius(side: self.avatarNode.frame.size.width), transition: .immediate)
             videoNode.frame = self.avatarNode.bounds
         }
     }

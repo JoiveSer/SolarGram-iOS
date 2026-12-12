@@ -147,7 +147,7 @@ final class VideoChatExpandedSpeakingToastComponent: Component {
             if case let .channel(channel) = component.peer, channel.isForumOrMonoForum {
                 clipStyle = .roundedRect
             } else {
-                clipStyle = .round
+                clipStyle = .circle
             }
             
             if component.peer.smallProfileImage != nil {
@@ -158,7 +158,7 @@ final class VideoChatExpandedSpeakingToastComponent: Component {
                     authorOfMessage: nil,
                     overrideImage: nil,
                     emptyColor: nil,
-                    clipStyle: .round,
+                    clipStyle: .circle,
                     synchronousLoad: false,
                     displayDimensions: avatarSize
                 )

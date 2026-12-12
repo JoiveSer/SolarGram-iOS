@@ -1190,6 +1190,7 @@ private final class PeerButtonNode: HighlightTrackingButtonNode {
                         context: context,
                         theme: context.sharedContext.currentPresentationData.with({ $0 }).theme,
                         peer: peer,
+                        clipStyle: .circle,
                         synchronousLoad: false
                     )
                     targetNode.avatarNode.frame = CGRect(origin: CGPoint(x: inset, y: inset), size: avatarSize)

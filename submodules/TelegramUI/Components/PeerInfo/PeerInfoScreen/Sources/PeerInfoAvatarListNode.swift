@@ -129,7 +129,8 @@ final class PeerInfoAvatarListNode: ASDisplayNode {
     
     func update(size: CGSize, avatarSize: CGFloat, isExpanded: Bool, peer: EnginePeer?, isForum: Bool, threadId: Int64?, threadInfo: EngineMessageHistoryThread.Info?, theme: PresentationTheme, transition: ContainedViewLayoutTransition) {
         self.arguments = (peer, threadId, threadInfo, theme, avatarSize, isExpanded)
-        self.maskNode.isForum = isForum
+        // The mask comes as a circle or as a rounded square: the one nearer to the avatar's shape.
+        self.maskNode.isForum = SolarAvatarShape.chatCornerFraction(isForum: isForum) < 0.375
         self.pinchSourceNode.update(size: size, transition: transition)
         self.containerNode.frame = CGRect(origin: CGPoint(), size: size)
         self.pinchSourceNode.frame = CGRect(origin: CGPoint(), size: size)

@@ -98,7 +98,7 @@ private final class ContentNode: ASDisplayNode {
                 let image = generateImage(size, rotatedContext: { size, context in
                     context.clear(CGRect(origin: CGPoint(), size: size))
                     context.setFillColor(UIColor.lightGray.cgColor)
-                    context.fillEllipse(in: CGRect(origin: CGPoint(), size: size))
+                    SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size), context: context)
                 })!
                 self.updateImage(image: image, size: size, spacing: spacing)
 
@@ -124,7 +124,7 @@ private final class ContentNode: ASDisplayNode {
             let image = generateImage(size, rotatedContext: { size, context in
                 context.clear(CGRect(origin: CGPoint(), size: size))
                 context.setFillColor(placeholderColor.cgColor)
-                context.fillEllipse(in: CGRect(origin: CGPoint(), size: size))
+                SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size), context: context)
             })!
             self.updateImage(image: image, size: size, spacing: spacing)
         }
@@ -144,7 +144,7 @@ private final class ContentNode: ASDisplayNode {
             
             context.setBlendMode(.copy)
             context.setFillColor(UIColor.clear.cgColor)
-            context.fillEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.5, dy: -1.5).offsetBy(dx: spacing - size.width, dy: 0.0))
+            SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size).offsetBy(dx: spacing - size.width, dy: 0.0), outset: 1.5, context: context)
         })
     }
     
@@ -338,7 +338,7 @@ public final class AnimatedAvatarSetView: UIView {
                     let image = generateImage(size, rotatedContext: { size, context in
                         context.clear(CGRect(origin: CGPoint(), size: size))
                         context.setFillColor(UIColor.lightGray.cgColor)
-                        context.fillEllipse(in: CGRect(origin: CGPoint(), size: size))
+                        SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size), context: context)
                     })!
                     self.updateImage(image: image, size: size, spacing: spacing)
 
@@ -364,7 +364,7 @@ public final class AnimatedAvatarSetView: UIView {
                 let image = generateImage(size, rotatedContext: { size, context in
                     context.clear(CGRect(origin: CGPoint(), size: size))
                     context.setFillColor(placeholderColor.cgColor)
-                    context.fillEllipse(in: CGRect(origin: CGPoint(), size: size))
+                    SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size), context: context)
                 })!
                 self.updateImage(image: image, size: size, spacing: spacing)
             }
@@ -388,7 +388,7 @@ public final class AnimatedAvatarSetView: UIView {
                 
                 context.setBlendMode(.copy)
                 context.setFillColor(UIColor.clear.cgColor)
-                context.fillEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.5, dy: -1.5).offsetBy(dx: spacing - size.width, dy: 0.0))
+                SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size).offsetBy(dx: spacing - size.width, dy: 0.0), outset: 1.5, context: context)
             })
         }
         

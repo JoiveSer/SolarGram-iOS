@@ -337,7 +337,7 @@ final class MessageItemComponent: Component {
                         authorOfMessage: nil,
                         overrideImage: nil,
                         emptyColor: nil,
-                        clipStyle: .round,
+                        clipStyle: .circle,
                         synchronousLoad: true,
                         displayDimensions: avatarSize
                     )
@@ -346,7 +346,7 @@ final class MessageItemComponent: Component {
                         context: component.context,
                         theme: theme,
                         peer: peer,
-                        clipStyle: .round,
+                        clipStyle: .circle,
                         synchronousLoad: true,
                         displayDimensions: avatarSize
                     )

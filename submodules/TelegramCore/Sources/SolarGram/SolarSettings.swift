@@ -206,6 +206,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var showGiftButtonInMessageField: Bool
     public var showAiEditorButtonInMessageField: Bool
     public var appFont: SolarAppFont
+    public var avatarCorners: Int
+    public var singleCornerRadius: Bool
     public var rememberRecentChats: Bool
 
     public static let `default` = SolarSettings(
@@ -333,6 +335,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         showGiftButtonInMessageField: true,
         showAiEditorButtonInMessageField: true,
         appFont: .system,
+        avatarCorners: 23,
+        singleCornerRadius: false,
         rememberRecentChats: false
     )
 
@@ -461,6 +465,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         showGiftButtonInMessageField: Bool = true,
         showAiEditorButtonInMessageField: Bool = true,
         appFont: SolarAppFont = .system,
+        avatarCorners: Int = 23,
+        singleCornerRadius: Bool = false,
         rememberRecentChats: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
@@ -587,6 +593,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.showGiftButtonInMessageField = showGiftButtonInMessageField
         self.showAiEditorButtonInMessageField = showAiEditorButtonInMessageField
         self.appFont = appFont
+        self.avatarCorners = avatarCorners
+        self.singleCornerRadius = singleCornerRadius
         self.rememberRecentChats = rememberRecentChats
     }
 
@@ -721,6 +729,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.showGiftButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showGiftButtonInMessageField) ?? d.showGiftButtonInMessageField
         self.showAiEditorButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showAiEditorButtonInMessageField) ?? d.showAiEditorButtonInMessageField
         self.appFont = try c.decodeIfPresent(SolarAppFont.self, forKey: .appFont) ?? d.appFont
+        self.avatarCorners = try c.decodeIfPresent(Int.self, forKey: .avatarCorners) ?? d.avatarCorners
+        self.singleCornerRadius = try c.decodeIfPresent(Bool.self, forKey: .singleCornerRadius) ?? d.singleCornerRadius
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
     }
 

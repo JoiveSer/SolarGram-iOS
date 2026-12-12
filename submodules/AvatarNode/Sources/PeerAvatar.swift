@@ -105,7 +105,7 @@ public func peerAvatarCompleteImage(postbox: Postbox, peer: EnginePeer, forcePro
     
     let clipStyle: AvatarNodeClipStyle
     if round {
-        if case let .channel(channel) = peer, channel.isForumOrMonoForum {
+        if case let .channel(channel) = peer, channel.isForumOrMonoForum, !SolarAvatarShape.usesSameShapeForForums {
             clipStyle = .roundedRect
         } else {
             clipStyle = .round
@@ -184,6 +184,8 @@ public func peerAvatarImage(account: Account, peerReference: PeerReference?, aut
 }
     
 public func peerAvatarImage(postbox: Postbox, peerReference: PeerReference?, authorOfMessage: MessageReference?, representation: TelegramMediaImageRepresentation?, displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0), clipStyle: AvatarNodeClipStyle = .round, blurred: Bool = false, inset: CGFloat = 0.0, emptyColor: UIColor? = nil, synchronousLoad: Bool = false, provideUnrounded: Bool = false, cutoutRect: CGRect? = nil) -> Signal<(UIImage, UIImage)?, NoError>? {
+    // From here on `.round` is a shape of SolarGram's settings, and `.circle` Telegram's own drawing.
+    let clipStyle: AvatarNodeClipStyle = clipStyle == .round && SolarAvatarShape.cornerFraction == nil ? .circle : clipStyle
     if let imageData = peerAvatarImageData(postbox: postbox, peerReference: peerReference, authorOfMessage: authorOfMessage, representation: representation, synchronousLoad: synchronousLoad) {
         return imageData
         |> mapToSignal { data -> Signal<(UIImage, UIImage)?, NoError> in
@@ -201,6 +203,9 @@ public func peerAvatarImage(postbox: Postbox, peerReference: PeerReference?, aut
                             case .none:
                                 break
                             case .round:
+                                context.addPath(SolarAvatarShape.path(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset)))
+                                context.clip()
+                            case .circle:
                                 if displayDimensions.width != 60.0 {
                                     context.addEllipse(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
                                     context.clip()
@@ -263,6 +268,8 @@ public func peerAvatarImage(postbox: Postbox, peerReference: PeerReference?, aut
                             case .none:
                                 break
                             case .round:
+                                break
+                            case .circle:
                                 if displayDimensions.width == 60.0 {
                                     context.setBlendMode(.destinationOut)
                                     context.draw(roundCorners.cgImage!, in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
@@ -280,6 +287,8 @@ public func peerAvatarImage(postbox: Postbox, peerReference: PeerReference?, aut
                                 case .none:
                                     context.fill(CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
                                 case .round:
+                                    SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset), context: context)
+                                case .circle:
                                     context.fillEllipse(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
                                 case .roundedRect:
                                     context.beginPath()
@@ -306,6 +315,8 @@ public func peerAvatarImage(postbox: Postbox, peerReference: PeerReference?, aut
                         case .none:
                             context.fill(CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
                         case .round:
+                            SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset), context: context)
+                        case .circle:
                             context.fillEllipse(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
                         case .roundedRect:
                             context.beginPath()
@@ -354,6 +365,8 @@ public func peerAvatarImage(postbox: Postbox, peerReference: PeerReference?, aut
                             case .none:
                                 context.fill(CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
                             case .round:
+                                SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset), context: context)
+                            case .circle:
                                 context.fillEllipse(in: CGRect(origin: CGPoint(), size: displayDimensions).insetBy(dx: inset, dy: inset))
                             case .roundedRect:
                                 context.beginPath()
@@ -395,8 +408,7 @@ public func peerAvatarImage(postbox: Postbox, peerReference: PeerReference?, aut
 public func drawPeerAvatarLetters(context: CGContext, size: CGSize, round: Bool = true, font: UIFont, letters: [String], peerId: EnginePeer.Id, nameColor: PeerColor?) {
     if round {
         context.beginPath()
-        context.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height:
-            size.height))
+        context.addPath(SolarAvatarShape.path(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height)))
         context.clip()
     }
     
@@ -478,7 +490,7 @@ public func generateAvatarImage(size: CGSize, icon: UIImage?, iconScale: CGFloat
                 context.addPath(roundedRect.cgPath)
             }
         } else {
-            context.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height))
+            context.addPath(SolarAvatarShape.path(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height)))
         }
         context.clip()
         

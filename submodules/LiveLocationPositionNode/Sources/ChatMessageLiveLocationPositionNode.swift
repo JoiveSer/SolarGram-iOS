@@ -206,7 +206,7 @@ public final class ChatMessageLiveLocationPositionNode: ASDisplayNode {
                     strongSelf.avatarNode.frame = CGRect(origin: CGPoint(x: 10.0, y: 9.0), size: CGSize(width: 42.0, height: 42.0))
                     switch mode {
                         case let .liveLocation(peer, active, _, _, _):
-                            strongSelf.avatarNode.setPeer(context: context, theme: theme, peer: peer)
+                            strongSelf.avatarNode.setPeer(context: context, theme: theme, peer: peer, clipStyle: .circle)
                             strongSelf.avatarNode.isHidden = false
                             strongSelf.iconNode.isHidden = true
                             strongSelf.avatarNode.alpha = active ? 1.0 : 0.6

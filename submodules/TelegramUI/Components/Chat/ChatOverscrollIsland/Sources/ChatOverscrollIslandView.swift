@@ -86,7 +86,7 @@ final class ChatOverscrollIslandView: UIView {
         self.avatarNode.view.isHidden = content.peer == nil
         if let peer = content.peer {
             self.avatarNode.frame = CGRect(x: metrics.avatarX, y: floor((metrics.height - metrics.avatarSize) * 0.5), width: metrics.avatarSize, height: metrics.avatarSize)
-            self.avatarNode.setPeer(context: context, theme: theme, peer: peer, displayDimensions: CGSize(width: metrics.avatarSize, height: metrics.avatarSize))
+            self.avatarNode.setPeer(context: context, theme: theme, peer: peer, clipStyle: .circle, displayDimensions: CGSize(width: metrics.avatarSize, height: metrics.avatarSize))
         }
         self.titleLabel.frame = CGRect(x: leading, y: floor((metrics.height - self.titleSize.height) * 0.5), width: self.widths.title, height: self.titleSize.height)
         self.countLabel.frame = CGRect(x: leading + self.widths.title + metrics.countSpacing, y: floor((metrics.height - self.countSize.height) * 0.5), width: self.countSize.width, height: self.countSize.height)

@@ -102,7 +102,7 @@ private final class PeerBadgeComponent: Component {
             let avatarFrame = CGRect(origin: CGPoint(x: avatarPadding, y: avatarPadding), size: CGSize(width: avatarDiameter, height: avatarDiameter))
             avatarNode.frame = avatarFrame
             avatarNode.updateSize(size: avatarFrame.size)
-            avatarNode.setPeer(context: component.context, theme: component.theme, peer: component.peer)
+            avatarNode.setPeer(context: component.context, theme: component.theme, peer: component.peer, clipStyle: .circle)
             
             let size = CGSize(width: avatarPadding + avatarDiameter + avatarTextSpacing + titleSize.width + rightTextInset, height: height)
             

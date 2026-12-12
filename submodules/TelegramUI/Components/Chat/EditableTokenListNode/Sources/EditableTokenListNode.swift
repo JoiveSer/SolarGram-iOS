@@ -137,7 +137,7 @@ private final class TokenNode: ASDisplayNode {
         switch token.subject {
         case let .peer(peer):
             self.addSubnode(self.avatarNode)
-            self.avatarNode.setPeer(context: context, theme: theme, peer: peer, overrideImage: EditableTokenListPeerAlias(peer: peer, accountPeerId: context.account.peerId)?.avatarOverride)
+            self.avatarNode.setPeer(context: context, theme: theme, peer: peer, overrideImage: EditableTokenListPeerAlias(peer: peer, accountPeerId: context.account.peerId)?.avatarOverride, clipStyle: .circle)
         case let .category(image):
             self.addSubnode(self.categoryAvatarNode)
             self.categoryAvatarNode.image = image

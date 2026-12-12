@@ -163,7 +163,7 @@ private final class TokenNode: ASDisplayNode {
         switch token.subject {
         case let .peer(peer):
             self.addSubnode(self.avatarNode)
-            self.avatarNode.setPeer(context: context, theme: presentationTheme, peer: peer)
+            self.avatarNode.setPeer(context: context, theme: presentationTheme, peer: peer, clipStyle: .circle)
         case let .category(image):
             self.addSubnode(self.categoryAvatarNode)
             self.categoryAvatarNode.image = image

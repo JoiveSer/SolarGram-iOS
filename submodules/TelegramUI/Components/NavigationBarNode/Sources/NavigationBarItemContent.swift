@@ -55,6 +55,7 @@ func navigationBarButton(for item: UIBarButtonItem) -> NavigationBarComponent.Bu
         overflow: overflow,
         requiresOwnSection: item.requiresOwnSection,
         staysInRow: item.staysInRow,
+        glassCornerRadius: (item.customDisplayNode as? SolarAvatarButtonNode)?.solarGlassCornerRadius,
         action: { _ in
             item.performActionOnTarget()
         }

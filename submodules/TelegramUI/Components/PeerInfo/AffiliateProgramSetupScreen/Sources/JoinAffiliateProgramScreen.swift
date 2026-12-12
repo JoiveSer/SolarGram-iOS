@@ -408,7 +408,8 @@ private final class JoinAffiliateProgramScreenComponent: Component {
                             c.setStrokeColor(accentColor.cgColor)
                             let lineWidth: CGFloat = 1.0 + UIScreenPixel
                             c.setLineWidth(lineWidth)
-                            c.strokeEllipse(in: CGRect(origin: CGPoint(), size: avatarSize).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
+                            c.addPath(SolarAvatarShape.path(in: CGRect(origin: CGPoint(), size: avatarSize).insetBy(dx: 3.0, dy: 3.0), outset: 3.0 - lineWidth * 0.5))
+                            c.strokePath()
                         }
                     }
                     return context?.generateImage()

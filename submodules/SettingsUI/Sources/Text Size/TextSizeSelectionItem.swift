@@ -23,8 +23,13 @@ class BubbleSettingsRadiusItem: ListViewItem, ItemListItem {
     let sectionId: ItemListSectionId
     let updated: (Int) -> Void
     let tag: ItemListItemTag?
+    /// The slider's values: `valueCount` of them, from `firstValue`, `valueStep` apart.
+    let valueCount: Int
+    let firstValue: Int
+    let valueStep: Int
+    let markPositions: Bool
     
-    init(theme: PresentationTheme, value: Int, enabled: Bool = true, disableLeadingInset: Bool = false, displayIcons: Bool = true, disableDecorations: Bool = false, force: Bool = false, sectionId: ItemListSectionId, updated: @escaping (Int) -> Void, tag: ItemListItemTag? = nil) {
+    init(theme: PresentationTheme, value: Int, enabled: Bool = true, disableLeadingInset: Bool = false, displayIcons: Bool = true, disableDecorations: Bool = false, force: Bool = false, sectionId: ItemListSectionId, updated: @escaping (Int) -> Void, tag: ItemListItemTag? = nil, valueCount: Int = 5, firstValue: Int = 8, valueStep: Int = 2, markPositions: Bool = true) {
         self.theme = theme
         self.value = value
         self.enabled = enabled
@@ -35,6 +40,10 @@ class BubbleSettingsRadiusItem: ListViewItem, ItemListItem {
         self.sectionId = sectionId
         self.updated = updated
         self.tag = tag
+        self.valueCount = valueCount
+        self.firstValue = firstValue
+        self.valueStep = valueStep
+        self.markPositions = markPositions
     }
     
     func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, neighbors: ListViewItemNeighbors, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
@@ -237,14 +246,14 @@ class BubbleSettingsRadiusItemNode: ListViewItemNode, ItemListItemNode {
                         component: AnyComponent(
                             SliderComponent(
                                 content: .discrete(.init(
-                                    valueCount: 5,
-                                    value: (item.value - 8) / 2,
-                                    markPositions: true,
+                                    valueCount: item.valueCount,
+                                    value: (item.value - item.firstValue) / item.valueStep,
+                                    markPositions: item.markPositions,
                                     valueUpdated: { [weak self] position in
                                         guard let self, let item = self.item else {
                                             return
                                         }
-                                        let value = position * 2 + 8
+                                        let value = position * item.valueStep + item.firstValue
                                         if value != item.value {
                                             item.updated(value)
                                         }

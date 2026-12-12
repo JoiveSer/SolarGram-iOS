@@ -41,9 +41,31 @@ public func generateSavedMessagesAvatarImage(size: CGSize) -> UIImage? {
 
 public enum AvatarNodeClipStyle {
     case none
+    /// The shape chosen in SolarGram's settings, a circle unless changed (`SolarAvatarShape`).
     case round
+    /// A circle whatever the settings say, where what surrounds the avatar is round.
+    case circle
     case roundedRect
     case bubble
+}
+
+/// With "the same corners" on in SolarGram's settings, a forum or a channel's direct messages take the shape of the
+/// other chats. Communities and apps keep their rounded square.
+public func solarAvatarClipStyle(peer: EnginePeer?, clipStyle: AvatarNodeClipStyle) -> AvatarNodeClipStyle {
+    guard SolarAvatarShape.usesSameShapeForForums else {
+        return clipStyle
+    }
+    switch clipStyle {
+    case .none, .round, .circle:
+        return clipStyle
+    case .bubble:
+        return .round
+    case .roundedRect:
+        if let peer, case let .channel(channel) = peer, channel.isForumOrMonoForum {
+            return .round
+        }
+        return clipStyle
+    }
 }
 
 public final class AvatarNodeParameters: NSObject {
@@ -300,6 +322,10 @@ public func drawAvatarNodeContent(bounds: CGRect, parameters: Any?, isRasterizin
         
         if case .round = parameters.clipStyle {
             context.beginPath()
+            context.addPath(SolarAvatarShape.path(in: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height: bounds.size.height)))
+            context.clip()
+        } else if case .circle = parameters.clipStyle {
+            context.beginPath()
             context.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height:
                 bounds.size.height))
             context.clip()
@@ -487,6 +513,25 @@ public func drawAvatarNodeContent(bounds: CGRect, parameters: Any?, isRasterizin
     }
 }
 
+/// `generateGradientFilledCircleImage` in the shape of the avatars.
+private func generateGradientFilledAvatarImage(diameter: CGFloat, colors: NSArray) -> UIImage? {
+    guard SolarAvatarShape.cornerFraction != nil else {
+        return generateGradientFilledCircleImage(diameter: diameter, colors: colors)
+    }
+    return generateImage(CGSize(width: diameter, height: diameter), contextGenerator: { size, context in
+        let bounds = CGRect(origin: CGPoint(), size: size)
+        context.clear(bounds)
+        context.addPath(SolarAvatarShape.path(in: bounds))
+        context.clip()
+        
+        var locations: [CGFloat] = [0.0, 1.0]
+        guard let gradient = CGGradient(colorsSpace: DeviceGraphicsContextSettings.shared.colorSpace, colors: colors, locations: &locations) else {
+            return
+        }
+        context.drawLinearGradient(gradient, start: CGPoint(), end: CGPoint(x: 0.0, y: size.height), options: CGGradientDrawingOptions())
+    })
+}
+
 public enum AvatarNodeIcon: Equatable {
     case none
     case savedMessagesIcon
@@ -542,8 +587,7 @@ public final class AvatarEditOverlayNode: ASDisplayNode {
         }
         
         context.beginPath()
-        context.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height:
-            bounds.size.height))
+        context.addPath(SolarAvatarShape.path(in: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height: bounds.size.height)))
         context.clip()
         
         context.setFillColor(UIColor(rgb: 0x000000, alpha: 0.4).cgColor)
@@ -790,7 +834,7 @@ public final class AvatarNode: ASDisplayNode {
                 }
                 let colors: NSArray = [backgroundColors.1.cgColor, backgroundColors.0.cgColor]
                 backgroundColor = backgroundColors.1.mixedWith(backgroundColors.0, alpha: 0.5)
-                animationBackgroundNode.image = generateGradientFilledCircleImage(diameter: self.imageNode.frame.width, colors: colors)
+                animationBackgroundNode.image = generateGradientFilledAvatarImage(diameter: self.imageNode.frame.width, colors: colors)
             }
             
             self.addSubnode(animationBackgroundNode)
@@ -837,7 +881,7 @@ public final class AvatarNode: ASDisplayNode {
             let animationBackgroundNode = ASImageNode()
             animationBackgroundNode.isUserInteractionEnabled = false
             animationBackgroundNode.frame = self.imageNode.frame
-            animationBackgroundNode.image = generateGradientFilledCircleImage(diameter: self.imageNode.frame.width, colors: AvatarNode.repostColors.map { $0.cgColor } as NSArray)
+            animationBackgroundNode.image = generateGradientFilledAvatarImage(diameter: self.imageNode.frame.width, colors: AvatarNode.repostColors.map { $0.cgColor } as NSArray)
             self.addSubnode(animationBackgroundNode)
             
             let animationNode = AnimationNode(animation: "anim_camera", colors: [:], scale: 0.082)
@@ -873,6 +917,7 @@ public final class AvatarNode: ASDisplayNode {
             storeUnrounded: Bool = false,
             cutoutRect: CGRect? = nil
         ) {
+            let clipStyle = solarAvatarClipStyle(peer: peer, clipStyle: clipStyle)
             var synchronousLoad = synchronousLoad
             var representation: TelegramMediaImageRepresentation?
             var icon = AvatarNodeIcon.none
@@ -1001,6 +1046,7 @@ public final class AvatarNode: ASDisplayNode {
             displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
             storeUnrounded: Bool = false
         ) {
+            let clipStyle = solarAvatarClipStyle(peer: peer, clipStyle: clipStyle)
             let smallProfileImage = peer?.smallProfileImage
             let params = Params(
                 peerId: peer?.id,
@@ -1019,6 +1065,9 @@ public final class AvatarNode: ASDisplayNode {
                 self.imageNode.clipsToBounds = false
                 self.imageNode.cornerRadius = 0.0
             case .round:
+                self.imageNode.clipsToBounds = true
+                self.imageNode.cornerRadius = SolarAvatarShape.cornerRadius(side: displayDimensions.height)
+            case .circle:
                 self.imageNode.clipsToBounds = true
                 self.imageNode.cornerRadius = displayDimensions.height * 0.5
             case .roundedRect:
@@ -1080,6 +1129,7 @@ public final class AvatarNode: ASDisplayNode {
             storeUnrounded: Bool = false,
             cutoutRect: CGRect? = nil
         ) {
+            let clipStyle = solarAvatarClipStyle(peer: peer, clipStyle: clipStyle)
             let resolved = avatarNodeResolvedImage(context: genericContext, peer: peer, overrideImage: overrideImage, synchronousLoad: synchronousLoad)
             let synchronousLoad = resolved.synchronousLoad
             let representation = resolved.representation
@@ -1516,7 +1566,8 @@ public final class AvatarNode: ASDisplayNode {
                         unseenCount: storyStats.unseenCount
                     ),
                     progress: mappedProgress,
-                    isRoundedRect: self.contentNode.clipStyle == .roundedRect || storyPresentationParams.forceRoundedRect
+                    isRoundedRect: self.contentNode.clipStyle == .roundedRect || storyPresentationParams.forceRoundedRect,
+                    followsAvatarShape: self.contentNode.clipStyle != .circle
                 )),
                 environment: {},
                 containerSize: indicatorSize

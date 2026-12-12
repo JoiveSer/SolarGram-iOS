@@ -74,7 +74,14 @@ private final class ShapeImageView: UIView {
                 context.scaleBy(x: 1.0, y: 1.0)
                 context.translateBy(x: -imageRect.midX, y: -imageRect.midY)
                 
+                context.saveGState()
+                if SolarAvatarShape.cornerFraction != nil {
+                    // The rings are circles, whatever the shape of the avatars in them.
+                    context.addEllipse(in: imageRect)
+                    context.clip()
+                }
                 image.draw(in: imageRect, blendMode: .normal, alpha: 1.0)
+                context.restoreGState()
                 
                 context.translateBy(x: imageRect.midX, y: imageRect.midY)
                 context.scaleBy(x: 1.0, y: 1.0)

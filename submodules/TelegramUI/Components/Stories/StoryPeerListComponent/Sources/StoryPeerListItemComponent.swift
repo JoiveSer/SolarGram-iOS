@@ -756,7 +756,8 @@ public final class StoryPeerListItemComponent: Component {
             avatarNode.setPeer(
                 context: component.context,
                 theme: component.theme,
-                peer: component.peer
+                peer: component.peer,
+                clipStyle: .circle
             )
             avatarNode.updateSize(size: avatarSize)
             

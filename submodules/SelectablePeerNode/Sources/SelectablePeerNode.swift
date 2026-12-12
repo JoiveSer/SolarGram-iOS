@@ -420,7 +420,7 @@ public final class SelectablePeerNode: ASDisplayNode {
             }
             
             var isForum = false
-            if let peer = self.peer?.chatMainPeer, case let .channel(channel) = peer, channel.isForumOrMonoForum {
+            if let peer = self.peer?.chatMainPeer, case let .channel(channel) = peer, channel.isForumOrMonoForum, !SolarAvatarShape.usesSameShapeForForums {
                 isForum = true
             }
             
@@ -436,11 +436,13 @@ public final class SelectablePeerNode: ASDisplayNode {
                         context.addPath(UIBezierPath(roundedRect: bounds.insetBy(dx: 1.0, dy: 1.0), cornerRadius: floorToScreenPixels(bounds.size.width * 0.26)).cgPath)
                         context.strokePath()
                     } else {
+                        // Where the avatar is, scaled down: a ring of 2 points, 4 points away from it.
+                        let avatarRect = bounds.insetBy(dx: 6.0, dy: 6.0)
                         context.setFillColor(self.theme.selectedTextColor.cgColor)
-                        context.fillEllipse(in: bounds)
+                        SolarAvatarShape.fill(in: avatarRect, outset: 6.0, context: context)
                         context.setBlendMode(.copy)
                         context.setFillColor(UIColor.clear.cgColor)
-                        context.fillEllipse(in: bounds.insetBy(dx: 2.0, dy: 2.0))
+                        SolarAvatarShape.fill(in: avatarRect, outset: 4.0, context: context)
                     }
                 })
                 

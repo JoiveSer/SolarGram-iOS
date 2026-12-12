@@ -410,9 +410,9 @@ public final class StoryLiveChatMessageComponent: Component {
                 avatarNode.updateSize(size: avatarFrame.size)
                 if let peer = component.message.author {
                     if peer.smallProfileImage != nil {
-                        avatarNode.setPeerV2(context: component.context, theme: component.theme, peer: peer, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
+                        avatarNode.setPeerV2(context: component.context, theme: component.theme, peer: peer, clipStyle: .circle, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
                     } else {
-                        avatarNode.setPeer(context: component.context, theme: component.theme, peer: peer, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
+                        avatarNode.setPeer(context: component.context, theme: component.theme, peer: peer, clipStyle: .circle, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
                     }
                     if component.message.isFromAdmin {
                         avatarNode.setStoryStats(storyStats: AvatarNode.StoryStats(totalCount: 1, unseenCount: 1, hasUnseenCloseFriendsItems: false, hasLiveItems: true), presentationParams: AvatarNode.StoryPresentationParams(colors: AvatarNode.Colors(theme: component.theme), lineWidth: 1.0, inactiveLineWidth: 1.0), transition: .immediate)

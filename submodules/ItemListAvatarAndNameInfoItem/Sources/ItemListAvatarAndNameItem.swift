@@ -16,7 +16,11 @@ import PhoneNumberFormat
 import AccountContext
 import ListItemComponentAdaptor
 
-private let updatingAvatarOverlayImage = generateFilledCircleImage(diameter: 66.0, color: UIColor(white: 0.0, alpha: 0.4), backgroundColor: nil)
+private let updatingAvatarOverlayImage = generateImage(CGSize(width: 66.0, height: 66.0), rotatedContext: { size, context in
+    context.clear(CGRect(origin: CGPoint(), size: size))
+    context.setFillColor(UIColor(white: 0.0, alpha: 0.4).cgColor)
+    SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size), context: context)
+})
 
 private func generateClearIcon(color: UIColor) -> UIImage? {
     return generateTintedImage(image: UIImage(bundleImageName: "Components/Search Bar/Clear"), color: color)

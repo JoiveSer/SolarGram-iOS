@@ -380,6 +380,62 @@ private struct CurveVertex {
     }
 }
 
+/// The stories' ring around an avatar with the corners chosen in SolarGram's settings: as far from the avatar as the
+/// circular ring, its segments going clockwise from the middle of the top side, the unseen ones last. `context` is in
+/// UIKit's orientation.
+private func drawSolarAvatarStoryRing(
+    context: CGContext,
+    size: CGSize,
+    avatarSide: CGFloat,
+    cornerFraction: CGFloat,
+    activeLineWidth: CGFloat,
+    inactiveLineWidth: CGFloat,
+    totalCount: Int,
+    unseenCount: Int,
+    activeColors: [CGColor],
+    inactiveColors: [CGColor]
+) {
+    let distance = activeLineWidth * 1.5
+    let side = avatarSide + distance * 2.0
+    let rect = CGRect(x: (size.width - side) * 0.5, y: (size.height - side) * 0.5, width: side, height: side)
+    let radius = min(side * 0.5, avatarSide * cornerFraction + distance)
+    
+    let path = CGMutablePath()
+    path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+    path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: rect.midY), radius: radius)
+    path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.midX, y: rect.maxY), radius: radius)
+    path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.midY), radius: radius)
+    path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: CGPoint(x: rect.midX, y: rect.minY), radius: radius)
+    path.closeSubpath()
+    
+    let length = (side - radius * 2.0) * 4.0 + CGFloat.pi * 2.0 * radius
+    let spacing = activeLineWidth * 2.0
+    let step = length / CGFloat(totalCount)
+    let segmentLength = max(0.1, step - spacing)
+    
+    for index in 0 ..< totalCount {
+        let isActive = index >= totalCount - unseenCount
+        
+        context.saveGState()
+        context.setLineWidth(isActive ? activeLineWidth : inactiveLineWidth)
+        if totalCount > 1 {
+            // One dash, `offset` away from the start of the path; the gap after it is longer than the rest of the path.
+            let offset = step * CGFloat(index) + spacing * 0.5
+            context.setLineDash(phase: segmentLength + length - offset, lengths: [segmentLength, length])
+        }
+        context.addPath(path)
+        context.replacePathWithStrokedPath()
+        context.clip()
+        
+        var locations: [CGFloat] = [0.0, 1.0]
+        let colors = isActive ? activeColors : inactiveColors
+        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: &locations) {
+            context.drawLinearGradient(gradient, start: CGPoint(x: 0.0, y: 0.0), end: CGPoint(x: 0.0, y: size.height), options: CGGradientDrawingOptions())
+        }
+        context.restoreGState()
+    }
+}
+
 public final class AvatarStoryIndicatorComponent: Component {
     public struct Colors: Equatable {
         public var unseenColors: [UIColor]
@@ -427,6 +483,9 @@ public final class AvatarStoryIndicatorComponent: Component {
     public let counters: Counters?
     public let progress: Progress?
     public let isRoundedRect: Bool
+    /// The ring goes around an avatar that has the shape chosen in SolarGram's settings (`SolarAvatarShape`), not around
+    /// a story's picture or an avatar that is always a circle.
+    public let followsAvatarShape: Bool
     
     public init(
         hasUnseen: Bool,
@@ -437,7 +496,8 @@ public final class AvatarStoryIndicatorComponent: Component {
         inactiveLineWidth: CGFloat,
         counters: Counters?,
         progress: Progress? = nil,
-        isRoundedRect: Bool = false
+        isRoundedRect: Bool = false,
+        followsAvatarShape: Bool = false
     ) {
         self.hasUnseen = hasUnseen
         self.hasUnseenCloseFriendsItems = hasUnseenCloseFriendsItems
@@ -448,6 +508,7 @@ public final class AvatarStoryIndicatorComponent: Component {
         self.counters = counters
         self.progress = progress
         self.isRoundedRect = isRoundedRect
+        self.followsAvatarShape = followsAvatarShape
     }
     
     public static func ==(lhs: AvatarStoryIndicatorComponent, rhs: AvatarStoryIndicatorComponent) -> Bool {
@@ -476,6 +537,9 @@ public final class AvatarStoryIndicatorComponent: Component {
             return false
         }
         if lhs.isRoundedRect != rhs.isRoundedRect {
+            return false
+        }
+        if lhs.followsAvatarShape != rhs.followsAvatarShape {
             return false
         }
         return true
@@ -677,6 +741,9 @@ public final class AvatarStoryIndicatorComponent: Component {
             
             let radius = (diameter - component.activeLineWidth) * 0.5
             
+            // nil for Telegram's own rings.
+            let solarCornerFraction: CGFloat? = component.followsAvatarShape && !component.isRoundedRect ? SolarAvatarShape.cornerFraction : nil
+            
             self.indicatorView.image = generateImage(CGSize(width: imageDiameter, height: imageDiameter), rotatedContext: { size, context in
                 UIGraphicsPushContext(context)
                 defer {
@@ -688,6 +755,28 @@ public final class AvatarStoryIndicatorComponent: Component {
                 context.setLineCap(.round)
                 
                 var locations: [CGFloat] = [0.0, 1.0]
+                
+                if let solarCornerFraction {
+                    var totalCount = 1
+                    var unseenCount = component.hasUnseen || component.hasLiveItems ? 1 : 0
+                    if let counters = component.counters, !component.hasLiveItems, counters.totalCount > 1 {
+                        totalCount = counters.totalCount
+                        unseenCount = counters.unseenCount
+                    }
+                    drawSolarAvatarStoryRing(
+                        context: context,
+                        size: size,
+                        avatarSide: availableSize.width,
+                        cornerFraction: solarCornerFraction,
+                        activeLineWidth: component.activeLineWidth,
+                        inactiveLineWidth: component.inactiveLineWidth,
+                        totalCount: totalCount,
+                        unseenCount: unseenCount,
+                        activeColors: activeColors,
+                        inactiveColors: inactiveColors
+                    )
+                    return
+                }
                 
                 if let counters = component.counters, !component.hasLiveItems, counters.totalCount > 1 {
                     if component.isRoundedRect {
@@ -865,7 +954,7 @@ public final class AvatarStoryIndicatorComponent: Component {
             transition.setFrame(view: self.indicatorView, frame: indicatorFrame)
             
             let progressTransition = ComponentTransition(animation: .curve(duration: 0.3, curve: .easeInOut))
-            if let progress = component.progress, !component.isRoundedRect {
+            if let progress = component.progress, !component.isRoundedRect, solarCornerFraction == nil {
                 let colorLayer: SimpleGradientLayer
                 if let current = self.colorLayer {
                     colorLayer = current

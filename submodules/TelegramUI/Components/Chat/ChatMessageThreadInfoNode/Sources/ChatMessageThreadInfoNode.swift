@@ -486,7 +486,7 @@ public class ChatMessageThreadInfoNode: ASDisplayNode {
                     if peer.id.isReplies {
                         overrideImage = .repliesIcon
                     }
-                    avatarNode.setPeer(context: arguments.context, theme: arguments.presentationData.theme.theme, peer: peer, overrideImage: overrideImage)
+                    avatarNode.setPeer(context: arguments.context, theme: arguments.presentationData.theme.theme, peer: peer, overrideImage: overrideImage, clipStyle: .circle)
                 } else {
                     let titleTopicIconView: ComponentHostView<Empty>
                     if let current = node.titleTopicIconView {

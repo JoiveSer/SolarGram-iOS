@@ -384,7 +384,7 @@ private final class WalletSendRecipientIntroView: UIView {
                 }
                 if k > 0.0 {
                     context.saveGState()
-                    context.addEllipse(in: self.avatarFrame)
+                    context.addPath(SolarAvatarShape.path(in: self.avatarFrame))
                     context.clip()
                     let rect = CGRect(x: x, y: self.avatarFrame.minY + grid.cell.height * CGFloat(row), width: grid.cell.width, height: grid.cell.height)
                     context.clip(to: rect.insetBy(dx: -0.5, dy: -0.5))

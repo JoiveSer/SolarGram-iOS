@@ -86,7 +86,7 @@ private final class ChatSendAsPeerListContextItemNode: ASDisplayNode, ContextMen
             }
             let isForum: Bool
             if case let .channel(channel) = peer.peer {
-                isForum = channel.isForumOrMonoForum
+                isForum = channel.isForumOrMonoForum && !SolarAvatarShape.usesSameShapeForForums
             } else {
                 isForum = false
             }
@@ -120,7 +120,8 @@ private final class ChatSendAsPeerListContextItemNode: ASDisplayNode, ContextMen
                                 context.addPath(UIBezierPath(roundedRect: borderFrame, cornerRadius: borderCornerRadius).cgPath)
                                 context.strokePath()
                             } else {
-                                context.strokeEllipse(in: borderFrame)
+                                context.addPath(SolarAvatarShape.path(in: avatarFrame, outset: avatarFrame.minX - lineWidth / 2.0))
+                                context.strokePath()
                             }
                         }
                     })

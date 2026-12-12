@@ -100,6 +100,7 @@ public final class AccountSwitchComponent: Component {
                         context: component.context,
                         theme: component.theme,
                         peer: component.peer,
+                        clipStyle: .circle
                     )
                 ),
                 environment: {},

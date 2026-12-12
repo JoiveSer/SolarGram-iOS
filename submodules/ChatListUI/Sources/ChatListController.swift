@@ -7774,7 +7774,7 @@ private final class ChatListLocationContext {
         self.rightButton = NavigationBarComponent.Button(id: "sideListAvatar",
             content: .node(avatarNode),
             // A forum's square avatar sits on square glass, its corners concentric with the avatar's.
-            glassCornerRadius: clipStyle == .roundedRect ? ChatListSideListAvatarButtonNode.roundedRectGlassCornerRadius : nil,
+            glassCornerRadius: ChatListSideListAvatarButtonNode.glassCornerRadius(clipStyle: solarAvatarClipStyle(peer: peer, clipStyle: clipStyle)),
             action: { [weak self] _ in
                 self?.openSideListProfile()
             }
@@ -7879,7 +7879,18 @@ private final class ChatListSideListAvatarButtonNode: ASDisplayNode {
 
     private static let avatarInset: CGFloat = 3.0
     /// The avatar's own rounded-rect radius (a quarter of its 38 pt side, as `AvatarNode` draws it) plus the inset.
-    static let roundedRectGlassCornerRadius: CGFloat = floor((44.0 - avatarInset * 2.0) * 0.25) + avatarInset
+    private static let roundedRectGlassCornerRadius: CGFloat = floor((44.0 - avatarInset * 2.0) * 0.25) + avatarInset
+
+    /// nil: the bar's circle.
+    static func glassCornerRadius(clipStyle: AvatarNodeClipStyle) -> CGFloat? {
+        if clipStyle == .roundedRect {
+            return ChatListSideListAvatarButtonNode.roundedRectGlassCornerRadius
+        } else if clipStyle == .round && SolarAvatarShape.cornerFraction != nil {
+            return SolarAvatarShape.cornerRadius(side: 44.0 - ChatListSideListAvatarButtonNode.avatarInset * 2.0) + ChatListSideListAvatarButtonNode.avatarInset
+        } else {
+            return nil
+        }
+    }
 
     override func layout() {
         super.layout()

@@ -1836,17 +1836,20 @@ private final class SolarAppearanceArguments {
     let setPeerIdMode: (SolarPeerIdDisplayMode) -> Void
     let setTranslationProvider: (SolarTranslationProvider) -> Void
     let setAppFont: (SolarAppFont) -> Void
+    let setAvatarCorners: (Int) -> Void
 
     init(
         toggle: @escaping (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void,
         setPeerIdMode: @escaping (SolarPeerIdDisplayMode) -> Void,
         setTranslationProvider: @escaping (SolarTranslationProvider) -> Void,
-        setAppFont: @escaping (SolarAppFont) -> Void
+        setAppFont: @escaping (SolarAppFont) -> Void,
+        setAvatarCorners: @escaping (Int) -> Void
     ) {
         self.toggle = toggle
         self.setPeerIdMode = setPeerIdMode
         self.setTranslationProvider = setTranslationProvider
         self.setAppFont = setAppFont
+        self.setAvatarCorners = setAvatarCorners
     }
 }
 
@@ -1860,6 +1863,17 @@ private enum SolarAppearanceSection: Int32 {
     case messageMenu
     case messageField
     case appFont
+    case avatarCorners
+}
+
+/// The shape of an avatar with these corners, for the settings.
+private func solarAvatarCornersPreviewImage(theme: PresentationTheme, corners: Int) -> UIImage? {
+    return generateImage(CGSize(width: 30.0, height: 30.0), rotatedContext: { size, context in
+        context.clear(CGRect(origin: CGPoint(), size: size))
+        context.setFillColor(theme.list.itemAccentColor.cgColor)
+        context.addPath(SolarAvatarShape.previewPath(in: CGRect(origin: CGPoint(), size: size), corners: corners))
+        context.fillPath()
+    })
 }
 
 private enum SolarAppearanceEntry: ItemListNodeEntry {
@@ -1929,6 +1943,12 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case appFontOption(SolarAppFont, Bool)
     case appFontFooter
 
+    case avatarCornersHeader
+    case avatarCornersValue(Int)
+    case avatarCornersSlider(Int)
+    case singleCornerRadius(Bool)
+    case avatarCornersFooter
+
     var section: ItemListSectionId {
         switch self {
         case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst, .hideAllChatsFolder, .rememberLastSeen, .unlimitedRecentStickers, .localFolders, .displayFooter:
@@ -1949,6 +1969,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.messageField.rawValue
         case .appFontHeader, .appFontOption, .appFontFooter:
             return SolarAppearanceSection.appFont.rawValue
+        case .avatarCornersHeader, .avatarCornersValue, .avatarCornersSlider, .singleCornerRadius, .avatarCornersFooter:
+            return SolarAppearanceSection.avatarCorners.rawValue
         }
     }
 
@@ -2011,6 +2033,11 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .appFontHeader: return 90
         case let .appFontOption(font, _): return 91 + Int32(font.rawValue)
         case .appFontFooter: return 99
+        case .avatarCornersHeader: return 100
+        case .avatarCornersValue: return 101
+        case .avatarCornersSlider: return 102
+        case .singleCornerRadius: return 103
+        case .avatarCornersFooter: return 104
         }
     }
 
@@ -2154,6 +2181,25 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: title, titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setAppFont(font) })
         case .appFontFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Новый шрифт появится после перезапуска приложения.")), sectionId: self.section)
+
+        case .avatarCornersHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Углы аватаров").uppercased(), sectionId: self.section)
+        case let .avatarCornersValue(corners):
+            let title: String
+            if corners <= 0 {
+                title = solarText("Квадрат")
+            } else if corners >= SolarAvatarShape.circleCorners {
+                title = solarText("Круг")
+            } else {
+                title = "\(corners)"
+            }
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: solarAvatarCornersPreviewImage(theme: presentationData.theme, corners: corners), title: title, label: "", sectionId: self.section, style: .blocks, disclosureStyle: .none, action: nil)
+        case let .avatarCornersSlider(corners):
+            return BubbleSettingsRadiusItem(theme: presentationData.theme, value: max(0, min(SolarAvatarShape.circleCorners, corners)), displayIcons: false, sectionId: self.section, updated: { arguments.setAvatarCorners($0) }, valueCount: SolarAvatarShape.circleCorners + 1, firstValue: 0, valueStep: 1, markPositions: false)
+        case let .singleCornerRadius(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Одинаковые углы"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.singleCornerRadius, $0) })
+        case .avatarCornersFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("У форумов будет такая же форма аватара, как у чатов.") + "\n\n" + solarText("Новая форма аватаров появится после перезапуска приложения.")), sectionId: self.section)
         }
     }
 }
@@ -2171,6 +2217,9 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
         },
         setAppFont: { font in
             SolarSettingsStore.shared.update { s in s.appFont = font }
+        },
+        setAvatarCorners: { corners in
+            SolarSettingsStore.shared.update { s in s.avatarCorners = corners }
         }
     )
 
@@ -2244,7 +2293,12 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .appFontOption(.rounded, settings.appFont == .rounded),
             .appFontOption(.serif, settings.appFont == .serif),
             .appFontOption(.monospaced, settings.appFont == .monospaced),
-            .appFontFooter
+            .appFontFooter,
+            .avatarCornersHeader,
+            .avatarCornersValue(settings.avatarCorners),
+            .avatarCornersSlider(settings.avatarCorners),
+            .singleCornerRadius(settings.singleCornerRadius),
+            .avatarCornersFooter
         ]
 
         return (

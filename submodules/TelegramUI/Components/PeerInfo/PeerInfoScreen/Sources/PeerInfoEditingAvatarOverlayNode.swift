@@ -70,7 +70,7 @@ final class PeerInfoEditingAvatarOverlayNode: ASDisplayNode {
         let transition = ContainedViewLayoutTransition.animated(duration: 0.2, curve: .linear)
         
         let clipStyle: AvatarNodeClipStyle
-        if case let .channel(channel) = peer, channel.isForumOrMonoForum {
+        if case let .channel(channel) = peer, channel.isForumOrMonoForum, !SolarAvatarShape.usesSameShapeForForums {
             clipStyle = .roundedRect
         } else {
             clipStyle = .round
@@ -131,7 +131,11 @@ final class PeerInfoEditingAvatarOverlayNode: ASDisplayNode {
             if !overlayHidden && self.updatingAvatarOverlay.image == nil {
                 switch clipStyle {
                 case .round:
-                    self.updatingAvatarOverlay.image = generateFilledCircleImage(diameter: avatarSize, color: UIColor(white: 0.0, alpha: 0.4), backgroundColor: nil)
+                    self.updatingAvatarOverlay.image = generateImage(CGSize(width: avatarSize, height: avatarSize), rotatedContext: { size, context in
+                        context.clear(CGRect(origin: CGPoint(), size: size))
+                        context.setFillColor(UIColor(white: 0.0, alpha: 0.4).cgColor)
+                        SolarAvatarShape.fill(in: CGRect(origin: CGPoint(), size: size), context: context)
+                    })
                 case .roundedRect:
                     self.updatingAvatarOverlay.image = generateFilledRoundedRectImage(size: CGSize(width: avatarSize, height: avatarSize), cornerRadius: avatarSize * 0.25, color: UIColor(white: 0.0, alpha: 0.4), backgroundColor: nil)
                 default:

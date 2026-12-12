@@ -579,7 +579,7 @@ final class AvatarComponent: Component {
                 }
                 
                 avatarNode.frame = CGRect(origin: CGPoint(), size: availableSize)
-                avatarNode.setPeer(context: component.context, theme: theme, peer: component.peer, emptyColor: theme.list.mediaPlaceholderColor, synchronousLoad: true)
+                avatarNode.setPeer(context: component.context, theme: theme, peer: component.peer, emptyColor: theme.list.mediaPlaceholderColor, clipStyle: .circle, synchronousLoad: true)
             }
 
             if let badge = component.badge {

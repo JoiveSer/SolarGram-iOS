@@ -22,7 +22,7 @@ import GlassBackgroundComponent
 private let normalFont = avatarPlaceholderFont(size: 16.0)
 private let smallFont = avatarPlaceholderFont(size: 12.0)
 
-public final class ChatAvatarNavigationNode: ASDisplayNode {
+public final class ChatAvatarNavigationNode: ASDisplayNode, SolarAvatarButtonNode {
     private var context: AccountContext?
     
     private let containerNode: ContextControllerSourceNode
@@ -81,6 +81,14 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
         
         self.containerNode.frame = CGRect(origin: CGPoint(), size: CGSize(width: 44.0, height: 44.0))
         self.avatarNode.frame = self.containerNode.bounds.insetBy(dx: 3.0, dy: 3.0)
+    }
+    
+    /// Concentric with the avatar's corners, 3 points inside the button.
+    public var solarGlassCornerRadius: CGFloat? {
+        if SolarAvatarShape.cornerFraction == nil {
+            return nil
+        }
+        return SolarAvatarShape.cornerRadius(side: 44.0 - 3.0 * 2.0) + 3.0
     }
     
     deinit {
@@ -326,7 +334,8 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
                     colors: AvatarStoryIndicatorComponent.Colors(theme: theme),
                     activeLineWidth: 1.0,
                     inactiveLineWidth: 1.0,
-                    counters: nil
+                    counters: nil,
+                    followsAvatarShape: true
                 )),
                 environment: {},
                 containerSize: self.avatarNode.bounds.insetBy(dx: 2.0, dy: 2.0).size
@@ -403,7 +412,7 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
         self.avatarVideoNode?.updateVisibility(isVisible)
       
         if let videoNode = self.avatarVideoNode {
-            videoNode.updateLayout(size: self.avatarNode.frame.size, cornerRadius: self.avatarNode.frame.size.width / 2.0, transition: .immediate)
+            videoNode.updateLayout(size: self.avatarNode.frame.size, cornerRadius: SolarAvatarShape.cornerRadius(side: self.avatarNode.frame.size.width), transition: .immediate)
             videoNode.frame = self.avatarNode.bounds
         }
     }

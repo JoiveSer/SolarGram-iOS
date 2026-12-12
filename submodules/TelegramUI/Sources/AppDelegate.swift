@@ -362,6 +362,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         case .monospaced:
             Font.solarAppDesign = .monospace
         }
+        // Before the first avatar is drawn: avatars are cached as images of their shape.
+        SolarAvatarShape.configure(corners: SolarSettingsStore.shared.snapshot.avatarCorners, usesSameShapeForForums: SolarSettingsStore.shared.snapshot.singleCornerRadius)
         
         let _ = voipTokenPromise.get().start(next: { token in
             self.voipDeviceToken.set(.single(token))

@@ -94,8 +94,8 @@ final class ShareScreenPeerComponent: Component {
             let frame = CGRect(x: floor((availableSize.width - diameter) * 0.5), y: 4.0, width: diameter, height: diameter)
             let isCommunity: Bool
             if case .community = component.peer { isCommunity = true } else { isCommunity = false }
-            let isMonoforum = component.peer?._asPeer().isMonoForum == true
-            let isForum = !isMonoforum && (component.peer?._asPeer().isForumOrMonoForum == true || isCommunity)
+            let isMonoforum = component.peer?._asPeer().isMonoForum == true && !SolarAvatarShape.usesSameShapeForForums
+            let isForum = !isMonoforum && (component.peer?._asPeer().isForumOrMonoForum == true && !SolarAvatarShape.usesSameShapeForForums || isCommunity)
             self.communityShadow.isHidden = !isCommunity
             if isCommunity, let image = shareScreenCommunityShadowImage {
                 if self.communityShadow.image !== image {
@@ -122,7 +122,7 @@ final class ShareScreenPeerComponent: Component {
             // Use the scaled avatar's radius plus the inset to the ring's outer
             // edge, so the two rounded rectangles have concentric corners.
             let selectedAvatarInset = diameter * (1.0 - selectedAvatarScale) * 0.5
-            self.ring.layer.cornerRadius = isForum ? floor(diameter * 0.25) * selectedAvatarScale + selectedAvatarInset : diameter * 0.5
+            self.ring.layer.cornerRadius = isForum ? floor(diameter * 0.25) * selectedAvatarScale + selectedAvatarInset : SolarAvatarShape.cornerRadius(side: diameter) * selectedAvatarScale + selectedAvatarInset
             self.ring.layer.borderWidth = isMonoforum ? 0.0 : 2.0
             if self.bubbleRing.superview == nil { self.ring.addSubview(self.bubbleRing) }
             self.bubbleRing.isHidden = !isMonoforum

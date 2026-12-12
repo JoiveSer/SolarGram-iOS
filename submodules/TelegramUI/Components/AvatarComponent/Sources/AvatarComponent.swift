@@ -67,6 +67,8 @@ private final class AvatarComponentImageLayer: SimpleLayer {
 public final class AvatarComponent: Component {
     public enum ClipStyle {
         case round
+        /// A circle whatever SolarGram's settings say (`AvatarNodeClipStyle.circle`).
+        case circle
         case roundedRect
     }
 
@@ -210,7 +212,9 @@ public final class AvatarComponent: Component {
 
             var clipStyle: AvatarNodeClipStyle = .round
             if case .roundedRect = component.clipStyle {
-                clipStyle = .roundedRect
+                clipStyle = solarAvatarClipStyle(peer: component.peer, clipStyle: .roundedRect)
+            } else if case .circle = component.clipStyle {
+                clipStyle = .circle
             }
 
             // `AvatarNode.frame`: only a new size lays the content out again, and it redraws the placeholder.

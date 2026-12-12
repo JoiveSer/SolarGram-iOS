@@ -88,6 +88,7 @@ public final class PremiumPeerShortcutComponent: Component {
                 context: component.context,
                 theme: component.context.sharedContext.currentPresentationData.with({ $0 }).theme,
                 peer: component.peer,
+                clipStyle: .circle,
                 synchronousLoad: true
             )
             

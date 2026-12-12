@@ -48,7 +48,8 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     
     private var isFirstAvatarLoading = true
     var item: PeerInfoAvatarListItem?
-    /// The avatar's corner radius over its side, as last laid out: 0.5 round, 0.25 a forum's rounded square.
+    /// The avatar's corner radius over its side, as last laid out: 0.5 round, 0.25 a forum's rounded square, or what
+    /// SolarGram's settings make of them.
     private(set) var cornerFraction: CGFloat = 0.5
     
     private let playbackStartDisposable = MetaDisposable()
@@ -191,7 +192,7 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             colors: colors,
             lineWidth: 3.0,
             inactiveLineWidth: 1.5,
-            forceRoundedRect: isForum
+            forceRoundedRect: isForum && !SolarAvatarShape.usesSameShapeForForums
         ), transition: ComponentTransition(transition))
     }
     
@@ -405,14 +406,11 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             }
             
             var isForum = false
-            let avatarCornerRadius: CGFloat
             if case let .channel(channel) = peer, channel.isForumOrMonoForum {
-                avatarCornerRadius = floor(avatarSize * 0.25)
                 isForum = true
-            } else {
-                avatarCornerRadius = avatarSize / 2.0
             }
-            self.cornerFraction = isForum ? 0.25 : 0.5
+            let avatarCornerRadius: CGFloat = SolarAvatarShape.cornerRadius(side: avatarSize, isForum: isForum)
+            self.cornerFraction = SolarAvatarShape.chatCornerFraction(isForum: isForum)
             if self.avatarNode.layer.cornerRadius != 0.0 {
                 ContainedViewLayoutTransition.animated(duration: 0.3, curve: .easeInOut).updateCornerRadius(layer: self.avatarNode.contentNode.layer, cornerRadius: avatarCornerRadius)
             } else {
@@ -525,10 +523,10 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
                             self.videoNode = videoNode
                             
                             let maskPath: UIBezierPath
-                            if isForum {
+                            if isForum && !SolarAvatarShape.usesSameShapeForForums {
                                 maskPath = UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: self.avatarNode.frame.size), cornerRadius: avatarCornerRadius)
                             } else {
-                                maskPath = UIBezierPath(ovalIn: CGRect(origin: CGPoint(), size: self.avatarNode.frame.size))
+                                maskPath = UIBezierPath(cgPath: SolarAvatarShape.path(in: CGRect(origin: CGPoint(), size: self.avatarNode.frame.size)))
                             }
                             let shape = CAShapeLayer()
                             shape.path = maskPath.cgPath

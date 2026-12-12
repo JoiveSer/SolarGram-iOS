@@ -171,7 +171,7 @@ final class CameraCodeResultComponent: Component {
             let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
             
             let avatarSize = CGSize(width: 30.0, height: 30.0)
-            self.avatarNode.setPeer(context: component.context, theme: presentationData.theme, peer: component.peer)
+            self.avatarNode.setPeer(context: component.context, theme: presentationData.theme, peer: component.peer, clipStyle: .circle)
             self.avatarNode.frame = CGRect(origin: CGPoint(x: 12.0, y: floorToScreenPixels((backgroundSize.height - avatarSize.height) / 2.0)), size: avatarSize)
             
             let titleSize = self.title.update(

@@ -1922,7 +1922,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
         }
                 
-        let avatarCornerRadius: CGFloat = isForum ? floor(avatarSize * 0.25) : avatarSize / 2.0
+        var avatarCornerRadius: CGFloat = SolarAvatarShape.cornerRadius(side: avatarSize, isForum: isForum)
+        if SolarAvatarShape.cornerFraction != nil {
+            // Never the 0 of the expanded photo, even for a square: the photo is put away when this radius changes. In
+            // halves of a point, as the layer's value is compared with it.
+            avatarCornerRadius = max(0.5, floor(avatarCornerRadius * 2.0) / 2.0)
+        }
  
         if self.isAvatarExpanded {
             self.avatarListNode.listContainerNode.isHidden = false

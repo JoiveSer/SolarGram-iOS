@@ -784,7 +784,7 @@ private final class ChannelItemComponent: Component {
                         context.saveGState()
                         
                         let rect1 = CGRect(origin: CGPoint(x: size.width - avatarSize.width, y: 0.0), size: avatarSize)
-                        context.addEllipse(in: rect1)
+                        context.addPath(SolarAvatarShape.path(in: rect1))
                         context.clip()
                         
                         context.setFillColor(color.cgColor)
@@ -793,14 +793,14 @@ private final class ChannelItemComponent: Component {
                         context.restoreGState()
                         
                         context.setBlendMode(.clear)
-                        context.fillEllipse(in: CGRect(origin: CGPoint(x: size.width - avatarSize.width - 12.0, y: -2.0), size: CGSize(width: avatarSize.width + 4.0, height: avatarSize.height + 4.0)))
+                        SolarAvatarShape.fill(in: CGRect(origin: CGPoint(x: size.width - avatarSize.width - 10.0, y: 0.0), size: avatarSize), outset: 2.0, context: context)
                         
                         context.setBlendMode(.normal)
                         
                         context.saveGState()
                         
                         let rect2 = CGRect(origin: CGPoint(x: size.width - avatarSize.width - 10.0, y: 0.0), size: avatarSize)
-                        context.addEllipse(in: rect2)
+                        context.addPath(SolarAvatarShape.path(in: rect2))
                         context.clip()
                         
                         context.setFillColor(color.cgColor)
@@ -809,7 +809,7 @@ private final class ChannelItemComponent: Component {
                         context.restoreGState()
                         
                         context.setBlendMode(.clear)
-                        context.fillEllipse(in: CGRect(origin: CGPoint(x: size.width - avatarSize.width - 22.0, y: -2.0), size: CGSize(width: avatarSize.width + 4.0, height: avatarSize.height + 4.0)))
+                        SolarAvatarShape.fill(in: CGRect(origin: CGPoint(x: size.width - avatarSize.width - 20.0, y: 0.0), size: avatarSize), outset: 2.0, context: context)
                     })
                     self.circlesView.image = image
                 }

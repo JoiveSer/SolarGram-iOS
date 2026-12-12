@@ -976,7 +976,8 @@ private final class TooltipScreenNode: ViewControllerTracingNode {
                         colors: AvatarStoryIndicatorComponent.Colors(theme: defaultDarkPresentationTheme),
                         activeLineWidth: 1.0 + UIScreenPixel,
                         inactiveLineWidth: 1.0 + UIScreenPixel,
-                        counters: nil
+                        counters: nil,
+                        followsAvatarShape: true
                     )),
                     environment: {},
                     containerSize: indicatorFrame.size
