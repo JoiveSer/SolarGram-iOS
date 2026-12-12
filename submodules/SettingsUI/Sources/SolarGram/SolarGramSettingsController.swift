@@ -1358,6 +1358,7 @@ private final class SolarExclusivesArguments {
     let toggle: (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void
     let updateDuressPinDraft: (String) -> Void
     let saveDuressPin: () -> Void
+    let selectDuressAction: () -> Void
     let resetDecoyMode: () -> Void
     let openStreaksManager: () -> Void
     let openRadar: () -> Void
@@ -1371,6 +1372,7 @@ private final class SolarExclusivesArguments {
         toggle: @escaping (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void,
         updateDuressPinDraft: @escaping (String) -> Void,
         saveDuressPin: @escaping () -> Void,
+        selectDuressAction: @escaping () -> Void,
         resetDecoyMode: @escaping () -> Void,
         openStreaksManager: @escaping () -> Void,
         openRadar: @escaping () -> Void,
@@ -1383,6 +1385,7 @@ private final class SolarExclusivesArguments {
         self.toggle = toggle
         self.updateDuressPinDraft = updateDuressPinDraft
         self.saveDuressPin = saveDuressPin
+        self.selectDuressAction = selectDuressAction
         self.resetDecoyMode = resetDecoyMode
         self.openStreaksManager = openStreaksManager
         self.openRadar = openRadar
@@ -1418,8 +1421,9 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
     case duressEnabled(Bool)
     case duressPinInput(String, Bool)
     case saveDuressPin
+    case duressAction(SolarDuressAction)
     case resetDecoy(Bool)
-    case duressFooter
+    case duressFooter(SolarDuressAction)
 
     case hiddenHeader
     case hiddenRevealed(Bool)
@@ -1429,7 +1433,7 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
         switch self {
         case .modulesHeader, .chatStreaks, .openStreaksManager, .activityRadar, .presenceOnlineAlerts, .radarWatchedList, .openRadar, .storyAutoHide, .storyHideList, .storyFeedHideList, .channelAutoBan, .autoBanList:
             return SolarExclusivesSection.modules.rawValue
-        case .duressHeader, .duressEnabled, .duressPinInput, .saveDuressPin, .resetDecoy, .duressFooter:
+        case .duressHeader, .duressEnabled, .duressPinInput, .saveDuressPin, .duressAction, .resetDecoy, .duressFooter:
             return SolarExclusivesSection.duress.rawValue
         case .hiddenHeader, .hiddenRevealed, .hiddenChatsList:
             return SolarExclusivesSection.hiddenChats.rawValue
@@ -1454,8 +1458,9 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
         case .duressEnabled: return 21
         case .duressPinInput: return 22
         case .saveDuressPin: return 23
-        case .resetDecoy: return 24
-        case .duressFooter: return 25
+        case .duressAction: return 24
+        case .resetDecoy: return 25
+        case .duressFooter: return 26
         case .hiddenHeader: return 40
         case .hiddenRevealed: return 41
         case .hiddenChatsList: return 42
@@ -1515,14 +1520,23 @@ private enum SolarExclusivesEntry: ItemListNodeEntry {
             )
         case .saveDuressPin:
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Сохранить экстренный PIN-код"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.saveDuressPin() })
+        case let .duressAction(action):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Что делает экстренный PIN-код"), label: action.title, labelStyle: .multilineDetailText, sectionId: self.section, style: .blocks, disclosureStyle: .arrow, action: { arguments.selectDuressAction() })
         case let .resetDecoy(isActive):
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: isActive ? solarText("Выключить ложный режим") : solarText("Ложный режим выключен"), kind: isActive ? .destructive : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                 if isActive {
                     arguments.resetDecoyMode()
                 }
             })
-        case .duressFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Если ввести экстренный PIN-код на экране блокировки, откроется ложный режим: все чаты скрыты, пока не введён настоящий код-пароль.")), sectionId: self.section)
+        case let .duressFooter(action):
+            let text: String
+            switch action {
+            case .decoy:
+                text = solarText("Если ввести экстренный PIN-код на экране блокировки, откроется ложный режим: все чаты скрыты, пока не введён настоящий код-пароль.")
+            case .eraseData:
+                text = solarText("Если ввести экстренный PIN-код на экране блокировки, с этого устройства сотрутся архив удалённых и изменённых сообщений, журнал активности, отметки о прочтении и недавние чаты, а приложение закроется. Аккаунты и обычные чаты останутся.")
+            }
+            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
 
         case .hiddenHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("СКРЫТЫЕ ЧАТЫ"), sectionId: self.section)
@@ -1566,6 +1580,43 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
             _ = pinAtomic.swap("")
             pinPromise.set("")
             presentUndo(.succeed(text: solarText("Экстренный PIN-код сохранён"), timeout: nil, customUndoText: nil))
+        },
+        selectDuressAction: {
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            let confirmErasing: () -> Void = {
+                controllerBox.controller?.present(textAlertController(
+                    context: context,
+                    title: solarText("Стирать данные?"),
+                    text: solarText("Когда вы введёте экстренный PIN-код на экране блокировки, приложение без вопросов сотрёт архив сообщений, журнал активности, отметки о прочтении и недавние чаты, а затем закроется. Вернуть стёртое нельзя."),
+                    actions: [
+                        TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+                        TextAlertAction(type: .destructiveAction, title: solarText("Стирать"), action: {
+                            SolarSettingsStore.shared.update { s in s.duressAction = .eraseData }
+                        })
+                    ]
+                ), in: .window(.root))
+            }
+            let sheet = ActionSheetController(presentationData: presentationData)
+            let items: [ActionSheetItem] = SolarDuressAction.allCases.map { (action: SolarDuressAction) -> ActionSheetItem in
+                return ActionSheetButtonItem(title: action.title, color: action == .eraseData ? .destructive : .accent, action: { [weak sheet] in
+                    sheet?.dismissAnimated()
+                    switch action {
+                    case .decoy:
+                        SolarSettingsStore.shared.update { s in s.duressAction = .decoy }
+                    case .eraseData:
+                        confirmErasing()
+                    }
+                })
+            }
+            sheet.setItemGroups([
+                ActionSheetItemGroup(items: items),
+                ActionSheetItemGroup(items: [
+                    ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak sheet] in
+                        sheet?.dismissAnimated()
+                    })
+                ])
+            ])
+            controllerBox.controller?.present(sheet, in: .window(.root))
         },
         resetDecoyMode: {
             SolarSettingsStore.shared.update { s in s.decoyModeActive = false }
@@ -1659,8 +1710,9 @@ public func solarExclusivesController(context: AccountContext) -> ViewController
             .duressEnabled(settings.duressPasscodeEnabled),
             .duressPinInput(pinDraft, !settings.duressPinHash.isEmpty),
             .saveDuressPin,
+            .duressAction(settings.duressAction),
             .resetDecoy(settings.decoyModeActive),
-            .duressFooter,
+            .duressFooter(settings.duressAction),
             .hiddenHeader,
             .hiddenRevealed(settings.hiddenChatsRevealed),
             .hiddenChatsList(settings.hiddenChatIds.count)

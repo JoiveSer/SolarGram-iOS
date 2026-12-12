@@ -19,8 +19,10 @@ public final class SolarRecentChatsStore: @unchecked Sendable {
     public init() {
     }
 
+    private static let storageKeyPrefix = "solargram.recent-chats."
+
     private func storageKey(accountPeerId: EnginePeer.Id) -> String {
-        return "solargram.recent-chats.\(accountPeerId.toInt64())"
+        return "\(SolarRecentChatsStore.storageKeyPrefix)\(accountPeerId.toInt64())"
     }
 
     private func load(accountPeerId: EnginePeer.Id) -> [Int64] {
@@ -64,6 +66,15 @@ public final class SolarRecentChatsStore: @unchecked Sendable {
     public func clear(accountPeerId: EnginePeer.Id) {
         self.lock.lock()
         self.defaults.removeObject(forKey: self.storageKey(accountPeerId: accountPeerId))
+        self.lock.unlock()
+        self.versionPromise.set(0)
+    }
+
+    public func clearAll() {
+        self.lock.lock()
+        for key in self.defaults.dictionaryRepresentation().keys where key.hasPrefix(SolarRecentChatsStore.storageKeyPrefix) {
+            self.defaults.removeObject(forKey: key)
+        }
         self.lock.unlock()
         self.versionPromise.set(0)
     }

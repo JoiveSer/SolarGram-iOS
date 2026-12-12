@@ -17,6 +17,19 @@ public enum SolarDeletedSaveMode: Int, Codable, Equatable, Sendable, CaseIterabl
     }
 }
 
+/// What the emergency PIN does on the lock screen.
+public enum SolarDuressAction: Int, Codable, Equatable, Sendable, CaseIterable {
+    case decoy = 0
+    case eraseData = 1
+
+    public var title: String {
+        switch self {
+        case .decoy: return solarText("Открывает ложный режим без чатов")
+        case .eraseData: return solarText("Стирает данные и закрывает приложение")
+        }
+    }
+}
+
 public enum SolarPeerIdDisplayMode: Int, Codable, Equatable, Sendable, CaseIterable {
     case hidden = 0
     case botApi = 1
@@ -187,6 +200,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var rememberRecentChats: Bool
     public var useScheduledMessages: Bool
     public var onlineBlink: Bool
+    public var duressAction: SolarDuressAction
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -301,7 +315,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideChannelBottomButton: false,
         rememberRecentChats: false,
         useScheduledMessages: false,
-        onlineBlink: false
+        onlineBlink: false,
+        duressAction: .decoy
     )
 
     public init(
@@ -417,7 +432,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideChannelBottomButton: Bool = false,
         rememberRecentChats: Bool = false,
         useScheduledMessages: Bool = false,
-        onlineBlink: Bool = false
+        onlineBlink: Bool = false,
+        duressAction: SolarDuressAction = .decoy
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -532,6 +548,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.rememberRecentChats = rememberRecentChats
         self.useScheduledMessages = useScheduledMessages
         self.onlineBlink = onlineBlink
+        self.duressAction = duressAction
     }
 
     public init(from decoder: Decoder) throws {
@@ -654,6 +671,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
         self.useScheduledMessages = try c.decodeIfPresent(Bool.self, forKey: .useScheduledMessages) ?? d.useScheduledMessages
         self.onlineBlink = try c.decodeIfPresent(Bool.self, forKey: .onlineBlink) ?? d.onlineBlink
+        // An unreadable value must never mean "erase".
+        self.duressAction = (try? c.decodeIfPresent(SolarDuressAction.self, forKey: .duressAction)) ?? .decoy
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.
@@ -930,7 +949,12 @@ public final class SolarSettingsStore: @unchecked Sendable {
             return false
         }
         self.update { current in
+            let duressAction = current.duressAction
             current = decoded
+            // Erasing is confirmed in the settings, so a backup cannot turn it on.
+            if duressAction != .eraseData {
+                current.duressAction = .decoy
+            }
         }
         return true
     }

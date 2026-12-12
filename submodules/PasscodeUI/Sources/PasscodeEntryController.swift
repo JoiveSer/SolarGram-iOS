@@ -231,7 +231,7 @@ public final class PasscodeEntryController: ViewController {
 
     private func verifyCode(_ code: String) {
         guard !self.checkingCode, self.authenticationLifecycle.canAuthenticate else { return }
-        if self.authenticated == nil && SolarDuressSecurity.checkDuressPin(code) {
+        if self.authenticated == nil && SolarDuressSecurity.matchedAction(code) == .decoy {
             SolarSettingsStore.shared.update { $0.decoyModeActive = true }
             if self.completed != nil {
                 self.finishAuthentication(.success(nil))
@@ -287,6 +287,12 @@ public final class PasscodeEntryController: ViewController {
                 case let .failure(error):
                     switch error as? PasscodeError ?? .unavailable {
                     case .invalidCode:
+                        // Erasing needs a code that is certainly not the real passcode, and it works only on the lock screen of the app.
+                        if self.authenticated == nil && self.completed == nil && self.applicationBindings.isMainApp && SolarDuressSecurity.matchedAction(code) == .eraseData {
+                            self.controllerNode.isUserInteractionEnabled = false
+                            SolarDuressEraser.shared.eraseAndExit()
+                            return
+                        }
                         self.controllerNode.animateError()
                         self.controllerNode.announceIncorrectPasscode()
                         self.refreshCredentialCooldown()

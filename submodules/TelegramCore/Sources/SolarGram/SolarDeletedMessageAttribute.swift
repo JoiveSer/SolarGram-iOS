@@ -69,11 +69,19 @@ func solarPurgeExpiredSessionMessages(postbox: Postbox) -> Signal<Void, NoError>
     guard !pendingIds.isEmpty else {
         return .complete()
     }
+    return solarDeleteRetainedMessages(postbox: postbox, refs: pendingIds)
+}
+
+/// Deletes messages on this device only: the server has deleted them already.
+func solarDeleteRetainedMessages(postbox: Postbox, refs: [SolarPendingSessionMessageRef]) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Void in
         var idsToDelete: [MessageId] = []
-        for entry in pendingIds {
+        for entry in refs {
             let messageId = MessageId(peerId: PeerId(entry.peerId), namespace: entry.namespace, id: entry.messageId)
-            if let message = transaction.getMessage(messageId), message.solarIsExpiredSessionOnly {
+            guard let message = transaction.getMessage(messageId) else {
+                continue
+            }
+            if message.solarIsExpiredSessionOnly || (entry.sessionId == SolarMessageVault.erasedSessionId && message.solarIsDeleted) {
                 idsToDelete.append(messageId)
             }
         }
