@@ -184,6 +184,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var streamerHideFromCapture: Bool
     public var simpleReplies: Bool
     public var hideChannelBottomButton: Bool
+    public var showMessageDetailsInContextMenu: Bool
     public var rememberRecentChats: Bool
 
     public static let `default` = SolarSettings(
@@ -297,6 +298,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         streamerHideFromCapture: true,
         simpleReplies: false,
         hideChannelBottomButton: false,
+        showMessageDetailsInContextMenu: true,
         rememberRecentChats: false
     )
 
@@ -411,6 +413,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         streamerHideFromCapture: Bool = true,
         simpleReplies: Bool = false,
         hideChannelBottomButton: Bool = false,
+        showMessageDetailsInContextMenu: Bool = true,
         rememberRecentChats: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
@@ -523,6 +526,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.streamerHideFromCapture = streamerHideFromCapture
         self.simpleReplies = simpleReplies
         self.hideChannelBottomButton = hideChannelBottomButton
+        self.showMessageDetailsInContextMenu = showMessageDetailsInContextMenu
         self.rememberRecentChats = rememberRecentChats
     }
 
@@ -643,6 +647,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.streamerHideFromCapture = try c.decodeIfPresent(Bool.self, forKey: .streamerHideFromCapture) ?? d.streamerHideFromCapture
         self.simpleReplies = try c.decodeIfPresent(Bool.self, forKey: .simpleReplies) ?? d.simpleReplies
         self.hideChannelBottomButton = try c.decodeIfPresent(Bool.self, forKey: .hideChannelBottomButton) ?? d.hideChannelBottomButton
+        self.showMessageDetailsInContextMenu = try c.decodeIfPresent(Bool.self, forKey: .showMessageDetailsInContextMenu) ?? d.showMessageDetailsInContextMenu
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
     }
 

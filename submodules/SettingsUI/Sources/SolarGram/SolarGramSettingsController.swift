@@ -1854,6 +1854,7 @@ private enum SolarAppearanceSection: Int32 {
     case confirmations
     case reactions
     case translation
+    case messageMenu
 }
 
 private enum SolarAppearanceEntry: ItemListNodeEntry {
@@ -1901,6 +1902,9 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case confirmVoice(Bool)
     case confirmRound(Bool)
 
+    case messageMenuHeader
+    case menuMessageDetails(Bool)
+
     var section: ItemListSectionId {
         switch self {
         case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst, .hideAllChatsFolder, .rememberLastSeen, .unlimitedRecentStickers, .localFolders, .displayFooter:
@@ -1915,6 +1919,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.peerIdFormat.rawValue
         case .confirmHeader, .confirmStickers, .confirmGif, .confirmVoice, .confirmRound:
             return SolarAppearanceSection.confirmations.rawValue
+        case .messageMenuHeader, .menuMessageDetails:
+            return SolarAppearanceSection.messageMenu.rawValue
         }
     }
 
@@ -1958,6 +1964,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .confirmGif: return 32
         case .confirmVoice: return 33
         case .confirmRound: return 34
+        case .messageMenuHeader: return 60
+        case .menuMessageDetails: return 61
         }
     }
 
@@ -2049,6 +2057,11 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Голосовых сообщений"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.voiceConfirmation, $0) })
         case let .confirmRound(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Видеосообщений"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.roundConfirmation, $0) })
+
+        case .messageMenuHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Меню сообщения").uppercased(), sectionId: self.section)
+        case let .menuMessageDetails(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Детали сообщения"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showMessageDetailsInContextMenu, $0) })
         }
     }
 }
@@ -2114,7 +2127,9 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .translationTelegram(settings.translationProvider == .telegram),
             .translationSystem(settings.translationProvider == .system),
             .translationGoogle(settings.translationProvider == .google),
-            .translationFooter
+            .translationFooter,
+            .messageMenuHeader,
+            .menuMessageDetails(settings.showMessageDetailsInContextMenu)
         ]
 
         return (

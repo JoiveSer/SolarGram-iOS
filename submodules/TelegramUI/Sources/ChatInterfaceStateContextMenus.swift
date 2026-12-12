@@ -2658,54 +2658,14 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
 
-            actions.append(.action(ContextMenuActionItem(text: solarText("Детали сообщения"), icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
-            }, action: { c, _ in
-                c?.dismiss(completion: {
-                    let df = DateFormatter()
-                    df.dateFormat = "dd.MM.yyyy HH:mm:ss"
-                    let sentStr = df.string(from: Date(timeIntervalSince1970: TimeInterval(message.timestamp)))
-                    var lines: [String] = [
-                        "Message ID: \(message.id.id)",
-                        "Chat Peer ID: \(context.engine.peers.solarFormatPeerIdText(peerId: message.id.peerId))",
-                        "Raw Peer ID: \(message.id.peerId.id._internalGetInt64Value())"
-                    ]
-                    if let author = message.author {
-                        lines.append("Sender ID: \(author.id.id._internalGetInt64Value())")
-                    }
-                    lines.append(solarText("Дата: %@", "\(sentStr)"))
-                    for attr in message.attributes {
-                        if let edited = attr as? EditedMessageAttribute {
-                            lines.append(solarText("Изменено: %@", "\(df.string(from: Date(timeIntervalSince1970: TimeInterval(edited.date))))"))
-                        }
-                    }
-                    if !message.flags.contains(.Incoming) {
-                        let readMarks = SolarReadMarkStore.shared
-                        if let date = readMarks.historyReadDate(accountPeerId: context.account.peerId, messageId: message.id) {
-                            lines.append(solarText("Прочитано: %@", df.string(from: Date(timeIntervalSince1970: TimeInterval(date)))))
-                        }
-                        if let date = readMarks.contentsReadDate(accountPeerId: context.account.peerId, messageId: message.id) {
-                            lines.append(solarText("Просмотрено / прослушано: %@", df.string(from: Date(timeIntervalSince1970: TimeInterval(date)))))
-                        }
-                    }
-                    if message.isCopyProtected() {
-                        lines.append(solarText("Пересылка запрещена"))
-                    }
-                    let details = lines.joined(separator: "\n")
-                    controllerInteraction.presentController(textAlertController(
-                        context: context,
-                        title: solarText("Детали сообщения"),
-                        text: details,
-                        actions: [
-                            TextAlertAction(type: .defaultAction, title: solarText("Копировать"), action: {
-                                UIPasteboard.general.string = details
-                            }),
-                            TextAlertAction(type: .genericAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})
-                        ],
-                        actionLayout: .vertical
-                    ), nil)
-                })
-            })))
+            if solarSettings.showMessageDetailsInContextMenu {
+                actions.append(.action(ContextMenuActionItem(text: solarText("Детали сообщения"), icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
+                }, action: { c, _ in
+                    let detailItems = solarMessageDetailsMenuItems(context: context, message: message, controllerInteraction: controllerInteraction)
+                    c?.pushItems(items: .single(ContextController.Items(content: .list(detailItems))))
+                })))
+            }
         }
         
         return ContextController.Items(content: .list(actions), tip: nil)
