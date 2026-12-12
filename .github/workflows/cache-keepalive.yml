@@ -1,0 +1,55 @@
+name: Cache Keepalive (iOS)
+
+on:
+  schedule:
+    # GitHub drops a cache that nobody read for 7 days, so they are read every 3 days.
+    - cron: '27 3 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    name: Refresh the Bazel cache
+    # The runner and the two folders are those of solargram-ios.yml: a cache is found only by the same paths.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - name: Restore Bazel cache
+        id: bazel-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ github.workspace }}/.solargram-bazel-cache
+            /private/var/tmp/solargram-bazel-repo-cache
+          key: solargram-bazel-xcode27-release_arm64-keepalive
+          restore-keys: solargram-bazel-xcode27-release_arm64-
+
+      - name: Report what was refreshed
+        env:
+          CACHE: ${{ steps.bazel-cache.outputs.cache-matched-key }}
+        run: |
+          if [ -n "$CACHE" ]; then echo "Refreshed $CACHE"; else echo "::warning::There is no Bazel cache for this branch."; fi
+
+  branches:
+    name: Refresh the caches of the other branches
+    # A run sees the caches of its own branch and of the default one only, so every branch that has any gets a run.
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start this workflow on every branch with a cache
+        run: |
+          gh api --paginate "repos/$GH_REPO/actions/caches?per_page=100" --jq '.actions_caches[].ref' | sort -u |
+          while read -r ref; do
+            case "$ref" in
+              "refs/heads/$GITHUB_REF_NAME") ;;
+              refs/heads/*) gh workflow run cache-keepalive.yml --ref "${ref#refs/heads/}" || echo "::warning::Could not refresh the caches of ${ref#refs/heads/}" ;;
+            esac
+          done
