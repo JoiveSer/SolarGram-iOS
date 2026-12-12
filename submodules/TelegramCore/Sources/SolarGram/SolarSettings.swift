@@ -205,6 +205,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var openSpoilers: Bool
     public var improveLinkPreviews: Bool
     public var removeMessageTail: Bool
+    public var replaceBottomInfoWithIcons: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -324,7 +325,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         blockExternalLookups: true,
         openSpoilers: false,
         improveLinkPreviews: false,
-        removeMessageTail: false
+        removeMessageTail: false,
+        replaceBottomInfoWithIcons: true
     )
 
     public init(
@@ -445,7 +447,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         blockExternalLookups: Bool = true,
         openSpoilers: Bool = false,
         improveLinkPreviews: Bool = false,
-        removeMessageTail: Bool = false
+        removeMessageTail: Bool = false,
+        replaceBottomInfoWithIcons: Bool = true
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -565,6 +568,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.openSpoilers = openSpoilers
         self.improveLinkPreviews = improveLinkPreviews
         self.removeMessageTail = removeMessageTail
+        self.replaceBottomInfoWithIcons = replaceBottomInfoWithIcons
     }
 
     public init(from decoder: Decoder) throws {
@@ -693,6 +697,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.openSpoilers = try c.decodeIfPresent(Bool.self, forKey: .openSpoilers) ?? d.openSpoilers
         self.improveLinkPreviews = try c.decodeIfPresent(Bool.self, forKey: .improveLinkPreviews) ?? d.improveLinkPreviews
         self.removeMessageTail = try c.decodeIfPresent(Bool.self, forKey: .removeMessageTail) ?? d.removeMessageTail
+        self.replaceBottomInfoWithIcons = try c.decodeIfPresent(Bool.self, forKey: .replaceBottomInfoWithIcons) ?? d.replaceBottomInfoWithIcons
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

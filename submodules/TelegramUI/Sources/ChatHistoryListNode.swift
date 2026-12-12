@@ -51,6 +51,7 @@ private struct SolarHistoryRefreshState: Equatable {
     let filterZalgo: Bool
     let stripForeignAgentDisclaimer: Bool
     let editedMessageLabel: String
+    let replaceBottomInfoWithIcons: Bool
     let semiTransparentDeleted: Bool
     let localPremium: Bool
     let showMessageSeconds: Bool
@@ -1987,6 +1988,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 filterZalgo: settings.filterZalgo,
                 stripForeignAgentDisclaimer: settings.stripForeignAgentDisclaimer,
                 editedMessageLabel: settings.editedMessageLabel,
+                replaceBottomInfoWithIcons: settings.replaceBottomInfoWithIcons,
                 semiTransparentDeleted: settings.semiTransparentDeleted,
                 localPremium: settings.localPremium,
                 showMessageSeconds: settings.showMessageSeconds,

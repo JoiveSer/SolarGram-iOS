@@ -962,6 +962,8 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
     case labelsHeader
     case deletedPrefix(String)
     case editedLabel(String)
+    case marksAsIcons(Bool)
+    case labelsFooter
 
     case exclusionsHeader
     case excludedChats(Int)
@@ -977,7 +979,7 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
             return SolarAntiRecallSection.options.rawValue
         case .mediaHeader, .saveMedia, .keepOneViewMedia, .saveMediaPrivate, .saveMediaGroups, .saveMediaChannels, .saveMediaBots, .saveMediaStickers, .mediaMaxSize, .mediaFooter:
             return SolarAntiRecallSection.mediaRules.rawValue
-        case .labelsHeader, .deletedPrefix, .editedLabel:
+        case .labelsHeader, .deletedPrefix, .editedLabel, .marksAsIcons, .labelsFooter:
             return SolarAntiRecallSection.labels.rawValue
         case .exclusionsHeader, .excludedChats, .exclusionsFooter:
             return SolarAntiRecallSection.exclusions.rawValue
@@ -1013,6 +1015,8 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
         case .labelsHeader: return 40
         case .deletedPrefix: return 41
         case .editedLabel: return 42
+        case .marksAsIcons: return 43
+        case .labelsFooter: return 44
 
         case .exclusionsHeader: return 50
         case .excludedChats: return 51
@@ -1076,6 +1080,10 @@ private enum SolarAntiRecallEntry: ItemListNodeEntry {
             return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: solarText("Удалено"), font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor), text: value, placeholder: "🧹", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 12, sectionId: self.section, textUpdated: { arguments.setPrefix($0) }, action: {})
         case let .editedLabel(value):
             return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: solarText("Изменено"), font: Font.regular(17.0), textColor: presentationData.theme.list.itemPrimaryTextColor), text: value, placeholder: presentationData.strings.Conversation_MessageEditedLabel, type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 16, sectionId: self.section, textUpdated: { arguments.setEditLabel($0) }, action: {})
+        case let .marksAsIcons(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Значки вместо текста"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.replaceBottomInfoWithIcons, $0) })
+        case .labelsFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Рядом со временем будут карандаш и корзина. Если вы задали свою пометку, останется она.")), sectionId: self.section)
 
         case .exclusionsHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ИСКЛЮЧЕНИЯ"), sectionId: self.section)
@@ -1175,6 +1183,8 @@ public func solarAntiRecallController(context: AccountContext) -> ViewController
             .labelsHeader,
             .deletedPrefix(settings.deletedMessagePrefix),
             .editedLabel(settings.editedMessageLabel),
+            .marksAsIcons(settings.replaceBottomInfoWithIcons),
+            .labelsFooter,
             .exclusionsHeader,
             .excludedChats(settings.antiRecallExcludedPeerIds.count),
             .exclusionsFooter,
