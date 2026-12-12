@@ -155,6 +155,51 @@ public extension TelegramEngine.Peers {
     }
 }
 
+public extension TelegramEngine.Messages {
+    /// The messages this account itself wrote in one chat since `minDate`, newest first.
+    ///
+    /// The result is meant for deletion, so nothing in it relies on the server's filters alone:
+    /// the chat, the author and the date of every message are checked here again.
+    func solarOwnMessageIds(peerId: EnginePeer.Id, minDate: Int32) -> Signal<[EngineMessage.Id], NoError> {
+        let account = self.account
+        let accountPeerId = account.peerId
+        let isSupportedChat = peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup || peerId.namespace == Namespaces.Peer.CloudChannel
+        guard peerId != accountPeerId, isSupportedChat, minDate > 0 else {
+            return .single([])
+        }
+        return solarCollectOwnMessages(account: account, peerId: peerId, minDate: minDate, state: nil, previousCount: 0)
+        |> map { (messages: [Message]) -> [EngineMessage.Id] in
+            var result: [EngineMessage.Id] = []
+            for message in messages {
+                guard message.id.peerId == peerId, message.id.namespace == Namespaces.Message.Cloud, message.timestamp >= minDate else {
+                    continue
+                }
+                guard !message.flags.contains(.Incoming), let author = message.author, author.id == accountPeerId else {
+                    continue
+                }
+                if message.media.contains(where: { $0 is TelegramMediaAction }) {
+                    continue
+                }
+                result.append(message.id)
+            }
+            return result
+        }
+    }
+}
+
+private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: Int32, state: SearchMessagesState?, previousCount: Int) -> Signal<[Message], NoError> {
+    let location: SearchMessagesLocation = .peer(peerId: peerId, fromId: account.peerId, tags: nil, reactions: nil, threadId: nil, minDate: minDate, maxDate: nil)
+    return _internal_searchMessages(account: account, location: location, query: "", state: state, centerId: nil, limit: 100)
+    |> take(1)
+    |> mapToSignal { (result: SearchMessagesResult, updatedState: SearchMessagesState) -> Signal<[Message], NoError> in
+        // No new messages without reaching the end means that the request failed.
+        if result.completed || result.messages.count <= previousCount {
+            return .single(result.messages)
+        }
+        return solarCollectOwnMessages(account: account, peerId: peerId, minDate: minDate, state: updatedState, previousCount: result.messages.count)
+    }
+}
+
 public func solarIsServiceUser(_ user: TelegramUser) -> Bool {
     if user.id.isReplies || user.id.isVerificationCodes {
         return true

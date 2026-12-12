@@ -17,6 +17,7 @@ import AvatarNode
 import PeerNameColorItem
 import BoostLevelIconComponent
 import UndoUI
+import PresentationDataUtils
 
 private let enabledPublicBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag]
 private let enabledPrivateBioEntities: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
@@ -81,6 +82,82 @@ private func solarPresentAdminStreakEditor(
         host = presented
     }
     host?.present(alert, animated: true)
+}
+
+private enum SolarOwnMessagesPeriod: Int32, CaseIterable {
+    case day = 1
+    case week = 7
+    case month = 30
+
+    var title: String {
+        switch self {
+        case .day:
+            return solarText("За последние 24 часа")
+        case .week:
+            return solarText("За последние 7 дней")
+        case .month:
+            return solarText("За последние 30 дней")
+        }
+    }
+
+    func confirmationText(chatTitle: String, count: Int) -> String {
+        switch self {
+        case .day:
+            return solarText("Удалить ваши сообщения в чате «%@» за последние 24 часа? Найдено: %@. Они исчезнут у всех, вернуть их не получится.", chatTitle, "\(count)")
+        case .week:
+            return solarText("Удалить ваши сообщения в чате «%@» за последние 7 дней? Найдено: %@. Они исчезнут у всех, вернуть их не получится.", chatTitle, "\(count)")
+        case .month:
+            return solarText("Удалить ваши сообщения в чате «%@» за последние 30 дней? Найдено: %@. Они исчезнут у всех, вернуть их не получится.", chatTitle, "\(count)")
+        }
+    }
+}
+
+/// Asks for a period, finds the account's own messages of that period in the chat, and deletes exactly those after a confirmation.
+private func solarPresentOwnMessagesDeletion(context: AccountContext, peerId: EnginePeer.Id, chatTitle: String, controller: ViewController?, presentationData: PresentationData) {
+    guard let controller else {
+        return
+    }
+    let presentInfo: (ViewController?, String) -> Void = { controller, text in
+        controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: text, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+    }
+
+    let actionSheet = ActionSheetController(presentationData: presentationData)
+    var sheetItems: [ActionSheetItem] = [
+        ActionSheetTextItem(title: solarText("Удалить мои сообщения в чате «%@»", chatTitle))
+    ]
+    for period in SolarOwnMessagesPeriod.allCases {
+        sheetItems.append(ActionSheetButtonItem(title: period.title, color: .destructive, action: { [weak actionSheet, weak controller] in
+            actionSheet?.dismissAnimated()
+            presentInfo(controller, solarText("Ищу ваши сообщения..."))
+            let minDate = Int32(Date().timeIntervalSince1970) - period.rawValue * 24 * 60 * 60
+            let _ = (context.engine.messages.solarOwnMessageIds(peerId: peerId, minDate: minDate)
+            |> deliverOnMainQueue).startStandalone(next: { [weak controller] (messageIds: [EngineMessage.Id]) in
+                guard let controller else {
+                    return
+                }
+                if messageIds.isEmpty {
+                    presentInfo(controller, solarText("Ваших сообщений за это время не найдено"))
+                    return
+                }
+                controller.present(textAlertController(context: context, title: nil, text: period.confirmationText(chatTitle: chatTitle, count: messageIds.count), actions: [
+                    TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+                    TextAlertAction(type: .destructiveAction, title: presentationData.strings.Common_Delete, action: { [weak controller] in
+                        let _ = context.engine.messages.deleteMessagesInteractively(messageIds: messageIds, type: .forEveryone).startStandalone()
+                        presentInfo(controller, solarText("Удалено сообщений: %@", "\(messageIds.count)"))
+                    })
+                ]), in: .window(.root))
+            })
+        }))
+    }
+    actionSheet.setItemGroups([
+        ActionSheetItemGroup(items: sheetItems),
+        ActionSheetItemGroup(items: [
+            ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                actionSheet?.dismissAnimated()
+            })
+        ])
+    ])
+    controller.present(actionSheet, in: .window(.root))
 }
 
 private func solarStreakDisplayText(for peerId64: Int64) -> String {
@@ -719,6 +796,18 @@ func infoItems(
                     }
                 ))
 
+                // A secret chat has its own history: the one with the same person in the cloud must not be touched from here.
+                if chatLocation.peerId == user.id && user.id != context.account.peerId {
+                    sheetItems.append(ActionSheetButtonItem(
+                        title: solarText("Удалить мои сообщения за период"),
+                        color: .destructive,
+                        action: { [weak actionSheet, weak controller] in
+                            actionSheet?.dismissAnimated()
+                            solarPresentOwnMessagesDeletion(context: context, peerId: user.id, chatTitle: peerTitle, controller: controller, presentationData: presentationData)
+                        }
+                    ))
+                }
+
                 sheetItems.append(ActionSheetButtonItem(
                     title: solarText("Забанить во всех моих каналах"),
                     color: .destructive,
@@ -1222,6 +1311,16 @@ func infoItems(
                 }
             ))
         }
+        if case .group = channel.info, !channel.flags.contains(.isMonoforum), case .member = channel.participationStatus {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
+                id: 11003,
+                text: solarText("Удалить мои сообщения за период"),
+                color: .destructive,
+                action: { [weak interaction] in
+                    solarPresentOwnMessagesDeletion(context: context, peerId: channel.id, chatTitle: channelTitle, controller: interaction?.getController(), presentationData: presentationData)
+                }
+            ))
+        }
         let channelSavingExcluded = SolarSettingsStore.shared.isSavingExcluded(channelPeerId64)
         items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
             id: 11002,
@@ -1293,6 +1392,16 @@ func infoItems(
                 },
                 requestLayout: { [weak interaction] animated in
                     interaction?.requestLayout(animated)
+                }
+            ))
+        }
+        if case .Member = group.membership {
+            items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
+                id: 11003,
+                text: solarText("Удалить мои сообщения за период"),
+                color: .destructive,
+                action: { [weak interaction] in
+                    solarPresentOwnMessagesDeletion(context: context, peerId: group.id, chatTitle: groupTitle, controller: interaction?.getController(), presentationData: presentationData)
                 }
             ))
         }
