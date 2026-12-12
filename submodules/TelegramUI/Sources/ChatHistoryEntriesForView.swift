@@ -182,10 +182,34 @@ func chatHistoryEntriesForView(
         }
         return true
     }()
+    let solarHidesReactions: Bool
+    if let channel = chatPeer as? TelegramChannel {
+        if case .broadcast = channel.info {
+            solarHidesReactions = solarSettings.hideReactionsInChannels
+        } else {
+            solarHidesReactions = solarSettings.hideReactionsInGroups
+        }
+    } else if chatPeer is TelegramGroup {
+        solarHidesReactions = solarSettings.hideReactionsInGroups
+    } else {
+        solarHidesReactions = chatPeer is TelegramUser && solarSettings.hideReactionsInPrivateChats
+    }
 
     var count = 0
     loop: for entry in view.entries {
         var message = entry.message.withAppliedEphemeralReplacementMessage()
+        if solarHidesReactions {
+            // An unseen reaction stays until it is marked as read, or its badge would never go away.
+            let attributes = message.attributes.filter { attribute in
+                if let attribute = attribute as? ReactionsMessageAttribute {
+                    return attribute.isTags || attribute.hasUnseen
+                }
+                return true
+            }
+            if attributes.count != message.attributes.count {
+                message = message.withUpdatedAttributes(attributes)
+            }
+        }
         if message.solarIsExpiredSessionOnly {
             continue loop
         }

@@ -1792,6 +1792,7 @@ private enum SolarAppearanceSection: Int32 {
     case tweaks
     case peerIdFormat
     case confirmations
+    case reactions
 }
 
 private enum SolarAppearanceEntry: ItemListNodeEntry {
@@ -1810,6 +1811,11 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case disableCustomBackgrounds(Bool)
     case hideShareButton(Bool)
 
+    case reactionsHeader
+    case hideReactionsInChannels(Bool)
+    case hideReactionsInGroups(Bool)
+    case hideReactionsInPrivateChats(Bool)
+
     case peerIdHeader
     case peerIdHidden(Bool)
     case peerIdBotApi(Bool)
@@ -1827,6 +1833,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.display.rawValue
         case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink, .hidePremiumStatuses, .disableCustomBackgrounds, .hideShareButton:
             return SolarAppearanceSection.tweaks.rawValue
+        case .reactionsHeader, .hideReactionsInChannels, .hideReactionsInGroups, .hideReactionsInPrivateChats:
+            return SolarAppearanceSection.reactions.rawValue
         case .peerIdHeader, .peerIdHidden, .peerIdBotApi, .peerIdRaw:
             return SolarAppearanceSection.peerIdFormat.rawValue
         case .confirmHeader, .confirmStickers, .confirmGif, .confirmVoice, .confirmRound:
@@ -1849,6 +1857,10 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .hidePremiumStatuses: return 16
         case .disableCustomBackgrounds: return 17
         case .hideShareButton: return 18
+        case .reactionsHeader: return 40
+        case .hideReactionsInChannels: return 41
+        case .hideReactionsInGroups: return 42
+        case .hideReactionsInPrivateChats: return 43
         case .peerIdHeader: return 20
         case .peerIdHidden: return 21
         case .peerIdBotApi: return 22
@@ -1895,6 +1907,15 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отключить обои собеседников"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableCustomBackgrounds, $0) })
         case let .hideShareButton(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыть кнопку «Поделиться» сбоку"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideShareButton, $0) })
+
+        case .reactionsHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Скрывать реакции").uppercased(), sectionId: self.section)
+        case let .hideReactionsInChannels(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("В каналах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideReactionsInChannels, $0) })
+        case let .hideReactionsInGroups(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("В группах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideReactionsInGroups, $0) })
+        case let .hideReactionsInPrivateChats(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("В личных чатах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideReactionsInPrivateChats, $0) })
 
         case .peerIdHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ID В ПРОФИЛЕ"), sectionId: self.section)
@@ -1961,7 +1982,11 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .confirmStickers(settings.stickerConfirmation),
             .confirmGif(settings.gifConfirmation),
             .confirmVoice(settings.voiceConfirmation),
-            .confirmRound(settings.roundConfirmation)
+            .confirmRound(settings.roundConfirmation),
+            .reactionsHeader,
+            .hideReactionsInChannels(settings.hideReactionsInChannels),
+            .hideReactionsInGroups(settings.hideReactionsInGroups),
+            .hideReactionsInPrivateChats(settings.hideReactionsInPrivateChats)
         ]
 
         return (

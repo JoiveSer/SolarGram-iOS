@@ -159,6 +159,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var disableCustomBackgrounds: Bool
     public var hideShareButton: Bool
     public var phishingGuard: Bool
+    public var hideReactionsInChannels: Bool
+    public var hideReactionsInGroups: Bool
+    public var hideReactionsInPrivateChats: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -252,7 +255,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hidePremiumStatuses: false,
         disableCustomBackgrounds: false,
         hideShareButton: false,
-        phishingGuard: true
+        phishingGuard: true,
+        hideReactionsInChannels: false,
+        hideReactionsInGroups: false,
+        hideReactionsInPrivateChats: false
     )
 
     public init(
@@ -347,7 +353,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hidePremiumStatuses: Bool = false,
         disableCustomBackgrounds: Bool = false,
         hideShareButton: Bool = false,
-        phishingGuard: Bool = true
+        phishingGuard: Bool = true,
+        hideReactionsInChannels: Bool = false,
+        hideReactionsInGroups: Bool = false,
+        hideReactionsInPrivateChats: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -441,6 +450,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.disableCustomBackgrounds = disableCustomBackgrounds
         self.hideShareButton = hideShareButton
         self.phishingGuard = phishingGuard
+        self.hideReactionsInChannels = hideReactionsInChannels
+        self.hideReactionsInGroups = hideReactionsInGroups
+        self.hideReactionsInPrivateChats = hideReactionsInPrivateChats
     }
 
     public init(from decoder: Decoder) throws {
@@ -542,6 +554,9 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.disableCustomBackgrounds = try c.decodeIfPresent(Bool.self, forKey: .disableCustomBackgrounds) ?? d.disableCustomBackgrounds
         self.hideShareButton = try c.decodeIfPresent(Bool.self, forKey: .hideShareButton) ?? d.hideShareButton
         self.phishingGuard = try c.decodeIfPresent(Bool.self, forKey: .phishingGuard) ?? d.phishingGuard
+        self.hideReactionsInChannels = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInChannels) ?? d.hideReactionsInChannels
+        self.hideReactionsInGroups = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInGroups) ?? d.hideReactionsInGroups
+        self.hideReactionsInPrivateChats = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInPrivateChats) ?? d.hideReactionsInPrivateChats
     }
 
     public var isAnyGhostFlagEnabled: Bool {

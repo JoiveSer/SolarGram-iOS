@@ -56,6 +56,9 @@ private struct SolarHistoryRefreshState: Equatable {
     let showMessageSeconds: Bool
     let hidePremiumStatuses: Bool
     let hideShareButton: Bool
+    let hideReactionsInChannels: Bool
+    let hideReactionsInGroups: Bool
+    let hideReactionsInPrivateChats: Bool
 }
 
 struct ChatTopVisibleMessageRange: Equatable {
@@ -1987,7 +1990,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 localPremium: settings.localPremium,
                 showMessageSeconds: settings.showMessageSeconds,
                 hidePremiumStatuses: settings.hidePremiumStatuses,
-                hideShareButton: settings.hideShareButton
+                hideShareButton: settings.hideShareButton,
+                hideReactionsInChannels: settings.hideReactionsInChannels,
+                hideReactionsInGroups: settings.hideReactionsInGroups,
+                hideReactionsInPrivateChats: settings.hideReactionsInPrivateChats
             )
         })
         |> distinctUntilChanged
