@@ -5735,6 +5735,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     }
 
     var shouldAnimateMessageTransition: Bool {
+        if let controller = self.controller, controller.solarSendsThroughSchedule {
+            return false
+        }
         if (self.context.sharedContext.currentPresentationData.with({ $0 })).reduceMotion {
             return false
         }

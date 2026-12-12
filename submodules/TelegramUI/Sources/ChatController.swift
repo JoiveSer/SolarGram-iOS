@@ -2501,7 +2501,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
 
             var shouldAnimateMessageTransition = strongSelf.chatDisplayNode.shouldAnimateMessageTransition
-            if let _ = sourceView?.asyncdisplaykit_node as? ChatEmptyNodeStickerContentNode {
+            if let _ = sourceView?.asyncdisplaykit_node as? ChatEmptyNodeStickerContentNode, !strongSelf.solarSendsThroughSchedule {
                 shouldAnimateMessageTransition = true
             }
             
@@ -9391,9 +9391,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 self.commitPurposefulAction()
                 
                 let _ = (enqueueMessages(account: self.context.account, peerId: peerId, messages: self.transformEnqueueMessages(messages, postpone: postpone))
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
+                |> deliverOnMainQueue).startStandalone(next: { [weak self] messageIds in
                     if let strongSelf = self, strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                         strongSelf.chatDisplayNode.historyNode.scrollToEndOfHistory()
+                        strongSelf.solarFinishSendingThroughSchedule(messageIds: messageIds)
                     }
                 })
                 
@@ -9504,7 +9505,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 
                 var skipAddingTransitions = false
                 
-                if shouldDivert {
+                if shouldDivert || strongSelf.solarSendsThroughSchedule {
                     skipAddingTransitions = true
                 }
                 if !animateTransition {
@@ -9753,6 +9754,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         })
                     }
                 }, nil)
+                if scheduleTime == nil && self.solarSendsThroughSchedule {
+                    self.solarFinishSendingThroughSchedule()
+                }
             }
         }
         

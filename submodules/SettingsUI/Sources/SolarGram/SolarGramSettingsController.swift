@@ -493,6 +493,7 @@ private enum SolarGhostSection: Int32 {
     case perChat
     case passcode
     case presets
+    case delivery
 }
 
 private enum SolarGhostEntry: ItemListNodeEntry {
@@ -508,6 +509,9 @@ private enum SolarGhostEntry: ItemListNodeEntry {
     case silentSend(Bool)
     case spySaveReadMarks(Bool)
     case stealthFooter
+
+    case useScheduledMessages(Bool)
+    case useScheduledMessagesFooter
 
     case hardeningHeader
     case forceRelayCalls(Bool)
@@ -542,6 +546,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         switch self {
         case .stealthHeader, .hideRead, .hideStories, .hideOnline, .sendOfflineAfterOnline, .hideTyping, .hideUpload, .eternalOnline, .markReadAfterSend, .silentSend, .spySaveReadMarks, .stealthFooter:
             return SolarGhostSection.stealth.rawValue
+        case .useScheduledMessages, .useScheduledMessagesFooter:
+            return SolarGhostSection.delivery.rawValue
         case .hardeningHeader, .forceRelayCalls, .callConfirmation, .stripImageExif, .randomFileNames, .disableLinkPreviews, .autoRejectSecretChats, .confirmExternalLinks, .hideFromBlocked, .outgoingNoForwards, .suggestGhostBeforeStory, .hardeningFooter:
             return SolarGhostSection.hardening.rawValue
         case .perChatHeader, .readExclusions, .typingExclusions, .storyExclusions, .perChatFooter:
@@ -567,6 +573,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case .silentSend: return 9
         case .spySaveReadMarks: return 10
         case .stealthFooter: return 11
+        case .useScheduledMessages: return 12
+        case .useScheduledMessagesFooter: return 14
 
         case .hardeningHeader: return 20
         case .forceRelayCalls: return 21
@@ -623,13 +631,28 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case let .eternalOnline(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Всегда в сети"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.eternalOnline, $0) })
         case let .markReadAfterSend(v):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Читать чат, когда я отвечаю"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.markReadAfterSend, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Читать чат, когда я отвечаю"), value: v, sectionId: self.section, style: .blocks, updated: { value in
+                arguments.toggle(\.markReadAfterSend, value)
+                if value {
+                    arguments.toggle(\.useScheduledMessages, false)
+                }
+            })
         case let .silentSend(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отправлять без звука в режиме призрака"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.silentSendInGhostMode, $0) })
         case let .spySaveReadMarks(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Запоминать, когда прочитали мои сообщения"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.spySaveReadMarks, $0) })
         case .stealthFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Если «Читать чат, когда я отвечаю» выключено, собеседник получит ответ, но его сообщения останутся непрочитанными. «Всегда в сети» не работает вместе со «Скрывать, что я в сети».")), sectionId: self.section)
+
+        case let .useScheduledMessages(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отправлять через отложенные"), value: v, sectionId: self.section, style: .blocks, updated: { value in
+                arguments.toggle(\.useScheduledMessages, value)
+                if value {
+                    arguments.toggle(\.markReadAfterSend, false)
+                }
+            })
+        case .useScheduledMessagesFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("В режиме призрака сообщения отправляются как отложенные примерно через 12 секунд, с медиа дольше. Так вы не появляетесь в сети. Не используйте при плохой связи.")), sectionId: self.section)
 
         case .hardeningHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРИВАТНОСТЬ"), sectionId: self.section)
@@ -796,6 +819,8 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             .silentSend(settings.silentSendInGhostMode),
             .spySaveReadMarks(settings.spySaveReadMarks),
             .stealthFooter,
+            .useScheduledMessages(settings.useScheduledMessages),
+            .useScheduledMessagesFooter,
             .hardeningHeader,
             .forceRelayCalls(settings.forceRelayCalls),
             .callConfirmation(settings.callConfirmation),

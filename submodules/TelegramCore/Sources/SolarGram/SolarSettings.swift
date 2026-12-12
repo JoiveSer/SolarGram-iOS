@@ -185,6 +185,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var simpleReplies: Bool
     public var hideChannelBottomButton: Bool
     public var rememberRecentChats: Bool
+    public var useScheduledMessages: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -297,7 +298,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         streamerHideFromCapture: true,
         simpleReplies: false,
         hideChannelBottomButton: false,
-        rememberRecentChats: false
+        rememberRecentChats: false,
+        useScheduledMessages: false
     )
 
     public init(
@@ -411,7 +413,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         streamerHideFromCapture: Bool = true,
         simpleReplies: Bool = false,
         hideChannelBottomButton: Bool = false,
-        rememberRecentChats: Bool = false
+        rememberRecentChats: Bool = false,
+        useScheduledMessages: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -524,6 +527,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.simpleReplies = simpleReplies
         self.hideChannelBottomButton = hideChannelBottomButton
         self.rememberRecentChats = rememberRecentChats
+        self.useScheduledMessages = useScheduledMessages
     }
 
     public init(from decoder: Decoder) throws {
@@ -644,6 +648,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.simpleReplies = try c.decodeIfPresent(Bool.self, forKey: .simpleReplies) ?? d.simpleReplies
         self.hideChannelBottomButton = try c.decodeIfPresent(Bool.self, forKey: .hideChannelBottomButton) ?? d.hideChannelBottomButton
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
+        self.useScheduledMessages = try c.decodeIfPresent(Bool.self, forKey: .useScheduledMessages) ?? d.useScheduledMessages
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

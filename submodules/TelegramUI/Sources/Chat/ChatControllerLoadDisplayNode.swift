@@ -1140,6 +1140,7 @@ extension ChatControllerImpl {
                                     layoutActionOnViewTransitionAction()
                                 }
                             }
+                            strongSelf.solarFinishSendingThroughSchedule(messageIds: messageIds)
                         }
                     })
                     

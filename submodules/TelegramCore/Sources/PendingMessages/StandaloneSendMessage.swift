@@ -455,6 +455,11 @@ private func sendUploadedMessageContent(
                 }
             }
             
+            if scheduleTime == nil, let ghostScheduleTime = solarStandaloneGhostScheduleTime(network: network, peer: peer, accountPeerId: accountPeerId, attributes: attributes, media: media) {
+                flags |= Int32(1 << 10)
+                scheduleTime = ghostScheduleTime
+            }
+
             if uniqueId == 0 {
                 uniqueId = Int64.random(in: Int64.min ... Int64.max)
             }
