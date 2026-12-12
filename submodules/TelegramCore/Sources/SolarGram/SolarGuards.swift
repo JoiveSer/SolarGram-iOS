@@ -590,6 +590,67 @@ public final class SolarHiddenMessageStore: @unchecked Sendable {
     }
 }
 
+/// The last exact online time this device has seen for a person, kept for when Telegram starts to hide it.
+public final class SolarLastSeenStore: @unchecked Sendable {
+    public static let shared = SolarLastSeenStore()
+
+    private let lock = NSLock()
+    private let saveQueue = DispatchQueue(label: "org.solargram.last-seen", qos: .utility)
+    private let fileURL: URL
+    private var timestamps: [Int64: Int32] = [:]
+    private var isSaveScheduled = false
+
+    public init() {
+        let dir = (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true))
+            .appendingPathComponent("SolarMessageVault", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        self.fileURL = dir.appendingPathComponent("last_seen.json", isDirectory: false)
+        if let data = try? Data(contentsOf: self.fileURL),
+           let decoded = try? JSONDecoder().decode([Int64: Int32].self, from: data) {
+            self.timestamps = decoded
+        }
+    }
+
+    public func record(_ values: [Int64: Int32]) {
+        self.lock.lock()
+        var isChanged = false
+        for (peerId, timestamp) in values where timestamp > self.timestamps[peerId] ?? 0 {
+            self.timestamps[peerId] = timestamp
+            isChanged = true
+        }
+        let shouldSchedule = isChanged && !self.isSaveScheduled
+        if shouldSchedule {
+            self.isSaveScheduled = true
+        }
+        self.lock.unlock()
+
+        // Presences arrive in bursts: they are written together.
+        if shouldSchedule {
+            self.saveQueue.asyncAfter(deadline: .now() + 3.0) { [weak self] in
+                self?.save()
+            }
+        }
+    }
+
+    private func save() {
+        self.lock.lock()
+        self.isSaveScheduled = false
+        let values = self.timestamps
+        self.lock.unlock()
+        if let data = try? JSONEncoder().encode(values) {
+            try? data.write(to: self.fileURL, options: [.atomic])
+        }
+    }
+
+    public func timestamp(for peerId: Int64) -> Int32? {
+        self.lock.lock()
+        let result = self.timestamps[peerId]
+        self.lock.unlock()
+        return result
+    }
+}
+
 public final class SolarBlockedPeerStore: @unchecked Sendable {
     public static let shared = SolarBlockedPeerStore()
 

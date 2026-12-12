@@ -164,6 +164,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var hideReactionsInPrivateChats: Bool
     public var shadowBannedPeerIds: [Int64]
     public var hideAllChatsFolder: Bool
+    public var rememberLastSeen: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -262,7 +263,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideReactionsInGroups: false,
         hideReactionsInPrivateChats: false,
         shadowBannedPeerIds: [],
-        hideAllChatsFolder: false
+        hideAllChatsFolder: false,
+        rememberLastSeen: false
     )
 
     public init(
@@ -362,7 +364,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideReactionsInGroups: Bool = false,
         hideReactionsInPrivateChats: Bool = false,
         shadowBannedPeerIds: [Int64] = [],
-        hideAllChatsFolder: Bool = false
+        hideAllChatsFolder: Bool = false,
+        rememberLastSeen: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -461,6 +464,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideReactionsInPrivateChats = hideReactionsInPrivateChats
         self.shadowBannedPeerIds = shadowBannedPeerIds
         self.hideAllChatsFolder = hideAllChatsFolder
+        self.rememberLastSeen = rememberLastSeen
     }
 
     public init(from decoder: Decoder) throws {
@@ -567,6 +571,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideReactionsInPrivateChats = try c.decodeIfPresent(Bool.self, forKey: .hideReactionsInPrivateChats) ?? d.hideReactionsInPrivateChats
         self.shadowBannedPeerIds = try c.decodeIfPresent([Int64].self, forKey: .shadowBannedPeerIds) ?? d.shadowBannedPeerIds
         self.hideAllChatsFolder = try c.decodeIfPresent(Bool.self, forKey: .hideAllChatsFolder) ?? d.hideAllChatsFolder
+        self.rememberLastSeen = try c.decodeIfPresent(Bool.self, forKey: .rememberLastSeen) ?? d.rememberLastSeen
     }
 
     public var isAnyGhostFlagEnabled: Bool {

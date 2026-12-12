@@ -453,6 +453,28 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
     })
 }
 
+private func solarRememberLastSeen(transaction: Transaction, presences: [PeerId: PeerPresence]) {
+    guard !presences.isEmpty, SolarSettingsStore.shared.snapshot.rememberLastSeen else {
+        return
+    }
+    let now = Int32(Date().timeIntervalSince1970)
+    var timestamps: [Int64: Int32] = [:]
+    for (peerId, presence) in presences {
+        guard let presence = presence as? TelegramUserPresence else {
+            continue
+        }
+        // While a person is online the time is the end of the online period, which is still ahead.
+        if case let .present(until) = presence.status {
+            timestamps[peerId.toInt64()] = min(until, now)
+        } else if let previous = transaction.getPeerPresence(peerId: peerId) as? TelegramUserPresence, case let .present(until) = previous.status {
+            timestamps[peerId.toInt64()] = min(until, now)
+        }
+    }
+    if !timestamps.isEmpty {
+        SolarLastSeenStore.shared.record(timestamps)
+    }
+}
+
 func updatePeerPresences(transaction: Transaction, accountPeerId: PeerId, peerPresences: [PeerId: Api.User]) {
     var parsedPresences: [PeerId: PeerPresence] = [:]
     for (peerId, user) in peerPresences {
@@ -478,6 +500,7 @@ func updatePeerPresences(transaction: Transaction, accountPeerId: PeerId, peerPr
     }
         
     parsedPresences.removeValue(forKey: accountPeerId)
+    solarRememberLastSeen(transaction: transaction, presences: parsedPresences)
         
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {
@@ -505,6 +528,7 @@ func updatePeerPresencesClean(transaction: Transaction, accountPeerId: PeerId, p
     if parsedPresences[accountPeerId] != nil {
         parsedPresences.removeValue(forKey: accountPeerId)
     }
+    solarRememberLastSeen(transaction: transaction, presences: parsedPresences)
     
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {

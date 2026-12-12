@@ -631,6 +631,22 @@ public func stringAndActivityForUserPresence(strings: PresentationStrings, dateT
     }
 }
 
+/// As `stringAndActivityForUserPresence`, with the last exact time seen on this device added when Telegram hides it.
+public func solarStringAndActivityForUserPresence(strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, peerId: EnginePeer.Id, presence: EnginePeer.Presence, relativeTo timestamp: Int32, expanded: Bool = false) -> (String, Bool) {
+    let (string, isActivity) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: presence, relativeTo: timestamp, expanded: expanded)
+    if isActivity {
+        return (string, isActivity)
+    }
+    if case .present = presence.status {
+        return (string, isActivity)
+    }
+    guard SolarSettingsStore.shared.snapshot.rememberLastSeen, let remembered = SolarLastSeenStore.shared.timestamp(for: peerId.toInt64()) else {
+        return (string, isActivity)
+    }
+    let rememberedString = humanReadableStringForTimestamp(strings: strings, dateTimeFormat: dateTimeFormat, timestamp: remembered, alwaysShowTime: expanded).string
+    return ("\(string) (\(rememberedString))", isActivity)
+}
+
 public func peerStatusExpirationString(statusTimestamp: Int32, relativeTo timestamp: Int32, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat) -> String {
     let difference = max(statusTimestamp - timestamp, 60)
     if difference < 60 * 60 {
