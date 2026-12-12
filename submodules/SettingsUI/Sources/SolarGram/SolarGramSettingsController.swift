@@ -1978,6 +1978,7 @@ private enum SolarAppearanceSection: Int32 {
     case peerIdFormat
     case confirmations
     case reactions
+    case messages
     case translation
 }
 
@@ -2009,6 +2010,9 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case hideReactionsInGroups(Bool)
     case hideReactionsInPrivateChats(Bool)
 
+    case messagesHeader
+    case removeMessageTail(Bool)
+
     case translationHeader
     case translationTelegram(Bool)
     case translationSystem(Bool)
@@ -2034,6 +2038,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.tweaks.rawValue
         case .reactionsHeader, .hideReactionsInChannels, .hideReactionsInGroups, .hideReactionsInPrivateChats:
             return SolarAppearanceSection.reactions.rawValue
+        case .messagesHeader, .removeMessageTail:
+            return SolarAppearanceSection.messages.rawValue
         case .translationHeader, .translationTelegram, .translationSystem, .translationGoogle, .translationFooter:
             return SolarAppearanceSection.translation.rawValue
         case .peerIdHeader, .peerIdHidden, .peerIdBotApi, .peerIdRaw:
@@ -2069,6 +2075,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .hideReactionsInChannels: return 41
         case .hideReactionsInGroups: return 42
         case .hideReactionsInPrivateChats: return 43
+        case .messagesHeader: return 44
+        case .removeMessageTail: return 45
         case .translationHeader: return 50
         case .translationTelegram: return 51
         case .translationSystem: return 52
@@ -2143,6 +2151,11 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("В группах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideReactionsInGroups, $0) })
         case let .hideReactionsInPrivateChats(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("В личных чатах"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideReactionsInPrivateChats, $0) })
+
+        case .messagesHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Вид сообщений").uppercased(), sectionId: self.section)
+        case let .removeMessageTail(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Убрать хвостик у сообщений"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.removeMessageTail, $0) })
 
         case .translationHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Кто переводит сообщения").uppercased(), sectionId: self.section)
@@ -2235,6 +2248,8 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .hideReactionsInChannels(settings.hideReactionsInChannels),
             .hideReactionsInGroups(settings.hideReactionsInGroups),
             .hideReactionsInPrivateChats(settings.hideReactionsInPrivateChats),
+            .messagesHeader,
+            .removeMessageTail(settings.removeMessageTail),
             .translationHeader,
             .translationTelegram(settings.translationProvider == .telegram),
             .translationSystem(settings.translationProvider == .system),
