@@ -54,6 +54,8 @@ private struct SolarHistoryRefreshState: Equatable {
     let semiTransparentDeleted: Bool
     let localPremium: Bool
     let showMessageSeconds: Bool
+    let hidePremiumStatuses: Bool
+    let hideShareButton: Bool
 }
 
 struct ChatTopVisibleMessageRange: Equatable {
@@ -1983,7 +1985,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 editedMessageLabel: settings.editedMessageLabel,
                 semiTransparentDeleted: settings.semiTransparentDeleted,
                 localPremium: settings.localPremium,
-                showMessageSeconds: settings.showMessageSeconds
+                showMessageSeconds: settings.showMessageSeconds,
+                hidePremiumStatuses: settings.hidePremiumStatuses,
+                hideShareButton: settings.hideShareButton
             )
         })
         |> distinctUntilChanged

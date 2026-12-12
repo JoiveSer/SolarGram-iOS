@@ -155,6 +155,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var hideSimilarChannels: Bool
     public var disableGreetingSticker: Bool
     public var copyUsernameAsLink: Bool
+    public var hidePremiumStatuses: Bool
+    public var disableCustomBackgrounds: Bool
+    public var hideShareButton: Bool
+    public var phishingGuard: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -244,7 +248,11 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideGiftsUi: false,
         hideSimilarChannels: false,
         disableGreetingSticker: false,
-        copyUsernameAsLink: false
+        copyUsernameAsLink: false,
+        hidePremiumStatuses: false,
+        disableCustomBackgrounds: false,
+        hideShareButton: false,
+        phishingGuard: true
     )
 
     public init(
@@ -335,7 +343,11 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideGiftsUi: Bool = false,
         hideSimilarChannels: Bool = false,
         disableGreetingSticker: Bool = false,
-        copyUsernameAsLink: Bool = false
+        copyUsernameAsLink: Bool = false,
+        hidePremiumStatuses: Bool = false,
+        disableCustomBackgrounds: Bool = false,
+        hideShareButton: Bool = false,
+        phishingGuard: Bool = true
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -425,6 +437,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideSimilarChannels = hideSimilarChannels
         self.disableGreetingSticker = disableGreetingSticker
         self.copyUsernameAsLink = copyUsernameAsLink
+        self.hidePremiumStatuses = hidePremiumStatuses
+        self.disableCustomBackgrounds = disableCustomBackgrounds
+        self.hideShareButton = hideShareButton
+        self.phishingGuard = phishingGuard
     }
 
     public init(from decoder: Decoder) throws {
@@ -522,6 +538,10 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideSimilarChannels = try c.decodeIfPresent(Bool.self, forKey: .hideSimilarChannels) ?? d.hideSimilarChannels
         self.disableGreetingSticker = try c.decodeIfPresent(Bool.self, forKey: .disableGreetingSticker) ?? d.disableGreetingSticker
         self.copyUsernameAsLink = try c.decodeIfPresent(Bool.self, forKey: .copyUsernameAsLink) ?? d.copyUsernameAsLink
+        self.hidePremiumStatuses = try c.decodeIfPresent(Bool.self, forKey: .hidePremiumStatuses) ?? d.hidePremiumStatuses
+        self.disableCustomBackgrounds = try c.decodeIfPresent(Bool.self, forKey: .disableCustomBackgrounds) ?? d.disableCustomBackgrounds
+        self.hideShareButton = try c.decodeIfPresent(Bool.self, forKey: .hideShareButton) ?? d.hideShareButton
+        self.phishingGuard = try c.decodeIfPresent(Bool.self, forKey: .phishingGuard) ?? d.phishingGuard
     }
 
     public var isAnyGhostFlagEnabled: Bool {
@@ -621,6 +641,13 @@ public final class SolarSettingsStore: @unchecked Sendable {
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.currentValue.filterZalgo
+    }
+
+    /// Read for every visible name, so it does not copy the whole settings value.
+    public var hidesPremiumStatuses: Bool {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.currentValue.hidePremiumStatuses
     }
 
     public func registerLocalAccountPeerId(_ peerId: Int64) {

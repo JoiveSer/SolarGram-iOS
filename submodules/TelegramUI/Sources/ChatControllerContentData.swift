@@ -2361,6 +2361,9 @@ extension ChatControllerImpl {
                             chatTheme = cachedData.chatTheme
                             chatWallpaper = cachedData.wallpaper
                         }
+                        if SolarSettingsStore.shared.snapshot.disableCustomBackgrounds {
+                            chatWallpaper = nil
+                        }
                         
                         strongSelf.chatThemePromise.set(.single(chatTheme))
                         strongSelf.chatWallpaperPromise.set(.single(chatWallpaper))

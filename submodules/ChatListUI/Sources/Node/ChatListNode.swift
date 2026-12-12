@@ -33,6 +33,7 @@ private struct SolarChatListNodeRefreshState: Equatable {
     let streakOnlyPrivate: Bool
     let streakPinnedPeerIds: [Int64]
     let unreadChatsFirst: Bool
+    let hidePremiumStatuses: Bool
 }
 
 public enum ChatListNodeMode {
@@ -2243,7 +2244,8 @@ public final class ChatListNode: ListViewImpl {
                 streakMinDays: settings.streakMinDays,
                 streakOnlyPrivate: settings.streakOnlyPrivate,
                 streakPinnedPeerIds: settings.streakPinnedPeerIds,
-                unreadChatsFirst: settings.unreadChatsFirst
+                unreadChatsFirst: settings.unreadChatsFirst,
+                hidePremiumStatuses: settings.hidePremiumStatuses
             )
         })
         |> distinctUntilChanged

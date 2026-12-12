@@ -1156,6 +1156,7 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
 
     case securityHeader
     case codeLeakGuard(Bool)
+    case phishingGuard(Bool)
     case approveCodeOnce
     case forwardNoAuthor(Bool)
     case deleteForAll(Bool)
@@ -1165,7 +1166,7 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         switch self {
         case .textHeader, .stripTracking, .antiCaps, .textReplacements, .customReplacements, .panguSpacing, .textFooter:
             return SolarOutgoingSection.textGuards.rawValue
-        case .securityHeader, .codeLeakGuard, .approveCodeOnce, .forwardNoAuthor, .deleteForAll, .securityFooter:
+        case .securityHeader, .codeLeakGuard, .phishingGuard, .approveCodeOnce, .forwardNoAuthor, .deleteForAll, .securityFooter:
             return SolarOutgoingSection.security.rawValue
         }
     }
@@ -1181,10 +1182,11 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         case .textFooter: return 7
         case .securityHeader: return 10
         case .codeLeakGuard: return 11
-        case .approveCodeOnce: return 12
-        case .forwardNoAuthor: return 13
-        case .deleteForAll: return 14
-        case .securityFooter: return 15
+        case .phishingGuard: return 12
+        case .approveCodeOnce: return 13
+        case .forwardNoAuthor: return 14
+        case .deleteForAll: return 15
+        case .securityFooter: return 16
         }
     }
 
@@ -1214,6 +1216,8 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("БЕЗОПАСНОСТЬ И ПЕРЕСЫЛКА"), sectionId: self.section)
         case let .codeLeakGuard(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Защита от отправки кода входа"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.loginCodeLeakGuard, $0) })
+        case let .phishingGuard(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Предупреждать о мошенниках и фальшивой поддержке"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.phishingGuard, $0) })
         case .approveCodeOnce:
             return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Разрешить отправку кода на 15 секунд"), kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { arguments.approveCodeOnce() })
         case let .forwardNoAuthor(v):
@@ -1263,6 +1267,7 @@ public func solarOutgoingGuardController(context: AccountContext) -> ViewControl
             .textFooter,
             .securityHeader,
             .codeLeakGuard(settings.loginCodeLeakGuard),
+            .phishingGuard(settings.phishingGuard),
             .approveCodeOnce,
             .forwardNoAuthor(settings.forwardWithoutAuthor),
             .deleteForAll(settings.deleteForAllByDefault),
@@ -1801,6 +1806,9 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case hideSimilarChannels(Bool)
     case disableGreetingSticker(Bool)
     case copyUsernameAsLink(Bool)
+    case hidePremiumStatuses(Bool)
+    case disableCustomBackgrounds(Bool)
+    case hideShareButton(Bool)
 
     case peerIdHeader
     case peerIdHidden(Bool)
@@ -1817,7 +1825,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         switch self {
         case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst:
             return SolarAppearanceSection.display.rawValue
-        case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink:
+        case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink, .hidePremiumStatuses, .disableCustomBackgrounds, .hideShareButton:
             return SolarAppearanceSection.tweaks.rawValue
         case .peerIdHeader, .peerIdHidden, .peerIdBotApi, .peerIdRaw:
             return SolarAppearanceSection.peerIdFormat.rawValue
@@ -1838,6 +1846,9 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .hideSimilarChannels: return 13
         case .disableGreetingSticker: return 14
         case .copyUsernameAsLink: return 15
+        case .hidePremiumStatuses: return 16
+        case .disableCustomBackgrounds: return 17
+        case .hideShareButton: return 18
         case .peerIdHeader: return 20
         case .peerIdHidden: return 21
         case .peerIdBotApi: return 22
@@ -1878,6 +1889,12 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Убрать стикер приветствия"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableGreetingSticker, $0) })
         case let .copyUsernameAsLink(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Копировать имя пользователя как ссылку t.me"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.copyUsernameAsLink, $0) })
+        case let .hidePremiumStatuses(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрывать статусы Premium"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hidePremiumStatuses, $0) })
+        case let .disableCustomBackgrounds(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Отключить обои собеседников"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableCustomBackgrounds, $0) })
+        case let .hideShareButton(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Скрыть кнопку «Поделиться» сбоку"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.hideShareButton, $0) })
 
         case .peerIdHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ID В ПРОФИЛЕ"), sectionId: self.section)
@@ -1933,6 +1950,9 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .hideSimilarChannels(settings.hideSimilarChannels),
             .disableGreetingSticker(settings.disableGreetingSticker),
             .copyUsernameAsLink(settings.copyUsernameAsLink),
+            .hidePremiumStatuses(settings.hidePremiumStatuses),
+            .disableCustomBackgrounds(settings.disableCustomBackgrounds),
+            .hideShareButton(settings.hideShareButton),
             .peerIdHeader,
             .peerIdHidden(settings.peerIdDisplayMode == .hidden),
             .peerIdBotApi(settings.peerIdDisplayMode == .botApi),

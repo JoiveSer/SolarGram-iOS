@@ -3571,7 +3571,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.ScheduledMessages_BotActionUnavailable, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
                     return
                 }
-                strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: strongSelf.presentationData.strings.Conversation_ShareBotContactConfirmationTitle, text: strongSelf.presentationData.strings.Conversation_ShareBotContactConfirmation, actions: [TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {
+                var confirmationText = strongSelf.presentationData.strings.Conversation_ShareBotContactConfirmation
+                if SolarSettingsStore.shared.snapshot.phishingGuard, let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer, !peer.isVerified {
+                    confirmationText = solarText("%@: аккаунт не подтверждён Telegram.\nЕсли отправить номер телефона, забрать его обратно не получится. Отправить?", EnginePeer(peer).compactDisplayTitle)
+                }
+                strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: strongSelf.presentationData.strings.Conversation_ShareBotContactConfirmationTitle, text: confirmationText, actions: [TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {
                     if let strongSelf = self {
                         let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: strongSelf.context.account.peerId))
                         |> mapToSignal { peer -> Signal<EnginePeer, NoError> in
@@ -10032,10 +10036,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             guard let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramUser else {
                 return
             }
+            var confirmationText = strongSelf.presentationData.strings.Conversation_ShareMyPhoneNumberConfirmation(formatPhoneNumber(context: strongSelf.context, number: phoneNumber), EnginePeer(peer).compactDisplayTitle).string
+            if SolarSettingsStore.shared.snapshot.phishingGuard && !peer.isVerified {
+                confirmationText += "\n\n" + solarText("Этот аккаунт не подтверждён Telegram. Отправляйте номер, только если доверяете этому человеку.")
+            }
             let alertController = textAlertController(
                 context: strongSelf.context,
                 title: nil,
-                text: strongSelf.presentationData.strings.Conversation_ShareMyPhoneNumberConfirmation(formatPhoneNumber(context: strongSelf.context, number: phoneNumber), EnginePeer(peer).compactDisplayTitle).string,
+                text: confirmationText,
                 actions: [
                     TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {}),
                     TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Conversation_ShareMyPhoneNumber, action: {
