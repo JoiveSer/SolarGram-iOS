@@ -200,6 +200,52 @@ private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: 
     }
 }
 
+/// Folders that exist only on this device, on top of the account's own ones. They are added when the tabs are shown
+/// and are never part of `ChatListFiltersState`, the only thing that is uploaded. The account's folders have ids up to 255.
+public enum SolarLocalFolder: Int32, CaseIterable {
+    case unread = 100001
+    case unmuted = 100002
+    case groups = 100003
+    case channels = 100004
+    case bots = 100005
+
+    public static func isLocal(id: Int32) -> Bool {
+        return SolarLocalFolder(rawValue: id) != nil
+    }
+
+    public static var filters: [ChatListFilter] {
+        return SolarLocalFolder.allCases.map { (folder: SolarLocalFolder) -> ChatListFilter in
+            return folder.filter
+        }
+    }
+
+    private var filter: ChatListFilter {
+        let title: String
+        var categories: ChatListFilterPeerCategories = .all
+        var excludeMuted = false
+        var excludeRead = false
+        switch self {
+        case .unread:
+            title = solarText("Непрочитанные")
+            excludeRead = true
+        case .unmuted:
+            title = solarText("Со звуком")
+            excludeMuted = true
+        case .groups:
+            title = solarText("Группы")
+            categories = .groups
+        case .channels:
+            title = solarText("Каналы")
+            categories = .channels
+        case .bots:
+            title = solarText("Боты")
+            categories = .bots
+        }
+        let data = ChatListFilterData(isShared: false, hasSharedLinks: false, categories: categories, excludeMuted: excludeMuted, excludeRead: excludeRead, excludeArchived: true, includePeers: ChatListFilterIncludePeers(), excludePeers: [], color: nil)
+        return .filter(id: self.rawValue, title: ChatFolderTitle(text: title, entities: [], enableAnimations: false), emoticon: nil, data: data)
+    }
+}
+
 /// How many recent stickers stay on the device. The server keeps up to 200 of them itself.
 func solarRecentStickersLimit() -> Int {
     return SolarSettingsStore.shared.snapshot.unlimitedRecentStickers ? 200 : 20

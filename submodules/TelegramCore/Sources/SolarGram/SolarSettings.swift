@@ -177,6 +177,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var solarBrainEnabled: Bool
     public var solarBrainEndpoint: String
     public var solarBrainModel: String
+    public var localFolders: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -281,7 +282,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         translationProvider: .telegram,
         solarBrainEnabled: false,
         solarBrainEndpoint: "",
-        solarBrainModel: ""
+        solarBrainModel: "",
+        localFolders: false
     )
 
     public init(
@@ -387,7 +389,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         translationProvider: SolarTranslationProvider = .telegram,
         solarBrainEnabled: Bool = false,
         solarBrainEndpoint: String = "",
-        solarBrainModel: String = ""
+        solarBrainModel: String = "",
+        localFolders: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -492,6 +495,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.solarBrainEnabled = solarBrainEnabled
         self.solarBrainEndpoint = solarBrainEndpoint
         self.solarBrainModel = solarBrainModel
+        self.localFolders = localFolders
     }
 
     public init(from decoder: Decoder) throws {
@@ -604,6 +608,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.solarBrainEnabled = try c.decodeIfPresent(Bool.self, forKey: .solarBrainEnabled) ?? d.solarBrainEnabled
         self.solarBrainEndpoint = try c.decodeIfPresent(String.self, forKey: .solarBrainEndpoint) ?? d.solarBrainEndpoint
         self.solarBrainModel = try c.decodeIfPresent(String.self, forKey: .solarBrainModel) ?? d.solarBrainModel
+        self.localFolders = try c.decodeIfPresent(Bool.self, forKey: .localFolders) ?? d.localFolders
     }
 
     public var isAnyGhostFlagEnabled: Bool {

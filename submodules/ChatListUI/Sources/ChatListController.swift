@@ -65,6 +65,11 @@ import AlertComponent
 import AlertHeaderComponent
 import AvatarComponent
 
+private struct SolarFolderSettings: Equatable {
+    let hidesAllChats: Bool
+    let showsLocalFolders: Bool
+}
+
 private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
     let controller: ViewController
     weak var sourceNode: ASDisplayNode?
@@ -1005,6 +1010,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     func tabContextGesture(id: Int32?, sourceNode: ContextExtractedContentContainingNode?, sourceView: ContextExtractedContentContainingView?, gesture: ContextGesture?, keepInPlace: Bool, isDisabled: Bool) {
+        if let id, SolarLocalFolder.isLocal(id: id) {
+            // Nothing in this menu applies to a folder that is not the account's.
+            gesture?.cancel()
+            return
+        }
         let context = self.context
         let filterPeersAreMuted: Signal<(areMuted: Bool, peerIds: [EnginePeer.Id])?, NoError> = self.context.engine.peers.currentChatListFilters()
         |> take(1)
@@ -1932,6 +1942,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 return
             }
             if let filter = strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.chatListFilter {
+                if SolarLocalFolder.isLocal(id: filter.id) {
+                    strongSelf.selectTab(id: .all)
+                    return
+                }
                 strongSelf.push(chatListFilterPresetController(context: strongSelf.context, currentPreset: filter, updated: { _ in }))
             } else {
                 if case let .forum(peerId) = strongSelf.chatListDisplayNode.effectiveContainerNode.location {
@@ -4117,9 +4131,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var initializedFilters = false
     private func reloadFilters(firstUpdate: (() -> Void)? = nil) {
         let filterItems = chatListFilterItems(context: self.context)
-        let solarHideAllChatsSignal: Signal<Bool, NoError> = SolarSettingsStore.shared.signal
-        |> map { (settings: SolarSettings) -> Bool in
-            return settings.hideAllChatsFolder
+        let solarFolderSettingsSignal: Signal<SolarFolderSettings, NoError> = SolarSettingsStore.shared.signal
+        |> map { (settings: SolarSettings) -> SolarFolderSettings in
+            return SolarFolderSettings(hidesAllChats: settings.hideAllChatsFolder, showsLocalFolders: settings.localFolders)
         }
         |> distinctUntilChanged
         var notifiedFirstUpdate = false
@@ -4127,9 +4141,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             filterItems,
             self.context.account.postbox.peerView(id: self.context.account.peerId),
             self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false)),
-            solarHideAllChatsSignal
+            solarFolderSettingsSignal
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, peerView, limits, solarHideAllChats in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, peerView, limits, solarFolderSettings in
             guard let strongSelf = self else {
                 return
             }
@@ -4137,7 +4151,17 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             let isPremium = peerView.peers[peerView.peerId]?.isPremium
             strongSelf.isPremium = isPremium ?? false
             
-            let (_, items) = countAndFilterItems
+            var items: [(ChatListFilter, Int, Bool)] = countAndFilterItems.1
+            var solarLocalFolderCount: Int32 = 0
+            if solarFolderSettings.showsLocalFolders, case .chatList(.root) = strongSelf.location, !(isPremium == nil && items.isEmpty) {
+                if !items.contains(where: { $0.0 == .allChats }) {
+                    items.insert((.allChats, 0, false), at: 0)
+                }
+                for filter in SolarLocalFolder.filters {
+                    items.append((filter, 0, false))
+                    solarLocalFolderCount += 1
+                }
+            }
             var filterItems: [ChatListFilterTabEntry] = []
             
             for (filter, unreadCount, hasUnmutedUnread) in items {
@@ -4159,7 +4183,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 resolvedItems = []
             }
             // The "All Chats" tab is hidden only while there is another folder to show instead.
-            let hidesAllChats = solarHideAllChats && resolvedItems.contains(where: { $0.id != .all })
+            let hidesAllChats = solarFolderSettings.hidesAllChats && resolvedItems.contains(where: { $0.id != .all })
             if hidesAllChats {
                 resolvedItems.removeAll(where: { $0.id == .all })
             }
@@ -4202,7 +4226,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     selectedEntryId = .all
                 }
             }
-            let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
+            // The limit is for the account's folders; the local ones come after them and do not count.
+            let filtersLimit = isPremium == false ? limits.maxFoldersCount + solarLocalFolderCount : nil
             strongSelf.tabContainerData = (resolvedItems, false, filtersLimit)
             var availableFilters: [ChatListContainerNodeFilter] = []
             var hasAllChats = false
@@ -4291,7 +4316,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             case let .filter(id):
                 var found = false
                 var foundValue: ChatListFilter?
-                for filter in filters {
+                for filter in filters + SolarLocalFolder.filters {
                     if filter.id == id {
                         foundValue = filter
                         found = true

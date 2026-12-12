@@ -1123,7 +1123,7 @@ func _internal_updateChatListFiltersInteractively(postbox: Postbox, _ f: @escapi
         var hasUpdates = false
         transaction.updatePreferencesEntry(key: PreferencesKeys.chatListFilters, { entry in
             var state = entry?.get(ChatListFiltersState.self) ?? ChatListFiltersState.default
-            let updatedFilters = f(state.filters)
+            let updatedFilters = f(state.filters).filter { !SolarLocalFolder.isLocal(id: $0.id) }
             if updatedFilters != state.filters {
                 state.filters = updatedFilters
                 hasUpdates = true
@@ -1182,7 +1182,7 @@ func _internal_updateChatListFiltersInteractively(transaction: Transaction, _ f:
     var hasUpdates = false
     transaction.updatePreferencesEntry(key: PreferencesKeys.chatListFilters, { entry in
         var state = entry?.get(ChatListFiltersState.self) ?? ChatListFiltersState.default
-        let updatedFilters = f(state.filters)
+        let updatedFilters = f(state.filters).filter { !SolarLocalFolder.isLocal(id: $0.id) }
         if updatedFilters != state.filters {
             state.filters = updatedFilters
             hasUpdates = true

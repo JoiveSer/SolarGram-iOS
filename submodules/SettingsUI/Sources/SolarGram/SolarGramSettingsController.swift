@@ -1833,6 +1833,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case hideAllChatsFolder(Bool)
     case rememberLastSeen(Bool)
     case unlimitedRecentStickers(Bool)
+    case localFolders(Bool)
+    case displayFooter
 
     case tweaksHeader
     case hideBirthdays(Bool)
@@ -1868,7 +1870,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst, .hideAllChatsFolder, .rememberLastSeen, .unlimitedRecentStickers:
+        case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst, .hideAllChatsFolder, .rememberLastSeen, .unlimitedRecentStickers, .localFolders, .displayFooter:
             return SolarAppearanceSection.display.rawValue
         case .tweaksHeader, .hideBirthdays, .hideGiftsUi, .hideSimilarChannels, .disableGreetingSticker, .copyUsernameAsLink, .hidePremiumStatuses, .disableCustomBackgrounds, .hideShareButton:
             return SolarAppearanceSection.tweaks.rawValue
@@ -1892,6 +1894,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .hideAllChatsFolder: return 4
         case .rememberLastSeen: return 5
         case .unlimitedRecentStickers: return 6
+        case .localFolders: return 7
+        case .displayFooter: return 8
         case .tweaksHeader: return 10
         case .hideBirthdays: return 11
         case .hideGiftsUi: return 12
@@ -1943,6 +1947,10 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Запоминать, когда люди были в сети"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.rememberLastSeen, $0) })
         case let .unlimitedRecentStickers(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Больше недавних стикеров"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.unlimitedRecentStickers, $0) })
+        case let .localFolders(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Быстрые папки"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.localFolders, $0) })
+        case .displayFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Быстрые папки: непрочитанные, со звуком, группы, каналы и боты. Они есть только на этом устройстве и не попадают в ваш аккаунт.")), sectionId: self.section)
 
         case .tweaksHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ЛИШНЕЕ В ИНТЕРФЕЙСЕ"), sectionId: self.section)
@@ -2037,6 +2045,8 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .hideAllChatsFolder(settings.hideAllChatsFolder),
             .rememberLastSeen(settings.rememberLastSeen),
             .unlimitedRecentStickers(settings.unlimitedRecentStickers),
+            .localFolders(settings.localFolders),
+            .displayFooter,
             .tweaksHeader,
             .hideBirthdays(settings.hideBirthdays),
             .hideGiftsUi(settings.hideGiftsUi),
