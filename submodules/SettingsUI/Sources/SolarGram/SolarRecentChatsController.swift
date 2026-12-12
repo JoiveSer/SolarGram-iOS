@@ -120,8 +120,8 @@ public func solarRecentChatsController(context: AccountContext) -> ViewControlle
         let itemListPresentationData = ItemListPresentationData(updatedPresentationData)
 
         var entries: [SolarRecentChatsEntry] = [.enabled(settings.rememberRecentChats), .enabledFooter]
-        // A chat hidden from the chat list must not show up here either.
-        let visiblePeers = peers.filter { !settings.hiddenChatIds.contains($0.id.toInt64()) }
+        // A chat hidden from the chat list must not show up here either, and in decoy mode none does.
+        let visiblePeers = peers.filter { !SolarSettingsStore.shared.isChatHidden($0.id.toInt64()) }
         if visiblePeers.isEmpty {
             entries.append(.empty)
         } else {
