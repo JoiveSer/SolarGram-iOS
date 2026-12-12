@@ -2231,6 +2231,9 @@ public final class PendingMessageManager {
     }
     
     private func applySentMessage(postbox: Postbox, stateManager: AccountStateManager, message: Message, content: PendingMessageUploadedContentAndReuploadInfo, result: Api.Updates) -> Signal<Void, NoError> {
+        if message.id.namespace == Namespaces.Message.Local {
+            SolarOnlineBlink.shared.messageSent(network: self.network, accountPeerId: self.accountPeerId)
+        }
         if let _ = message.peers[message.id.peerId] as? TelegramChannel {
             for attribute in message.attributes {
                 if let attribute = attribute as? PaidStarsMessageAttribute {
@@ -2295,6 +2298,9 @@ public final class PendingMessageManager {
     }
     
     private func applySentGroupMessages(postbox: Postbox, stateManager: AccountStateManager, messages: [Message], result: Api.Updates) -> Signal<Void, NoError> {
+        if messages.contains(where: { $0.id.namespace == Namespaces.Message.Local }) {
+            SolarOnlineBlink.shared.messageSent(network: self.network, accountPeerId: self.accountPeerId)
+        }
         var namespace = Namespaces.Message.Cloud
         if let message = messages.first {
             if let channel = message.peers[message.id.peerId] as? TelegramChannel, channel.isMonoForum {

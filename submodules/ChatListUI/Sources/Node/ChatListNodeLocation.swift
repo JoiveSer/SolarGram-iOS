@@ -191,6 +191,9 @@ public func chatListFilterPredicate(filter: ChatListFilterData, accountPeerId: E
                 }
             }
         }
+        if filter.categories.contains(.solarAdministered) && !solarIsAdministeredPeer(peer) {
+            return false
+        }
         return true
     })
 }

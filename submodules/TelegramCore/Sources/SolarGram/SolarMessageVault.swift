@@ -80,6 +80,8 @@ public final class SolarMessageVault: @unchecked Sendable {
     public static let shared = SolarMessageVault()
 
     private static let maxPersistentRecords = 2500
+    /// Stands in for a launch id, so that the messages are deleted on the next launch if they are not deleted before.
+    static let erasedSessionId = "erased"
     private static let maxAttachmentCopyBytes: Int64 = 64 * 1024 * 1024
 
     private let lock = NSLock()
@@ -178,6 +180,33 @@ public final class SolarMessageVault: @unchecked Sendable {
         try? FileManager.default.removeItem(at: self.sessionIndexURL)
         try? FileManager.default.removeItem(at: self.attachmentsDir)
         try? FileManager.default.createDirectory(at: self.attachmentsDir, withIntermediateDirectories: true)
+        self.lock.unlock()
+    }
+
+    /// Empties the archive and returns the messages that it kept in the chats. They are still to be deleted there.
+    func eraseEverything() -> [SolarPendingSessionMessageRef] {
+        self.lock.lock()
+        var refs: [SolarPendingSessionMessageRef] = self.pendingSessionRefs.map { ref -> SolarPendingSessionMessageRef in
+            return SolarPendingSessionMessageRef(peerId: ref.peerId, namespace: ref.namespace, messageId: ref.messageId, sessionId: Self.erasedSessionId)
+        }
+        for record in self.sessionRecords + self.persistentRecords where record.kind == .deleted {
+            refs.append(SolarPendingSessionMessageRef(peerId: record.peerId, namespace: record.namespace, messageId: record.messageId, sessionId: Self.erasedSessionId))
+        }
+        self.persistentRecords.removeAll()
+        self.sessionRecords.removeAll()
+        self.pendingSessionRefs = refs
+        self.saveSessionIndexLocked()
+        try? FileManager.default.removeItem(at: self.recordsURL)
+        try? FileManager.default.removeItem(at: self.attachmentsDir)
+        try? FileManager.default.createDirectory(at: self.attachmentsDir, withIntermediateDirectories: true)
+        self.lock.unlock()
+        return refs
+    }
+
+    func forgetErasedMessages() {
+        self.lock.lock()
+        self.pendingSessionRefs.removeAll(where: { $0.sessionId == Self.erasedSessionId })
+        self.saveSessionIndexLocked()
         self.lock.unlock()
     }
 

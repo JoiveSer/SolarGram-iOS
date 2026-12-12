@@ -110,6 +110,7 @@ public final class SolarReadMarkStore: @unchecked Sendable {
     public func clearAll() {
         self.lock.lock()
         self.storage = Storage()
+        try? FileManager.default.removeItem(at: self.fileURL)
         self.lock.unlock()
         self.scheduleSave()
     }

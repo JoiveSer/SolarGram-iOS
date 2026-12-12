@@ -135,7 +135,8 @@ public struct VenueIconArguments: TransformImageCustomArguments {
 }
 
 public func venueIcon(engine: TelegramEngine, type: String, flag: String? = nil, background: Bool) -> Signal<(TransformImageArguments) -> DrawingContext?, NoError> {
-    let isBuiltinIcon = ["", "home", "work"].contains(type) || flag != nil
+    // Without Foursquare a place gets the plain pin.
+    let isBuiltinIcon = ["", "home", "work"].contains(type) || flag != nil || SolarSettingsStore.shared.snapshot.blockExternalLookups
     let data: Signal<Data?, NoError> = isBuiltinIcon ? .single(nil) : venueIconData(engine: engine, resource: VenueIconResource(type: type))
     return data |> map { data in
         return { arguments in
@@ -188,7 +189,7 @@ public func venueIcon(engine: TelegramEngine, type: String, flag: String? = nil,
                         case "work":
                             image = UIImage(bundleImageName: "Location/WorkIcon")
                         default:
-                            image = nil
+                            image = UIImage(bundleImageName: "Chat/Message/LocationPinForeground")
                     }
                     if let image = image, let pinImage = generateTintedImage(image: image, color: foregroundColor), let cgImage = pinImage.cgImage {
                         let fittedSize = image.size.aspectFitted(boundsSize)

@@ -234,6 +234,7 @@ private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: 
 public enum SolarLocalFolder: Int32, CaseIterable {
     case unread = 100001
     case unmuted = 100002
+    case administered = 100006
     case groups = 100003
     case channels = 100004
     case bots = 100005
@@ -261,6 +262,9 @@ public enum SolarLocalFolder: Int32, CaseIterable {
             title = solarText("Непрочитанные со звуком")
             excludeMuted = true
             excludeRead = true
+        case .administered:
+            title = solarText("Под моим управлением")
+            categories = [.groups, .channels, .solarAdministered]
         case .groups:
             title = solarText("Группы")
             categories = .groups
@@ -273,6 +277,44 @@ public enum SolarLocalFolder: Int32, CaseIterable {
         }
         let data = ChatListFilterData(isShared: false, hasSharedLinks: false, categories: categories, excludeMuted: excludeMuted, excludeRead: excludeRead, excludeArchived: true, includePeers: ChatListFilterIncludePeers(), excludePeers: [], color: nil)
         return .filter(id: self.rawValue, title: ChatFolderTitle(text: title, entities: [], enableAnimations: false), emoticon: nil, data: data)
+    }
+}
+
+/// Whether this account owns the group or channel or is an admin there.
+public func solarIsAdministeredPeer(_ peer: Peer) -> Bool {
+    if let group = peer as? TelegramGroup {
+        switch group.role {
+        case .creator, .admin:
+            return true
+        case .member:
+            return false
+        }
+    } else if let channel = peer as? TelegramChannel {
+        return channel.flags.contains(.isCreator) || channel.adminRights != nil
+    } else {
+        return false
+    }
+}
+
+/// The featured packs for the emoji and sticker panels: none while only the packs the user has added are shown.
+public func solarPanelFeaturedPacks(_ packs: Signal<[FeaturedStickerPackItem], NoError>) -> Signal<[FeaturedStickerPackItem], NoError> {
+    let onlyAdded: Signal<Bool, NoError> = SolarSettingsStore.shared.signal
+    |> map { settings -> Bool in
+        return settings.showOnlyAddedEmojisAndStickers
+    }
+    |> distinctUntilChanged
+    return combineLatest(packs, onlyAdded)
+    |> map { packs, onlyAdded -> [FeaturedStickerPackItem] in
+        return onlyAdded ? [] : packs
+    }
+}
+
+/// Where stickers and emoji are searched for: only in the installed packs while only those are shown.
+func solarStickerSearchScope(_ scope: SearchStickersScope) -> SearchStickersScope {
+    if !scope.isEmpty && SolarSettingsStore.shared.snapshot.showOnlyAddedEmojisAndStickers {
+        return [.installed]
+    } else {
+        return scope
     }
 }
 

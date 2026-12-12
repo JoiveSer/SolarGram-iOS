@@ -853,7 +853,7 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
             }
 
             if !normalMessages.isEmpty {
-                let normalIds = enqueueMessages(transaction: transaction, account: account, peerId: peerId, messages: normalMessages)
+                let normalIds = enqueueMessages(transaction: transaction, account: account, peerId: peerId, messages: solarApplyGhostSchedule(transaction: transaction, account: account, peerId: peerId, messages: normalMessages))
                 for i in 0 ..< min(normalIds.count, normalMessageIndices.count) {
                     resultIds[normalMessageIndices[i]] = normalIds[i]
                 }

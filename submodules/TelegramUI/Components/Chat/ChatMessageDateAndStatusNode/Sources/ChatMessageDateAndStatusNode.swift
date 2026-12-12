@@ -607,20 +607,36 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
             }
             
             var updatedDateText = arguments.dateText
+            let solarSettings = SolarSettingsStore.shared.snapshot
+            var solarStatusIcons: [SolarStatusIcon] = []
+            if solarSettings.replaceBottomInfoWithIcons {
+                // Only the default mark becomes an icon: a text the user has set stays.
+                let deletedPrefix = SolarSettings.default.deletedMessagePrefix + " "
+                if updatedDateText.hasPrefix(deletedPrefix) {
+                    updatedDateText.removeFirst(deletedPrefix.count)
+                    solarStatusIcons.append(.deleted)
+                }
+            }
             if arguments.edited {
                 if let useEditedTimestamp = arguments.context.getAppConfigValue("message_primary_edited_date") as? Bool, useEditedTimestamp {
+                } else if solarSettings.replaceBottomInfoWithIcons && solarSettings.editedMessageLabel.isEmpty {
+                    solarStatusIcons.append(.edited)
                 } else {
-                    let solarEditedLabel = SolarSettingsStore.shared.snapshot.editedMessageLabel
-                    let editedLabel = solarEditedLabel.isEmpty ? arguments.presentationData.strings.Conversation_MessageEditedLabel : solarEditedLabel
+                    let editedLabel = solarSettings.editedMessageLabel.isEmpty ? arguments.presentationData.strings.Conversation_MessageEditedLabel : solarSettings.editedMessageLabel
                     updatedDateText = "\(editedLabel) \(updatedDateText)"
                 }
             }
+            var impressionText = ""
             if let impressionCount = arguments.impressionCount {
-                updatedDateText = compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator) + " " + updatedDateText
+                impressionText = compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator) + " "
             }
             
             let dateFont = Font.regular(floor(arguments.presentationData.fontSize.baseDisplaySize * 11.0 / 17.0))
-            let (date, dateApply) = dateLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: updatedDateText, font: dateFont, textColor: dateColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .middle, constrainedSize: arguments.constrainedSize, alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+            let dateString = NSMutableAttributedString(attributedString: NSAttributedString(string: impressionText + updatedDateText, font: dateFont, textColor: dateColor))
+            if !solarStatusIcons.isEmpty {
+                dateString.insert(solarStatusIconsString(solarStatusIcons, font: dateFont, color: dateColor), at: (impressionText as NSString).length)
+            }
+            let (date, dateApply) = dateLayout(TextNodeLayoutArguments(attributedString: dateString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .middle, constrainedSize: arguments.constrainedSize, alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
             
             let checkOffset = floor(arguments.presentationData.fontSize.baseDisplaySize * 6.0 / 17.0)
             

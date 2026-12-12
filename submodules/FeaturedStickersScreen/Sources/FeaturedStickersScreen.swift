@@ -1461,7 +1461,7 @@ private final class FeaturedPaneSearchContentNode: ASDisplayNode {
             
             let stickers: Signal<(items: [(String?, FoundStickerItem)], isSearching: Bool, searchContext: StickerSearchContext?), NoError>
             if query.isSingleEmoji {
-                let searchContext = context.engine.stickers.stickerSearchContext(query: nil, emoticon: [query.basicEmoji.0], inputLanguageCode: "")
+                let searchContext = context.engine.stickers.stickerSearchContext(query: nil, emoticon: [query.basicEmoji.0], inputLanguageCode: "", forNewPacks: true)
                 stickers = searchContext.state
                 |> map { state -> (items: [(String?, FoundStickerItem)], isSearching: Bool, searchContext: StickerSearchContext?) in
                     return (state.items.map { (nil, $0) }, state.items.isEmpty && state.isLoadingMore, searchContext)
@@ -1486,7 +1486,7 @@ private final class FeaturedPaneSearchContentNode: ASDisplayNode {
                     guard !emoticon.isEmpty else {
                         return .single(([], false, nil))
                     }
-                    let searchContext = context.engine.stickers.stickerSearchContext(query: query, emoticon: emoticon, inputLanguageCode: languageCode)
+                    let searchContext = context.engine.stickers.stickerSearchContext(query: query, emoticon: emoticon, inputLanguageCode: languageCode, forNewPacks: true)
                     return searchContext.state
                     |> map { state -> (items: [(String?, FoundStickerItem)], isSearching: Bool, searchContext: StickerSearchContext?) in
                         return (state.items.map { (nil, $0) }, state.items.isEmpty && state.isLoadingMore, searchContext)
@@ -1497,7 +1497,7 @@ private final class FeaturedPaneSearchContentNode: ASDisplayNode {
             }
             
             let local = context.engine.stickers.searchStickerSets(query: query)
-            let remote = context.engine.stickers.searchStickerSetsRemotely(query: query)
+            let remote = context.engine.stickers.searchStickerSetsRemotely(query: query, forNewPacks: true)
             |> delay(0.2, queue: Queue.mainQueue())
             let rawPacks = local
             |> mapToSignal { result -> Signal<(FoundStickerSets, Bool, FoundStickerSets?), NoError> in

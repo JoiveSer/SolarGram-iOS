@@ -985,6 +985,23 @@ extension PeerInfoScreenNode {
                         }
                     }
                     
+                    if SolarSettingsStore.shared.snapshot.quickAdminShortcuts, !channel.isMonoForum, channel.flags.contains(.isCreator) || channel.adminRights != nil {
+                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Group_Info_AdminLog, icon: { theme in
+                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/List"), color: theme.contextMenu.primaryColor)
+                        }, action: { [weak self] _, f in
+                            f(.dismissWithoutContent)
+
+                            self?.openRecentActions()
+                        })))
+                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.GroupInfo_Administrators, icon: { theme in
+                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Promote"), color: theme.contextMenu.primaryColor)
+                        }, action: { [weak self] _, f in
+                            f(.dismissWithoutContent)
+
+                            self?.openParticipantsSection(section: .admins)
+                        })))
+                    }
+
                     var canReport = true
                     if channel.adminRights != nil {
                         canReport = false

@@ -508,6 +508,14 @@ public enum SolarDuressSecurity {
         return self.hashPin(code) == s.duressPinHash
     }
 
+    /// Nil when the code is not the emergency PIN.
+    public static func matchedAction(_ code: String) -> SolarDuressAction? {
+        guard self.checkDuressPin(code) else {
+            return nil
+        }
+        return SolarSettingsStore.shared.snapshot.duressAction
+    }
+
     public static func checkAnonymousPin(_ code: String) -> Bool {
         let s = SolarSettingsStore.shared.snapshot
         guard s.anonymousSectionPasscodeEnabled, !s.anonymousPasscodeHash.isEmpty else {
@@ -641,6 +649,13 @@ public final class SolarLastSeenStore: @unchecked Sendable {
         if let data = try? JSONEncoder().encode(values) {
             try? data.write(to: self.fileURL, options: [.atomic])
         }
+    }
+
+    public func clearAll() {
+        self.lock.lock()
+        self.timestamps.removeAll()
+        try? FileManager.default.removeItem(at: self.fileURL)
+        self.lock.unlock()
     }
 
     public func timestamp(for peerId: Int64) -> Int32? {

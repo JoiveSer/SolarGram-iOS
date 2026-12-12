@@ -41,22 +41,29 @@ public extension TelegramEngine {
         }
 
         public func searchStickers(query: String?, emoticon: [String], inputLanguageCode: String = "", scope: SearchStickersScope = [.installed, .remote]) -> Signal<(items: [FoundStickerItem], isFinalResult: Bool), NoError> {
-            return _internal_searchStickers(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode, scope: scope)
+            return _internal_searchStickers(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode, scope: solarStickerSearchScope(scope))
         }
         
-        public func stickerSearchContext(query: String?, emoticon: [String], inputLanguageCode: String = "", scope: SearchStickersScope = [.installed, .remote]) -> StickerSearchContext {
-            return StickerSearchContext(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode, scope: scope)
+        /// `forNewPacks`: for a screen that looks for new packs, so it also finds stickers from packs that are not added.
+        public func stickerSearchContext(query: String?, emoticon: [String], inputLanguageCode: String = "", scope: SearchStickersScope = [.installed, .remote], forNewPacks: Bool = false) -> StickerSearchContext {
+            return StickerSearchContext(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode, scope: forNewPacks ? scope : solarStickerSearchScope(scope))
         }
         
         public func searchStickers(category: EmojiSearchCategories.Group, scope: SearchStickersScope = [.installed, .remote]) -> Signal<(items: [FoundStickerItem], isFinalResult: Bool), NoError> {
-            return _internal_searchStickers(account: self.account, category: category, scope: scope)
+            return _internal_searchStickers(account: self.account, category: category, scope: solarStickerSearchScope(scope))
         }
 
-        public func searchStickerSetsRemotely(query: String) -> Signal<FoundStickerSets, NoError> {
+        public func searchStickerSetsRemotely(query: String, forNewPacks: Bool = false) -> Signal<FoundStickerSets, NoError> {
+            if !forNewPacks && SolarSettingsStore.shared.snapshot.showOnlyAddedEmojisAndStickers {
+                return .single(FoundStickerSets())
+            }
             return _internal_searchStickerSetsRemotely(network: self.account.network, query: query)
         }
         
-        public func searchEmojiSetsRemotely(query: String) -> Signal<FoundStickerSets, NoError> {
+        public func searchEmojiSetsRemotely(query: String, forNewPacks: Bool = false) -> Signal<FoundStickerSets, NoError> {
+            if !forNewPacks && SolarSettingsStore.shared.snapshot.showOnlyAddedEmojisAndStickers {
+                return .single(FoundStickerSets())
+            }
             return _internal_searchEmojiSetsRemotely(postbox: self.account.postbox, network: self.account.network, query: query)
         }
 
@@ -314,18 +321,18 @@ public extension TelegramEngine {
         }
         
         public func searchEmoji(query: String?, emoticon: [String], inputLanguageCode: String = "") -> Signal<(items: [TelegramMediaFile], isFinalResult: Bool), NoError> {
-            return _internal_searchEmoji(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode)
+            return _internal_searchEmoji(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode, scope: solarStickerSearchScope([.installed, .remote]))
             |> map { items, isFinalResult -> (items: [TelegramMediaFile], isFinalResult: Bool) in
                 return (items.map(\.file), isFinalResult)
             }
         }
         
         public func emojiSearchContext(query: String?, emoticon: [String], inputLanguageCode: String = "", scope: SearchStickersScope = [.installed, .remote]) -> EmojiSearchContext {
-            return EmojiSearchContext(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode, scope: scope)
+            return EmojiSearchContext(account: self.account, query: query, emoticon: emoticon, inputLanguageCode: inputLanguageCode, scope: solarStickerSearchScope(scope))
         }
         
         public func searchEmoji(category: EmojiSearchCategories.Group) -> Signal<(items: [TelegramMediaFile], isFinalResult: Bool), NoError> {
-            return _internal_searchEmoji(account: self.account, query: nil, emoticon: category.identifiers, inputLanguageCode: "")
+            return _internal_searchEmoji(account: self.account, query: nil, emoticon: category.identifiers, inputLanguageCode: "", scope: solarStickerSearchScope([.installed, .remote]))
             |> map { items, isFinalResult -> (items: [TelegramMediaFile], isFinalResult: Bool) in
                 return (items.map(\.file), isFinalResult)
             }

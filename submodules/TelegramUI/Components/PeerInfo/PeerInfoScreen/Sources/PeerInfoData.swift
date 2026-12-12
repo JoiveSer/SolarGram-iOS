@@ -2855,7 +2855,7 @@ func peerInfoHeaderButtons(peer: EnginePeer?, cachedData: EngineCachedPeerData?,
             }
             
             var hasMore = false
-            if canReport || canViewStats {
+            if canReport || canViewStats || (canManage && SolarSettingsStore.shared.snapshot.quickAdminShortcuts) {
                 hasMore = true
                 result.append(.more)
             }

@@ -106,6 +106,8 @@ private let fetchV2RefreshedFileReferences = Atomic<Set<String>>(value: Set())
 private let fastDownloadMasterPendingParts = 16
 private let fastDownloadCdnPendingParts = 32
 private let fastDownloadInitialWindow = 6
+// What the request manager runs at once for a datacenter: 3 requests on each of 4 connections.
+private let solarBoostedPendingParts = 12
 private let fastDownloadMinWindow = 2
 private let fastDownloadFastPartLatency = 1.0
 private let fastDownloadSlowPartLatency = 2.0
@@ -316,7 +318,7 @@ private final class FetchImpl {
         var pendingHashRanges: [PendingHashRange] = []
         var hashRanges: [Int64: HashRangeData] = [:]
         var pendingCdnReuploads: [PendingCdnReupload] = []
-        var window: Int = fastDownloadInitialWindow
+        var window: Int = SolarSettingsStore.shared.snapshot.downloadSpeedBoost ? solarBoostedPendingParts : fastDownloadInitialWindow
         var lastWindowDecrease: Double = 0.0
         var recentParts: [(time: Double, bytes: Int64)] = []
         
@@ -509,7 +511,7 @@ private final class FetchImpl {
                 self.defaultPartSize = 128 * 1024
             }
             self.cdnPartSize = 128 * 1024
-            self.masterPendingParts = self.fastDownloads ? fastDownloadMasterPendingParts : 6
+            self.masterPendingParts = self.fastDownloads ? fastDownloadMasterPendingParts : (SolarSettingsStore.shared.snapshot.downloadSpeedBoost ? solarBoostedPendingParts : 6)
             self.cdnPendingParts = self.fastDownloads ? fastDownloadCdnPendingParts : 6
             
             // The resource id tells concurrent downloads apart; an Api value prints only its constructor name.

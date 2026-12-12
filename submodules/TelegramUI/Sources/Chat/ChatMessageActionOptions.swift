@@ -857,13 +857,15 @@ private func chatLinkOptions(selfController: ChatControllerImpl, sourceView: UIV
             largeMedia = false
         }
         
+        let detectedUrls: [String] = detectUrls(inputText)
+
         return ChatControllerSubject.LinkOptions(
             messageText: composeInputText.string,
             messageEntities: generateChatInputTextEntities(composeInputText, generateLinks: true),
-            hasAlternativeLinks: detectUrls(inputText).count > 1,
+            hasAlternativeLinks: detectedUrls.count > 1,
             replyMessageId: replyMessageId,
             replyQuote: replyQuote,
-            url: urlPreview.url,
+            url: detectedUrls.first(where: { solarImprovedPreviewUrl($0) == urlPreview.url }) ?? urlPreview.url,
             webpage: urlPreview.webPage,
             linkBelowText: urlPreview.positionBelowText,
             largeMedia: largeMedia

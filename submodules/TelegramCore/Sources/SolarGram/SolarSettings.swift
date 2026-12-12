@@ -17,6 +17,19 @@ public enum SolarDeletedSaveMode: Int, Codable, Equatable, Sendable, CaseIterabl
     }
 }
 
+/// What the emergency PIN does on the lock screen.
+public enum SolarDuressAction: Int, Codable, Equatable, Sendable, CaseIterable {
+    case decoy = 0
+    case eraseData = 1
+
+    public var title: String {
+        switch self {
+        case .decoy: return solarText("Открывает ложный режим без чатов")
+        case .eraseData: return solarText("Стирает данные и закрывает приложение")
+        }
+    }
+}
+
 public enum SolarPeerIdDisplayMode: Int, Codable, Equatable, Sendable, CaseIterable {
     case hidden = 0
     case botApi = 1
@@ -209,6 +222,18 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var avatarCorners: Int
     public var singleCornerRadius: Bool
     public var rememberRecentChats: Bool
+    public var useScheduledMessages: Bool
+    public var onlineBlink: Bool
+    public var duressAction: SolarDuressAction
+    public var blockExternalLookups: Bool
+    public var openSpoilers: Bool
+    public var improveLinkPreviews: Bool
+    public var removeMessageTail: Bool
+    public var replaceBottomInfoWithIcons: Bool
+    public var quickAdminShortcuts: Bool
+    public var showOnlyAddedEmojisAndStickers: Bool
+    public var uploadSpeedBoost: Bool
+    public var downloadSpeedBoost: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -337,7 +362,19 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         appFont: .system,
         avatarCorners: 23,
         singleCornerRadius: false,
-        rememberRecentChats: false
+        rememberRecentChats: false,
+        useScheduledMessages: false,
+        onlineBlink: false,
+        duressAction: .decoy,
+        blockExternalLookups: true,
+        openSpoilers: false,
+        improveLinkPreviews: false,
+        removeMessageTail: false,
+        replaceBottomInfoWithIcons: true,
+        quickAdminShortcuts: true,
+        showOnlyAddedEmojisAndStickers: false,
+        uploadSpeedBoost: false,
+        downloadSpeedBoost: false
     )
 
     public init(
@@ -467,7 +504,19 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         appFont: SolarAppFont = .system,
         avatarCorners: Int = 23,
         singleCornerRadius: Bool = false,
-        rememberRecentChats: Bool = false
+        rememberRecentChats: Bool = false,
+        useScheduledMessages: Bool = false,
+        onlineBlink: Bool = false,
+        duressAction: SolarDuressAction = .decoy,
+        blockExternalLookups: Bool = true,
+        openSpoilers: Bool = false,
+        improveLinkPreviews: Bool = false,
+        removeMessageTail: Bool = false,
+        replaceBottomInfoWithIcons: Bool = true,
+        quickAdminShortcuts: Bool = true,
+        showOnlyAddedEmojisAndStickers: Bool = false,
+        uploadSpeedBoost: Bool = false,
+        downloadSpeedBoost: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -596,6 +645,18 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.avatarCorners = avatarCorners
         self.singleCornerRadius = singleCornerRadius
         self.rememberRecentChats = rememberRecentChats
+        self.useScheduledMessages = useScheduledMessages
+        self.onlineBlink = onlineBlink
+        self.duressAction = duressAction
+        self.blockExternalLookups = blockExternalLookups
+        self.openSpoilers = openSpoilers
+        self.improveLinkPreviews = improveLinkPreviews
+        self.removeMessageTail = removeMessageTail
+        self.replaceBottomInfoWithIcons = replaceBottomInfoWithIcons
+        self.quickAdminShortcuts = quickAdminShortcuts
+        self.showOnlyAddedEmojisAndStickers = showOnlyAddedEmojisAndStickers
+        self.uploadSpeedBoost = uploadSpeedBoost
+        self.downloadSpeedBoost = downloadSpeedBoost
     }
 
     public init(from decoder: Decoder) throws {
@@ -732,6 +793,19 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.avatarCorners = try c.decodeIfPresent(Int.self, forKey: .avatarCorners) ?? d.avatarCorners
         self.singleCornerRadius = try c.decodeIfPresent(Bool.self, forKey: .singleCornerRadius) ?? d.singleCornerRadius
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
+        self.useScheduledMessages = try c.decodeIfPresent(Bool.self, forKey: .useScheduledMessages) ?? d.useScheduledMessages
+        self.onlineBlink = try c.decodeIfPresent(Bool.self, forKey: .onlineBlink) ?? d.onlineBlink
+        // An unreadable value must never mean "erase".
+        self.duressAction = (try? c.decodeIfPresent(SolarDuressAction.self, forKey: .duressAction)) ?? .decoy
+        self.blockExternalLookups = try c.decodeIfPresent(Bool.self, forKey: .blockExternalLookups) ?? d.blockExternalLookups
+        self.openSpoilers = try c.decodeIfPresent(Bool.self, forKey: .openSpoilers) ?? d.openSpoilers
+        self.improveLinkPreviews = try c.decodeIfPresent(Bool.self, forKey: .improveLinkPreviews) ?? d.improveLinkPreviews
+        self.removeMessageTail = try c.decodeIfPresent(Bool.self, forKey: .removeMessageTail) ?? d.removeMessageTail
+        self.replaceBottomInfoWithIcons = try c.decodeIfPresent(Bool.self, forKey: .replaceBottomInfoWithIcons) ?? d.replaceBottomInfoWithIcons
+        self.quickAdminShortcuts = try c.decodeIfPresent(Bool.self, forKey: .quickAdminShortcuts) ?? d.quickAdminShortcuts
+        self.showOnlyAddedEmojisAndStickers = try c.decodeIfPresent(Bool.self, forKey: .showOnlyAddedEmojisAndStickers) ?? d.showOnlyAddedEmojisAndStickers
+        self.uploadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .uploadSpeedBoost) ?? d.uploadSpeedBoost
+        self.downloadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .downloadSpeedBoost) ?? d.downloadSpeedBoost
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.
@@ -851,6 +925,13 @@ public final class SolarSettingsStore: @unchecked Sendable {
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.currentValue.hidePremiumStatuses
+    }
+
+    /// Read for every spoiler that is drawn.
+    public var opensSpoilers: Bool {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.currentValue.openSpoilers
     }
 
     public func registerLocalAccountPeerId(_ peerId: Int64) {
@@ -1008,7 +1089,12 @@ public final class SolarSettingsStore: @unchecked Sendable {
             return false
         }
         self.update { current in
+            let duressAction = current.duressAction
             current = decoded
+            // Erasing is confirmed in the settings, so a backup cannot turn it on.
+            if duressAction != .eraseData {
+                current.duressAction = .decoy
+            }
         }
         return true
     }
