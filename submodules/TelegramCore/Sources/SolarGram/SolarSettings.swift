@@ -38,6 +38,14 @@ public enum SolarTranslationProvider: Int, Codable, Equatable, Sendable, CaseIte
     case google = 2
 }
 
+/// The design of the system font the app is drawn in. It is read once, when the app starts.
+public enum SolarAppFont: Int, Codable, Equatable, Sendable, CaseIterable {
+    case system = 0
+    case rounded = 1
+    case serif = 2
+    case monospaced = 3
+}
+
 public enum SolarChatExclusionMode: Int, Codable, Equatable, Sendable, CaseIterable {
     case globalDefault = 0
     case forceAllow = 1
@@ -197,6 +205,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var showAutoDeleteButtonInMessageField: Bool
     public var showGiftButtonInMessageField: Bool
     public var showAiEditorButtonInMessageField: Bool
+    public var appFont: SolarAppFont
     public var rememberRecentChats: Bool
 
     public static let `default` = SolarSettings(
@@ -323,6 +332,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         showAutoDeleteButtonInMessageField: true,
         showGiftButtonInMessageField: true,
         showAiEditorButtonInMessageField: true,
+        appFont: .system,
         rememberRecentChats: false
     )
 
@@ -450,6 +460,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         showAutoDeleteButtonInMessageField: Bool = true,
         showGiftButtonInMessageField: Bool = true,
         showAiEditorButtonInMessageField: Bool = true,
+        appFont: SolarAppFont = .system,
         rememberRecentChats: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
@@ -575,6 +586,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.showAutoDeleteButtonInMessageField = showAutoDeleteButtonInMessageField
         self.showGiftButtonInMessageField = showGiftButtonInMessageField
         self.showAiEditorButtonInMessageField = showAiEditorButtonInMessageField
+        self.appFont = appFont
         self.rememberRecentChats = rememberRecentChats
     }
 
@@ -708,6 +720,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.showAutoDeleteButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showAutoDeleteButtonInMessageField) ?? d.showAutoDeleteButtonInMessageField
         self.showGiftButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showGiftButtonInMessageField) ?? d.showGiftButtonInMessageField
         self.showAiEditorButtonInMessageField = try c.decodeIfPresent(Bool.self, forKey: .showAiEditorButtonInMessageField) ?? d.showAiEditorButtonInMessageField
+        self.appFont = try c.decodeIfPresent(SolarAppFont.self, forKey: .appFont) ?? d.appFont
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
     }
 

@@ -1835,15 +1835,18 @@ private final class SolarAppearanceArguments {
     let toggle: (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void
     let setPeerIdMode: (SolarPeerIdDisplayMode) -> Void
     let setTranslationProvider: (SolarTranslationProvider) -> Void
+    let setAppFont: (SolarAppFont) -> Void
 
     init(
         toggle: @escaping (WritableKeyPath<SolarSettings, Bool>, Bool) -> Void,
         setPeerIdMode: @escaping (SolarPeerIdDisplayMode) -> Void,
-        setTranslationProvider: @escaping (SolarTranslationProvider) -> Void
+        setTranslationProvider: @escaping (SolarTranslationProvider) -> Void,
+        setAppFont: @escaping (SolarAppFont) -> Void
     ) {
         self.toggle = toggle
         self.setPeerIdMode = setPeerIdMode
         self.setTranslationProvider = setTranslationProvider
+        self.setAppFont = setAppFont
     }
 }
 
@@ -1856,6 +1859,7 @@ private enum SolarAppearanceSection: Int32 {
     case translation
     case messageMenu
     case messageField
+    case appFont
 }
 
 private enum SolarAppearanceEntry: ItemListNodeEntry {
@@ -1921,6 +1925,10 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
     case fieldAiEditor(Bool)
     case messageFieldFooter
 
+    case appFontHeader
+    case appFontOption(SolarAppFont, Bool)
+    case appFontFooter
+
     var section: ItemListSectionId {
         switch self {
         case .displayHeader, .showSeconds, .disableRounding, .unreadChatsFirst, .hideAllChatsFolder, .rememberLastSeen, .unlimitedRecentStickers, .localFolders, .displayFooter:
@@ -1939,6 +1947,8 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return SolarAppearanceSection.messageMenu.rawValue
         case .messageFieldHeader, .fieldAttach, .fieldCommands, .fieldEmoji, .fieldMicrophone, .fieldAutoDelete, .fieldGift, .fieldAiEditor, .messageFieldFooter:
             return SolarAppearanceSection.messageField.rawValue
+        case .appFontHeader, .appFontOption, .appFontFooter:
+            return SolarAppearanceSection.appFont.rawValue
         }
     }
 
@@ -1998,6 +2008,9 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case .fieldGift: return 76
         case .fieldAiEditor: return 77
         case .messageFieldFooter: return 78
+        case .appFontHeader: return 90
+        case let .appFontOption(font, _): return 91 + Int32(font.rawValue)
+        case .appFontFooter: return 99
         }
     }
 
@@ -2123,6 +2136,24 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("ИИ-редактор"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.showAiEditorButtonInMessageField, $0) })
         case .messageFieldFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Кнопка ИИ-редактора стоит над кнопкой «Прикрепить» и скрывается вместе с ней.")), sectionId: self.section)
+
+        case .appFontHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("Шрифт приложения").uppercased(), sectionId: self.section)
+        case let .appFontOption(font, selected):
+            let title: String
+            switch font {
+            case .system:
+                title = solarText("По умолчанию")
+            case .rounded:
+                title = solarText("Округлый")
+            case .serif:
+                title = solarText("С засечками")
+            case .monospaced:
+                title = solarText("Моноширинный")
+            }
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: title, titleColor: selected ? .accent : .primary, label: selected ? solarText("Активно") : "", labelStyle: selected ? .coloredText(presentationData.theme.list.itemAccentColor) : .text, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: { arguments.setAppFont(font) })
+        case .appFontFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Новый шрифт появится после перезапуска приложения.")), sectionId: self.section)
         }
     }
 }
@@ -2137,6 +2168,9 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
         },
         setTranslationProvider: { provider in
             SolarSettingsStore.shared.update { s in s.translationProvider = provider }
+        },
+        setAppFont: { font in
+            SolarSettingsStore.shared.update { s in s.appFont = font }
         }
     )
 
@@ -2204,7 +2238,13 @@ public func solarAppearanceController(context: AccountContext) -> ViewController
             .fieldAutoDelete(settings.showAutoDeleteButtonInMessageField),
             .fieldGift(settings.showGiftButtonInMessageField),
             .fieldAiEditor(settings.showAiEditorButtonInMessageField),
-            .messageFieldFooter
+            .messageFieldFooter,
+            .appFontHeader,
+            .appFontOption(.system, settings.appFont == .system),
+            .appFontOption(.rounded, settings.appFont == .rounded),
+            .appFontOption(.serif, settings.appFont == .serif),
+            .appFontOption(.monospaced, settings.appFont == .monospaced),
+            .appFontFooter
         ]
 
         return (

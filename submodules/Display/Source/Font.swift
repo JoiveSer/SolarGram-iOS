@@ -159,7 +159,56 @@ public struct Font {
 
     private static let cache = Cache()
     
+    /// SolarGram: the design used wherever a caller asks for the regular one. The app sets it at launch, before the
+    /// first font is created: fonts are kept in constants everywhere, so a later change would reach only some of them.
+    public static var solarAppDesign: Design = .regular
+    
+    private static func solarResolvedDesign(_ design: Design, traits: Traits) -> Design {
+        guard case .regular = design else {
+            return design
+        }
+        // The rounded system font has no italic, so italic text stays in the default design.
+        if case .round = self.solarAppDesign, traits.contains(.italic) {
+            return design
+        }
+        return self.solarAppDesign
+    }
+    
+    /// The system font in the chosen design, or nil when the default design is used.
+    private static func solarAppFont(size: CGFloat, weight: Weight, traits: Traits = []) -> UIFont? {
+        let design = self.solarResolvedDesign(.regular, traits: traits)
+        let systemDesign: UIFontDescriptor.SystemDesign
+        switch design {
+        case .regular, .camera:
+            return nil
+        case .serif:
+            systemDesign = .serif
+        case .monospace:
+            systemDesign = .monospaced
+        case .round:
+            systemDesign = .rounded
+        }
+        
+        let key = "app_\(size)_\(design.key)_\(weight.key)_\(traits.rawValue)"
+        if let cachedFont = self.cache.get(key) {
+            return cachedFont
+        }
+        guard var descriptor = UIFont.systemFont(ofSize: size, weight: weight.weight).fontDescriptor.withDesign(systemDesign) else {
+            return nil
+        }
+        if traits.contains(.italic) {
+            guard let italicDescriptor = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.traitItalic)) else {
+                return nil
+            }
+            descriptor = italicDescriptor
+        }
+        let font = UIFont(descriptor: descriptor, size: size)
+        self.cache.set(font, key: key)
+        return font
+    }
+    
     public static func with(size: CGFloat, design: Design = .regular, weight: Weight = .regular, width: Width = .standard, traits: Traits = []) -> UIFont {
+        let design = self.solarResolvedDesign(design, traits: traits)
         let key = "\(size)_\(design.key)_\(weight.key)_\(width.key)_\(traits.rawValue)"
         
         if let cachedFont = self.cache.get(key) {
@@ -289,18 +338,30 @@ public struct Font {
     }
     
     public static func regular(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .regular) {
+            return font
+        }
         return UIFont.systemFont(ofSize: size)
     }
     
     public static func medium(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .medium) {
+            return font
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.medium)
     }
     
     public static func semibold(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .semibold) {
+            return font
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.semibold)
     }
     
     public static func bold(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .bold) {
+            return font
+        }
         if #available(iOS 8.2, *) {
             return UIFont.boldSystemFont(ofSize: size)
         } else {
@@ -313,10 +374,16 @@ public struct Font {
     }
     
     public static func light(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .light) {
+            return font
+        }
         return UIFont.systemFont(ofSize: size, weight: UIFont.Weight.light)
     }
     
     public static func semiboldItalic(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .semibold, traits: .italic) {
+            return font
+        }
         if let descriptor = UIFont.systemFont(ofSize: size).fontDescriptor.withSymbolicTraits([.traitBold, .traitItalic]) {
             return UIFont(descriptor: descriptor, size: size)
         } else {
@@ -325,6 +392,9 @@ public struct Font {
     }
     
     public static func mediumItalic(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .medium, traits: .italic) {
+            return font
+        }
         if let descriptor = UIFont.systemFont(ofSize: size, weight: .medium).fontDescriptor.withSymbolicTraits([.traitItalic]) {
             return UIFont(descriptor: descriptor, size: size)
         } else {
@@ -349,6 +419,9 @@ public struct Font {
     }
     
     public static func italic(_ size: CGFloat) -> UIFont {
+        if let font = self.solarAppFont(size: size, weight: .regular, traits: .italic) {
+            return font
+        }
         return UIFont.italicSystemFont(ofSize: size)
     }
 }

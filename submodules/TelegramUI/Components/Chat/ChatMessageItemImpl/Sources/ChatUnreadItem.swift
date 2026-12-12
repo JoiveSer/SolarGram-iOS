@@ -11,7 +11,7 @@ import ChatControllerInteraction
 import ChatMessageItem
 import ChatMessageItemCommon
 
-private let titleFont = UIFont.systemFont(ofSize: 13.0)
+private let titleFont = Font.regular(13.0)
 
 public class ChatUnreadItem: ListViewItem, ChatHistoryItemWithHeaders {
     public let index: EngineMessage.Index

@@ -351,6 +351,18 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         testIsLaunched = true
         CrashReportCollector.shared.start()
         
+        // Before the first font is created: the app keeps its fonts in constants.
+        switch SolarSettingsStore.shared.snapshot.appFont {
+        case .system:
+            break
+        case .rounded:
+            Font.solarAppDesign = .round
+        case .serif:
+            Font.solarAppDesign = .serif
+        case .monospaced:
+            Font.solarAppDesign = .monospace
+        }
+        
         let _ = voipTokenPromise.get().start(next: { token in
             self.voipDeviceToken.set(.single(token))
         })
