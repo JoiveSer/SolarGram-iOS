@@ -2110,7 +2110,7 @@ private enum SolarAppearanceEntry: ItemListNodeEntry {
         case let .localFolders(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Локальные папки"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.localFolders, $0) })
         case .displayFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Локальные папки: непрочитанные, непрочитанные со звуком, группы, каналы и боты. Они есть только на этом устройстве и не попадают в ваш аккаунт.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Локальные папки: непрочитанные, непрочитанные со звуком, под моим управлением, группы, каналы и боты. Они есть только на этом устройстве и не попадают в ваш аккаунт.")), sectionId: self.section)
 
         case .tweaksHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ЛИШНЕЕ В ИНТЕРФЕЙСЕ"), sectionId: self.section)

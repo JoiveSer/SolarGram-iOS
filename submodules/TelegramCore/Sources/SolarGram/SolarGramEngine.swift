@@ -234,6 +234,7 @@ private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: 
 public enum SolarLocalFolder: Int32, CaseIterable {
     case unread = 100001
     case unmuted = 100002
+    case administered = 100006
     case groups = 100003
     case channels = 100004
     case bots = 100005
@@ -261,6 +262,9 @@ public enum SolarLocalFolder: Int32, CaseIterable {
             title = solarText("Непрочитанные со звуком")
             excludeMuted = true
             excludeRead = true
+        case .administered:
+            title = solarText("Под моим управлением")
+            categories = [.groups, .channels, .solarAdministered]
         case .groups:
             title = solarText("Группы")
             categories = .groups
@@ -273,6 +277,22 @@ public enum SolarLocalFolder: Int32, CaseIterable {
         }
         let data = ChatListFilterData(isShared: false, hasSharedLinks: false, categories: categories, excludeMuted: excludeMuted, excludeRead: excludeRead, excludeArchived: true, includePeers: ChatListFilterIncludePeers(), excludePeers: [], color: nil)
         return .filter(id: self.rawValue, title: ChatFolderTitle(text: title, entities: [], enableAnimations: false), emoticon: nil, data: data)
+    }
+}
+
+/// Whether this account owns the group or channel or is an admin there.
+public func solarIsAdministeredPeer(_ peer: Peer) -> Bool {
+    if let group = peer as? TelegramGroup {
+        switch group.role {
+        case .creator, .admin:
+            return true
+        case .member:
+            return false
+        }
+    } else if let channel = peer as? TelegramChannel {
+        return channel.flags.contains(.isCreator) || channel.adminRights != nil
+    } else {
+        return false
     }
 }
 

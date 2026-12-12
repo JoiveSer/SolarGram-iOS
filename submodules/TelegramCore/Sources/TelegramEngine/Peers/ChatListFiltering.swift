@@ -16,6 +16,8 @@ public struct ChatListFilterPeerCategories: OptionSet, Hashable {
     public static let groups = ChatListFilterPeerCategories(rawValue: 1 << 2)
     public static let channels = ChatListFilterPeerCategories(rawValue: 1 << 3)
     public static let bots = ChatListFilterPeerCategories(rawValue: 1 << 4)
+    /// Narrows groups and channels to those this account runs. Only the folders of `SolarLocalFolder` use it: the server knows nothing like it, so it has no API flag.
+    public static let solarAdministered = ChatListFilterPeerCategories(rawValue: 1 << 30)
     
     public static let all: ChatListFilterPeerCategories = [
         .contacts,
