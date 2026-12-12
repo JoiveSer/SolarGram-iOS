@@ -533,7 +533,7 @@ private func decryptedAttributes46(_ attributes: [TelegramMediaFileAttribute], t
     for attribute in attributes {
         switch attribute {
             case let .FileName(fileName):
-                result.append(.documentAttributeFilename(fileName: fileName))
+                result.append(.documentAttributeFilename(fileName: solarOutgoingFileName(fileName, attributes: attributes)))
             case .Animated:
                 result.append(.documentAttributeAnimated)
             case let .Sticker(displayText, packReference, _):
@@ -592,7 +592,7 @@ private func decryptedAttributes73(_ attributes: [TelegramMediaFileAttribute], t
     for attribute in attributes {
         switch attribute {
             case let .FileName(fileName):
-                result.append(.documentAttributeFilename(fileName: fileName))
+                result.append(.documentAttributeFilename(fileName: solarOutgoingFileName(fileName, attributes: attributes)))
             case .Animated:
                 result.append(.documentAttributeAnimated)
             case let .Sticker(displayText, packReference, _):
@@ -655,7 +655,7 @@ private func decryptedAttributes101(_ attributes: [TelegramMediaFileAttribute], 
     for attribute in attributes {
         switch attribute {
             case let .FileName(fileName):
-                result.append(.documentAttributeFilename(fileName: fileName))
+                result.append(.documentAttributeFilename(fileName: solarOutgoingFileName(fileName, attributes: attributes)))
             case .Animated:
                 result.append(.documentAttributeAnimated)
             case let .Sticker(displayText, packReference, _):
@@ -718,7 +718,7 @@ private func decryptedAttributes144(_ attributes: [TelegramMediaFileAttribute], 
     for attribute in attributes {
         switch attribute {
             case let .FileName(fileName):
-                result.append(.documentAttributeFilename(fileName: fileName))
+                result.append(.documentAttributeFilename(fileName: solarOutgoingFileName(fileName, attributes: attributes)))
             case .Animated:
                 result.append(.documentAttributeAnimated)
             case let .Sticker(displayText, packReference, _):

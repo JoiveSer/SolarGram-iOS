@@ -1064,6 +1064,24 @@ private func uploadedMediaImageContent(network: Network, postbox: Postbox, trans
     }
 }
 
+/// The name the recipients see. With "random file names" on, only the extension of the original one is kept.
+func solarOutgoingFileName(_ fileName: String, attributes: [TelegramMediaFileAttribute]) -> String {
+    guard SolarSettingsStore.shared.snapshot.randomFileNames else {
+        return fileName
+    }
+    for attribute in attributes {
+        switch attribute {
+        case .Sticker, .CustomEmoji:
+            return fileName
+        default:
+            break
+        }
+    }
+    let randomName = String(UInt64.random(in: UInt64.min ... UInt64.max), radix: 16)
+    let pathExtension = (fileName as NSString).pathExtension
+    return pathExtension.isEmpty ? randomName : "\(randomName).\(pathExtension)"
+}
+
 func inputDocumentAttributesFromFileAttributes(_ fileAttributes: [TelegramMediaFileAttribute]) -> [Api.DocumentAttribute] {
     var attributes: [Api.DocumentAttribute] = []
     for attribute in fileAttributes {
@@ -1071,7 +1089,7 @@ func inputDocumentAttributesFromFileAttributes(_ fileAttributes: [TelegramMediaF
             case .Animated:
                 attributes.append(.documentAttributeAnimated)
             case let .FileName(fileName):
-                attributes.append(.documentAttributeFilename(.init(fileName: fileName)))
+                attributes.append(.documentAttributeFilename(.init(fileName: solarOutgoingFileName(fileName, attributes: fileAttributes))))
             case let .ImageSize(size):
                 attributes.append(.documentAttributeImageSize(.init(w: Int32(size.width), h: Int32(size.height))))
             case let .Sticker(displayText, packReference, maskCoords):

@@ -504,6 +504,7 @@ private enum SolarGhostEntry: ItemListNodeEntry {
     case forceRelayCalls(Bool)
     case callConfirmation(Bool)
     case stripImageExif(Bool)
+    case randomFileNames(Bool)
     case disableLinkPreviews(Bool)
     case autoRejectSecretChats(Bool)
     case confirmExternalLinks(Bool)
@@ -532,7 +533,7 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         switch self {
         case .stealthHeader, .hideRead, .hideStories, .hideOnline, .sendOfflineAfterOnline, .hideTyping, .hideUpload, .eternalOnline, .markReadAfterSend, .silentSend, .spySaveReadMarks, .stealthFooter:
             return SolarGhostSection.stealth.rawValue
-        case .hardeningHeader, .forceRelayCalls, .callConfirmation, .stripImageExif, .disableLinkPreviews, .autoRejectSecretChats, .confirmExternalLinks, .hideFromBlocked, .outgoingNoForwards, .suggestGhostBeforeStory, .hardeningFooter:
+        case .hardeningHeader, .forceRelayCalls, .callConfirmation, .stripImageExif, .randomFileNames, .disableLinkPreviews, .autoRejectSecretChats, .confirmExternalLinks, .hideFromBlocked, .outgoingNoForwards, .suggestGhostBeforeStory, .hardeningFooter:
             return SolarGhostSection.hardening.rawValue
         case .perChatHeader, .readExclusions, .typingExclusions, .storyExclusions, .perChatFooter:
             return SolarGhostSection.perChat.rawValue
@@ -562,13 +563,14 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case .forceRelayCalls: return 21
         case .callConfirmation: return 22
         case .stripImageExif: return 23
-        case .disableLinkPreviews: return 24
-        case .autoRejectSecretChats: return 25
-        case .confirmExternalLinks: return 26
-        case .hideFromBlocked: return 27
-        case .outgoingNoForwards: return 28
-        case .suggestGhostBeforeStory: return 29
-        case .hardeningFooter: return 30
+        case .randomFileNames: return 24
+        case .disableLinkPreviews: return 25
+        case .autoRejectSecretChats: return 26
+        case .confirmExternalLinks: return 27
+        case .hideFromBlocked: return 28
+        case .outgoingNoForwards: return 29
+        case .suggestGhostBeforeStory: return 30
+        case .hardeningFooter: return 31
 
         case .perChatHeader: return 40
         case .readExclusions: return 41
@@ -628,6 +630,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Подтверждать исходящие звонки"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.callConfirmation, $0) })
         case let .stripImageExif(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Удалять метаданные (EXIF, GPS) из фото"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.stripImageExif, $0) })
+        case let .randomFileNames(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Случайные имена отправляемых файлов"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.randomFileNames, $0) })
         case let .disableLinkPreviews(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не запрашивать предпросмотр ссылок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableLinkPreviews, $0) })
         case let .autoRejectSecretChats(v):
@@ -787,6 +791,7 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             .forceRelayCalls(settings.forceRelayCalls),
             .callConfirmation(settings.callConfirmation),
             .stripImageExif(settings.stripImageExif),
+            .randomFileNames(settings.randomFileNames),
             .disableLinkPreviews(settings.disableLinkPreviews),
             .autoRejectSecretChats(settings.autoRejectSecretChats),
             .confirmExternalLinks(settings.confirmExternalLinks),
