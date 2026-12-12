@@ -1219,6 +1219,7 @@ private final class SolarOutgoingArguments {
 private enum SolarOutgoingSection: Int32 {
     case textGuards
     case security
+    case linkPreviews
 }
 
 private enum SolarOutgoingEntry: ItemListNodeEntry {
@@ -1229,6 +1230,9 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
     case customReplacements(Int)
     case panguSpacing(Bool)
     case textFooter
+
+    case improveLinkPreviews(Bool)
+    case improveLinkPreviewsFooter
 
     case securityHeader
     case codeLeakGuard(Bool)
@@ -1242,6 +1246,8 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         switch self {
         case .textHeader, .stripTracking, .antiCaps, .textReplacements, .customReplacements, .panguSpacing, .textFooter:
             return SolarOutgoingSection.textGuards.rawValue
+        case .improveLinkPreviews, .improveLinkPreviewsFooter:
+            return SolarOutgoingSection.linkPreviews.rawValue
         case .securityHeader, .codeLeakGuard, .phishingGuard, .approveCodeOnce, .forwardNoAuthor, .deleteForAll, .securityFooter:
             return SolarOutgoingSection.security.rawValue
         }
@@ -1256,6 +1262,8 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
         case .customReplacements: return 4
         case .panguSpacing: return 5
         case .textFooter: return 7
+        case .improveLinkPreviews: return 8
+        case .improveLinkPreviewsFooter: return 9
         case .securityHeader: return 10
         case .codeLeakGuard: return 11
         case .phishingGuard: return 12
@@ -1287,6 +1295,11 @@ private enum SolarOutgoingEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Пробелы между иероглифами и латиницей"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.panguSpacingEnabled, $0) })
         case .textFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Применяется при отправке. Код, ссылки и упоминания не меняются, форматирование сохраняется.")), sectionId: self.section)
+
+        case let .improveLinkPreviews(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Улучшать предпросмотр ссылок"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.improveLinkPreviews, $0) })
+        case .improveLinkPreviewsFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Предпросмотр ссылок на X, TikTok, Reddit, Instagram и Pixiv берётся с сайтов-зеркал, где видны фото и видео. Сама ссылка в сообщении не меняется.")), sectionId: self.section)
 
         case .securityHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("БЕЗОПАСНОСТЬ И ПЕРЕСЫЛКА"), sectionId: self.section)
@@ -1341,6 +1354,8 @@ public func solarOutgoingGuardController(context: AccountContext) -> ViewControl
             .customReplacements(settings.customTextReplacements.count),
             .panguSpacing(settings.panguSpacingEnabled),
             .textFooter,
+            .improveLinkPreviews(settings.improveLinkPreviews),
+            .improveLinkPreviewsFooter,
             .securityHeader,
             .codeLeakGuard(settings.loginCodeLeakGuard),
             .phishingGuard(settings.phishingGuard),

@@ -567,7 +567,11 @@ func urlPreviewStateForInputText(_ inputText: NSAttributedString?, context: Acco
         let detectedUrls = detectUrls(inputText)
         if detectedUrls != (currentQuery?.detectedUrls ?? []) {
             if !detectedUrls.isEmpty {
-                return (UrlPreviewState(detectedUrls: detectedUrls), webpagePreview(account: context.account, urls: detectedUrls, forPeerId: forPeerId)
+                // In a secret chat the other person's app loads the preview by the address, so it stays as it is.
+                let previewUrls: [String] = forPeerId?.namespace == Namespaces.Peer.SecretChat ? detectedUrls : detectedUrls.map { (url: String) -> String in
+                    return solarImprovedPreviewUrl(url)
+                }
+                return (UrlPreviewState(detectedUrls: detectedUrls), webpagePreview(account: context.account, urls: previewUrls, forPeerId: forPeerId)
                 |> mapToSignal { result -> Signal<(TelegramMediaWebpage, String)?, NoError> in
                     guard case let .result(webpageResult) = result else {
                         return .complete()

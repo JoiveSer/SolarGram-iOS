@@ -203,6 +203,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var duressAction: SolarDuressAction
     public var blockExternalLookups: Bool
     public var openSpoilers: Bool
+    public var improveLinkPreviews: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -320,7 +321,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         onlineBlink: false,
         duressAction: .decoy,
         blockExternalLookups: true,
-        openSpoilers: false
+        openSpoilers: false,
+        improveLinkPreviews: false
     )
 
     public init(
@@ -439,7 +441,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         onlineBlink: Bool = false,
         duressAction: SolarDuressAction = .decoy,
         blockExternalLookups: Bool = true,
-        openSpoilers: Bool = false
+        openSpoilers: Bool = false,
+        improveLinkPreviews: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -557,6 +560,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.duressAction = duressAction
         self.blockExternalLookups = blockExternalLookups
         self.openSpoilers = openSpoilers
+        self.improveLinkPreviews = improveLinkPreviews
     }
 
     public init(from decoder: Decoder) throws {
@@ -683,6 +687,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.duressAction = (try? c.decodeIfPresent(SolarDuressAction.self, forKey: .duressAction)) ?? .decoy
         self.blockExternalLookups = try c.decodeIfPresent(Bool.self, forKey: .blockExternalLookups) ?? d.blockExternalLookups
         self.openSpoilers = try c.decodeIfPresent(Bool.self, forKey: .openSpoilers) ?? d.openSpoilers
+        self.improveLinkPreviews = try c.decodeIfPresent(Bool.self, forKey: .improveLinkPreviews) ?? d.improveLinkPreviews
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.
