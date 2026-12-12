@@ -200,6 +200,11 @@ private func solarCollectOwnMessages(account: Account, peerId: PeerId, minDate: 
     }
 }
 
+/// How many recent stickers stay on the device. The server keeps up to 200 of them itself.
+func solarRecentStickersLimit() -> Int {
+    return SolarSettingsStore.shared.snapshot.unlimitedRecentStickers ? 200 : 20
+}
+
 public func solarIsServiceUser(_ user: TelegramUser) -> Bool {
     if user.id.isReplies || user.id.isVerificationCodes {
         return true

@@ -165,6 +165,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var shadowBannedPeerIds: [Int64]
     public var hideAllChatsFolder: Bool
     public var rememberLastSeen: Bool
+    public var unlimitedRecentStickers: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -264,7 +265,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideReactionsInPrivateChats: false,
         shadowBannedPeerIds: [],
         hideAllChatsFolder: false,
-        rememberLastSeen: false
+        rememberLastSeen: false,
+        unlimitedRecentStickers: false
     )
 
     public init(
@@ -365,7 +367,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         hideReactionsInPrivateChats: Bool = false,
         shadowBannedPeerIds: [Int64] = [],
         hideAllChatsFolder: Bool = false,
-        rememberLastSeen: Bool = false
+        rememberLastSeen: Bool = false,
+        unlimitedRecentStickers: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -465,6 +468,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.shadowBannedPeerIds = shadowBannedPeerIds
         self.hideAllChatsFolder = hideAllChatsFolder
         self.rememberLastSeen = rememberLastSeen
+        self.unlimitedRecentStickers = unlimitedRecentStickers
     }
 
     public init(from decoder: Decoder) throws {
@@ -572,6 +576,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.shadowBannedPeerIds = try c.decodeIfPresent([Int64].self, forKey: .shadowBannedPeerIds) ?? d.shadowBannedPeerIds
         self.hideAllChatsFolder = try c.decodeIfPresent(Bool.self, forKey: .hideAllChatsFolder) ?? d.hideAllChatsFolder
         self.rememberLastSeen = try c.decodeIfPresent(Bool.self, forKey: .rememberLastSeen) ?? d.rememberLastSeen
+        self.unlimitedRecentStickers = try c.decodeIfPresent(Bool.self, forKey: .unlimitedRecentStickers) ?? d.unlimitedRecentStickers
     }
 
     public var isAnyGhostFlagEnabled: Bool {
