@@ -701,7 +701,7 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case let .blockExternalLookups(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Не обращаться к сторонним сервисам"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.blockExternalLookups, $0) })
         case .blockExternalLookupsFooter:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Приложение не будет загружать значки мест с серверов Foursquare и значки других программ из App Store.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Приложение не будет само загружать значки мест с Foursquare, значки программ из App Store и предпросмотр ссылок на X, Instagram и TikTok в секретных чатах: его загрузят серверы Telegram.")), sectionId: self.section)
 
         case .perChatHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРАВИЛА ДЛЯ ОТДЕЛЬНЫХ ЧАТОВ"), sectionId: self.section)

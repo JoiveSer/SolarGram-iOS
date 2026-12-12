@@ -52,7 +52,8 @@ public func webpagePreviewWithProgress(account: Account, urls: [String], webpage
             return .single(.result(WebpagePreviewResult.Result(webpage: webpage, sourceUrl: sourceUrl)))
         } else {
             if #available(iOS 13.0, macOS 10.15, *) {
-                if let forPeerId, forPeerId.namespace == Namespaces.Peer.SecretChat, let sourceUrl = urls.first, let url = URL(string: sourceUrl) {
+                // This asks the site itself and shows it the IP address. Telegram's servers can load the preview instead.
+                if let forPeerId, forPeerId.namespace == Namespaces.Peer.SecretChat, !SolarSettingsStore.shared.snapshot.blockExternalLookups, let sourceUrl = urls.first, let url = URL(string: sourceUrl) {
                     let localHosts: [String] = [
                         "twitter.com",
                         "www.twitter.com",
