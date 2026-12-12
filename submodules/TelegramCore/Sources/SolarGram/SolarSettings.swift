@@ -11,8 +11,8 @@ public enum SolarDeletedSaveMode: Int, Codable, Equatable, Sendable, CaseIterabl
     public var title: String {
         switch self {
         case .off: return solarText("Выкл")
-        case .untilRestart: return solarText("Только до перезахода")
-        case .persistent: return solarText("Навсегда (перезаход)")
+        case .untilRestart: return solarText("До перезапуска приложения")
+        case .persistent: return solarText("Сохранять навсегда")
         }
     }
 }

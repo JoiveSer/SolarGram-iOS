@@ -412,7 +412,7 @@ public final class SolarActivityRadarStore: @unchecked Sendable {
                 peerId: peerId,
                 peerTitle: peerTitle,
                 kind: isOnline ? .online : .offline,
-                details: isOnline ? solarText("Появился(лась) в сети") : solarText("Вышел(ла) из сети")
+                details: isOnline ? solarText("В сети") : solarText("Не в сети")
             )
             if settings.activityRadarEnabled {
                 self.record(event)

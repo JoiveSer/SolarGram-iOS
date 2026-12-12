@@ -34,12 +34,12 @@ private func solarPresentAdminStreakEditor(
     let bestStr = existing.map { "\($0.best)" } ?? currentStr
 
     let alert = UIAlertController(
-        title: solarText("Редактор огонька (Admin)"),
-        message: solarText("Чат: %@\nПоле 1: текущий огонёк (дней)\nПоле 2: рекорд (оставь пустым для авто).", "\(peerTitle)"),
+        title: solarText("Изменить огонёк"),
+        message: solarText("Чат: %@\nПервое поле: текущий огонёк в днях.\nВторое поле: рекорд (можно оставить пустым).", "\(peerTitle)"),
         preferredStyle: .alert
     )
     alert.addTextField { tf in
-        tf.placeholder = solarText("Текущий огонёк (например 100)")
+        tf.placeholder = solarText("Текущий огонёк, например 100")
         tf.keyboardType = .numberPad
         tf.text = currentStr
     }
@@ -49,7 +49,7 @@ private func solarPresentAdminStreakEditor(
         tf.text = bestStr
     }
 
-    alert.addAction(UIAlertAction(title: solarText("Сохранить (обычный)"), style: .default) { [weak controller] _ in
+    alert.addAction(UIAlertAction(title: solarText("Сохранить"), style: .default) { [weak controller] _ in
         let curVal = Int((alert.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         let bestText = (alert.textFields?.dropFirst().first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let bestVal = bestText.isEmpty ? nil : Int(bestText)
@@ -58,7 +58,7 @@ private func solarPresentAdminStreakEditor(
         controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: solarText("Огонёк установлен: 🔥%@", "\(max(0, curVal))"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
     })
 
-    alert.addAction(UIAlertAction(title: solarText("Сохранить и Закрепить 📌"), style: .default) { [weak controller] _ in
+    alert.addAction(UIAlertAction(title: solarText("Сохранить и закрепить 📌"), style: .default) { [weak controller] _ in
         let curVal = Int((alert.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         let bestText = (alert.textFields?.dropFirst().first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let bestVal = bestText.isEmpty ? nil : Int(bestText)
@@ -538,7 +538,7 @@ func infoItems(
             let streakPeerTitle = EnginePeer(user).compactDisplayTitle
             items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(
                 id: ItemSolarStreak,
-                label: solarText("Огонёк (Streak · Admin)"),
+                label: solarText("Огонёк"),
                 text: solarStreakDisplayText(for: streakPeerId64),
                 textColor: .primary,
                 action: { [weak interaction] _, _ in
@@ -568,7 +568,7 @@ func infoItems(
             let targetPeerId64 = user.id.toInt64()
             let targetRawId = user.id.id._internalGetInt64Value()
             let peerTitle = EnginePeer(user).compactDisplayTitle
-            items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(id: ItemSolarActions, text: solarText("SolarGram: Защита и Сторис"), color: .accent, action: { [weak interaction] in
+            items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(id: ItemSolarActions, text: solarText("SolarGram: защита и истории"), color: .accent, action: { [weak interaction] in
                 guard let controller = interaction?.getController() else {
                     return
                 }
@@ -586,7 +586,7 @@ func infoItems(
 
                 if EnginePeer.user(user).solarIsStreakEligible(accountPeerId: context.account.peerId) {
                     sheetItems.append(ActionSheetButtonItem(
-                        title: solarText("🔥 Редактор огонька (Admin)"),
+                        title: solarText("🔥 Изменить огонёк"),
                         color: .accent,
                         action: { [weak actionSheet, weak controller, weak interaction] in
                             actionSheet?.dismissAnimated()
@@ -604,40 +604,40 @@ func infoItems(
                 }
 
                 sheetItems.append(ActionSheetButtonItem(
-                    title: isSavingExcluded ? solarText("✓ Не сохранять удалённое здесь (вкл.)") : solarText("Не сохранять удалённое в этом чате"),
+                    title: isSavingExcluded ? solarText("✓ Удалённые здесь не сохраняются") : solarText("Не сохранять удалённые в этом чате"),
                     color: .accent,
                     action: { [weak actionSheet, weak controller, weak interaction] in
                         actionSheet?.dismissAnimated()
                         SolarSettingsStore.shared.setSavingExcluded(targetPeerId64, excluded: !isSavingExcluded)
                         interaction?.requestLayout(true)
-                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isSavingExcluded ? solarText("Анти-удаление включено для чата") : solarText("Чат исключён из Анти-удаления"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isSavingExcluded ? solarText("Удалённые сообщения сохраняются") : solarText("Удалённые сообщения здесь не сохраняются"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                     }
                 ))
 
                 sheetItems.append(ActionSheetButtonItem(
-                    title: solarText("Статус прочтения: %@", "\(readMode.title)"),
+                    title: solarText("Отметки о прочтении: %@", "\(readMode.title)"),
                     color: .accent,
                     action: { [weak actionSheet, weak controller] in
                         actionSheet?.dismissAnimated()
                         let next = SolarChatExclusionMode(rawValue: (readMode.rawValue + 1) % 3) ?? .globalDefault
                         SolarSettingsStore.shared.setReadExclusion(targetPeerId64, mode: next)
-                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: solarText("Прочтение для чата: %@", "\(next.title)"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: solarText("Отметки о прочтении: %@", "\(next.title)"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                     }
                 ))
 
                 sheetItems.append(ActionSheetButtonItem(
-                    title: solarText("Печатает...: %@", "\(typingMode.title)"),
+                    title: solarText("Статус «печатает...»: %@", "\(typingMode.title)"),
                     color: .accent,
                     action: { [weak actionSheet, weak controller] in
                         actionSheet?.dismissAnimated()
                         let next = SolarChatExclusionMode(rawValue: (typingMode.rawValue + 1) % 3) ?? .globalDefault
                         SolarSettingsStore.shared.setTypingExclusion(targetPeerId64, mode: next)
-                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: solarText("Набор текста для чата: %@", "\(next.title)"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: solarText("Статус «печатает...»: %@", "\(next.title)"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                     }
                 ))
 
                 sheetItems.append(ActionSheetButtonItem(
-                    title: isStoryHiddenFromUser ? solarText("Разрешить просмотр моих сторис") : solarText("Скрывать мои сторис от контакта"),
+                    title: isStoryHiddenFromUser ? solarText("Разрешить видеть мои истории") : solarText("Скрывать от контакта мои истории"),
                     color: .accent,
                     action: { [weak actionSheet, weak controller] in
                         actionSheet?.dismissAnimated()
@@ -651,17 +651,17 @@ func infoItems(
                         if !isStoryHiddenFromUser {
                             let _ = (context.engine.messages.solarApplyStoryAutoHideToAll()
                             |> deliverOnMainQueue).startStandalone(next: { updatedStories in
-                                let msg = updatedStories > 0 ? solarText("Сторис скрыты от %@ (обновлено историй: %@)", "\(peerTitle)", "\(updatedStories)") : solarText("Добавлен в чёрный список моих сторис")
+                                let msg = updatedStories > 0 ? solarText("%@ не видит ваши истории (обновлено: %@)", "\(peerTitle)", "\(updatedStories)") : solarText("Контакт не увидит ваши новые истории")
                                 controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: msg, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                             })
                         } else {
-                            controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: solarText("Удалён из скрытия моих сторис"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                            controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: solarText("Контакт снова видит ваши истории"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                         }
                     }
                 ))
 
                 sheetItems.append(ActionSheetButtonItem(
-                    title: isStoryFeedHidden ? solarText("Показывать сторис контакта в ленте") : solarText("Скрыть сторис контакта в ленте"),
+                    title: isStoryFeedHidden ? solarText("Показывать истории контакта") : solarText("Не показывать истории контакта"),
                     color: .accent,
                     action: { [weak actionSheet, weak controller] in
                         actionSheet?.dismissAnimated()
@@ -672,12 +672,12 @@ func infoItems(
                                 s.storyFeedHiddenPeerIds.append(targetPeerId64)
                             }
                         }
-                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isStoryFeedHidden ? solarText("Истории возвращены в ленту") : solarText("Истории скрыты из ленты"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isStoryFeedHidden ? solarText("Истории снова показываются") : solarText("Истории скрыты"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                     }
                 ))
 
                 sheetItems.append(ActionSheetButtonItem(
-                    title: isChatHidden ? solarText("Вернуть чат в общий список") : solarText("Скрыть чат (Hidden Chats)"),
+                    title: isChatHidden ? solarText("Вернуть чат в список") : solarText("Скрыть чат"),
                     color: .accent,
                     action: { [weak actionSheet, weak controller] in
                         actionSheet?.dismissAnimated()
@@ -693,12 +693,12 @@ func infoItems(
                 ))
 
                 sheetItems.append(ActionSheetButtonItem(
-                    title: solarText("Скопировать Raw ID (%@)", "\(rawIdString)"),
+                    title: solarText("Скопировать ID (%@)", "\(rawIdString)"),
                     color: .accent,
                     action: { [weak actionSheet, weak controller] in
                         actionSheet?.dismissAnimated()
                         UIPasteboard.general.string = rawIdString
-                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: solarText("Raw ID скопирован: %@", "\(rawIdString)")), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
+                        controller?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: solarText("ID скопирован: %@", "\(rawIdString)")), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
                     }
                 ))
 
@@ -718,9 +718,9 @@ func infoItems(
                                 peerId: targetPeerId64,
                                 peerTitle: peerTitle,
                                 kind: .autoBan,
-                                details: solarText("Auto-Ban в %@ каналах", "\(bannedCount)")
+                                details: solarText("Автобан в каналах: %@", "\(bannedCount)")
                             ))
-                            controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: solarText("Забанен в %@ каналах", "\(bannedCount)"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                            controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: solarText("Забанен в каналах: %@", "\(bannedCount)"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                         })
                     }
                 ))
@@ -1186,7 +1186,7 @@ func infoItems(
         if SolarSettingsStore.shared.snapshot.chatStreaksEnabled && EnginePeer.channel(channel).solarIsStreakEligible(accountPeerId: context.account.peerId) {
             items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(
                 id: 11001,
-                label: solarText("Огонёк (Streak · Admin)"),
+                label: solarText("Огонёк"),
                 text: solarStreakDisplayText(for: channelPeerId64),
                 textColor: .primary,
                 action: { [weak interaction] _, _ in
@@ -1208,12 +1208,12 @@ func infoItems(
         let channelSavingExcluded = SolarSettingsStore.shared.isSavingExcluded(channelPeerId64)
         items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
             id: 11002,
-            text: channelSavingExcluded ? solarText("SolarGram: Включить Анти-удаление") : solarText("SolarGram: Не сохранять удалённое"),
+            text: channelSavingExcluded ? solarText("SolarGram: сохранять удалённые") : solarText("SolarGram: не сохранять удалённые"),
             color: .accent,
             action: { [weak interaction] in
                 SolarSettingsStore.shared.setSavingExcluded(channelPeerId64, excluded: !channelSavingExcluded)
                 interaction?.requestLayout(true)
-                interaction?.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: channelSavingExcluded ? solarText("Анти-удаление включено") : solarText("Чат исключён из Анти-удаления"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                interaction?.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: channelSavingExcluded ? solarText("Удалённые сообщения сохраняются") : solarText("Удалённые сообщения здесь не сохраняются"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
             }
         ))
     } else if case let .legacyGroup(group) = data.peer {
@@ -1260,7 +1260,7 @@ func infoItems(
         if SolarSettingsStore.shared.snapshot.chatStreaksEnabled && EnginePeer.legacyGroup(group).solarIsStreakEligible(accountPeerId: context.account.peerId) {
             items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(
                 id: 11001,
-                label: solarText("Огонёк (Streak · Admin)"),
+                label: solarText("Огонёк"),
                 text: solarStreakDisplayText(for: groupPeerId64),
                 textColor: .primary,
                 action: { [weak interaction] _, _ in
@@ -1282,12 +1282,12 @@ func infoItems(
         let groupSavingExcluded = SolarSettingsStore.shared.isSavingExcluded(groupPeerId64)
         items[currentPeerInfoSection]!.append(PeerInfoScreenActionItem(
             id: 11002,
-            text: groupSavingExcluded ? solarText("SolarGram: Включить Анти-удаление") : solarText("SolarGram: Не сохранять удалённое"),
+            text: groupSavingExcluded ? solarText("SolarGram: сохранять удалённые") : solarText("SolarGram: не сохранять удалённые"),
             color: .accent,
             action: { [weak interaction] in
                 SolarSettingsStore.shared.setSavingExcluded(groupPeerId64, excluded: !groupSavingExcluded)
                 interaction?.requestLayout(true)
-                interaction?.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: groupSavingExcluded ? solarText("Анти-удаление включено") : solarText("Чат исключён из Анти-удаления"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                interaction?.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: groupSavingExcluded ? solarText("Удалённые сообщения сохраняются") : solarText("Удалённые сообщения здесь не сохраняются"), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
             }
         ))
     }

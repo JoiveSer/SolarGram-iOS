@@ -774,7 +774,7 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
                         peerId: peerId.toInt64(),
                         peerTitle: "Login Code Guard",
                         kind: .profileActivity,
-                        details: solarText("Заблокирована случайная отправка кода входа %@ в чат %@", "\(leakedCode)", "\(peerId.toInt64())")
+                        details: solarText("Остановлена отправка кода входа %@ в чат %@", "\(leakedCode)", "\(peerId.toInt64())")
                     ))
                     SolarOutgoingGuard.shared.reportBlockedMessage(SolarBlockedCodeMessage(accountPeerId: account.peerId, peerId: peerId, message: item, code: leakedCode))
                     continue

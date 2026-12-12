@@ -1069,7 +1069,7 @@ public final class AccountContextImpl: AccountContext {
                 let presentationData = strongSelf.sharedContext.currentPresentationData.with { $0 }
                 let peerTitle = peer?.compactDisplayTitle ?? "ID \(peerId.toInt64())"
                 let kindLabel = isVideo ? solarText("Видеозвонок") : solarText("Аудиозвонок")
-                let note = SolarSettingsStore.shared.snapshot.forceRelayCalls ? solarText("Звонок пойдёт через серверы Telegram (P2P выкл).") : solarText("Подтвердите вызов.")
+                let note = SolarSettingsStore.shared.snapshot.forceRelayCalls ? solarText("Звонок пойдёт через серверы Telegram.") : solarText("Начать звонок?")
                 strongSelf.sharedContext.mainWindow?.present(textAlertController(
                     context: strongSelf,
                     title: "\(kindLabel): \(peerTitle)?",
