@@ -494,6 +494,7 @@ private enum SolarGhostSection: Int32 {
     case passcode
     case presets
     case delivery
+    case onlineBlink
 }
 
 private enum SolarGhostEntry: ItemListNodeEntry {
@@ -512,6 +513,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
 
     case useScheduledMessages(Bool)
     case useScheduledMessagesFooter
+    case onlineBlink(Bool)
+    case onlineBlinkFooter
 
     case hardeningHeader
     case forceRelayCalls(Bool)
@@ -548,6 +551,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             return SolarGhostSection.stealth.rawValue
         case .useScheduledMessages, .useScheduledMessagesFooter:
             return SolarGhostSection.delivery.rawValue
+        case .onlineBlink, .onlineBlinkFooter:
+            return SolarGhostSection.onlineBlink.rawValue
         case .hardeningHeader, .forceRelayCalls, .callConfirmation, .stripImageExif, .randomFileNames, .disableLinkPreviews, .autoRejectSecretChats, .confirmExternalLinks, .hideFromBlocked, .outgoingNoForwards, .suggestGhostBeforeStory, .hardeningFooter:
             return SolarGhostSection.hardening.rawValue
         case .perChatHeader, .readExclusions, .typingExclusions, .storyExclusions, .perChatFooter:
@@ -575,6 +580,8 @@ private enum SolarGhostEntry: ItemListNodeEntry {
         case .stealthFooter: return 11
         case .useScheduledMessages: return 12
         case .useScheduledMessagesFooter: return 14
+        case .onlineBlink: return 15
+        case .onlineBlinkFooter: return 16
 
         case .hardeningHeader: return 20
         case .forceRelayCalls: return 21
@@ -653,6 +660,10 @@ private enum SolarGhostEntry: ItemListNodeEntry {
             })
         case .useScheduledMessagesFooter:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("В режиме призрака сообщения отправляются как отложенные примерно через 12 секунд, с медиа дольше. Так вы не появляетесь в сети. Не используйте при плохой связи.")), sectionId: self.section)
+        case let .onlineBlink(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Появляться в сети на ~1,5 с"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.onlineBlink, $0) })
+        case .onlineBlinkFooter:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Когда вы отправляете сообщение в режиме призрака, вы ненадолго появляетесь в сети и сразу уходите. Работает, если скрыто, что вы в сети, или включён уход из сети сразу после входа.")), sectionId: self.section)
 
         case .hardeningHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("ПРИВАТНОСТЬ"), sectionId: self.section)
@@ -821,6 +832,8 @@ public func solarAnonymousControlsController(context: AccountContext) -> ViewCon
             .stealthFooter,
             .useScheduledMessages(settings.useScheduledMessages),
             .useScheduledMessagesFooter,
+            .onlineBlink(settings.onlineBlink),
+            .onlineBlinkFooter,
             .hardeningHeader,
             .forceRelayCalls(settings.forceRelayCalls),
             .callConfirmation(settings.callConfirmation),

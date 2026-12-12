@@ -186,6 +186,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var hideChannelBottomButton: Bool
     public var rememberRecentChats: Bool
     public var useScheduledMessages: Bool
+    public var onlineBlink: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -299,7 +300,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         simpleReplies: false,
         hideChannelBottomButton: false,
         rememberRecentChats: false,
-        useScheduledMessages: false
+        useScheduledMessages: false,
+        onlineBlink: false
     )
 
     public init(
@@ -414,7 +416,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         simpleReplies: Bool = false,
         hideChannelBottomButton: Bool = false,
         rememberRecentChats: Bool = false,
-        useScheduledMessages: Bool = false
+        useScheduledMessages: Bool = false,
+        onlineBlink: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -528,6 +531,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideChannelBottomButton = hideChannelBottomButton
         self.rememberRecentChats = rememberRecentChats
         self.useScheduledMessages = useScheduledMessages
+        self.onlineBlink = onlineBlink
     }
 
     public init(from decoder: Decoder) throws {
@@ -649,6 +653,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.hideChannelBottomButton = try c.decodeIfPresent(Bool.self, forKey: .hideChannelBottomButton) ?? d.hideChannelBottomButton
         self.rememberRecentChats = try c.decodeIfPresent(Bool.self, forKey: .rememberRecentChats) ?? d.rememberRecentChats
         self.useScheduledMessages = try c.decodeIfPresent(Bool.self, forKey: .useScheduledMessages) ?? d.useScheduledMessages
+        self.onlineBlink = try c.decodeIfPresent(Bool.self, forKey: .onlineBlink) ?? d.onlineBlink
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.
