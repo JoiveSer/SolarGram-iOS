@@ -211,6 +211,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var uploadSpeedBoost: Bool
     public var downloadSpeedBoost: Bool
     public var disableOpenLinkWarning: Bool
+    public var displayGhostStatus: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -336,7 +337,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         showOnlyAddedEmojisAndStickers: false,
         uploadSpeedBoost: false,
         downloadSpeedBoost: false,
-        disableOpenLinkWarning: false
+        disableOpenLinkWarning: false,
+        displayGhostStatus: true
     )
 
     public init(
@@ -463,7 +465,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         showOnlyAddedEmojisAndStickers: Bool = false,
         uploadSpeedBoost: Bool = false,
         downloadSpeedBoost: Bool = false,
-        disableOpenLinkWarning: Bool = false
+        disableOpenLinkWarning: Bool = false,
+        displayGhostStatus: Bool = true
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -589,6 +592,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.uploadSpeedBoost = uploadSpeedBoost
         self.downloadSpeedBoost = downloadSpeedBoost
         self.disableOpenLinkWarning = disableOpenLinkWarning
+        self.displayGhostStatus = displayGhostStatus
     }
 
     public init(from decoder: Decoder) throws {
@@ -723,6 +727,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.uploadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .uploadSpeedBoost) ?? d.uploadSpeedBoost
         self.downloadSpeedBoost = try c.decodeIfPresent(Bool.self, forKey: .downloadSpeedBoost) ?? d.downloadSpeedBoost
         self.disableOpenLinkWarning = try c.decodeIfPresent(Bool.self, forKey: .disableOpenLinkWarning) ?? d.disableOpenLinkWarning
+        self.displayGhostStatus = try c.decodeIfPresent(Bool.self, forKey: .displayGhostStatus) ?? d.displayGhostStatus
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.

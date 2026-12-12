@@ -7035,6 +7035,12 @@ private final class ChatListLocationContext {
             peerStatus = .single(nil)
         }
         
+        let solarShowsGhostMark: Signal<Bool, NoError> = SolarSettingsStore.shared.signal
+        |> map { (settings: SolarSettings) -> Bool in
+            return settings.displayGhostStatus && settings.isAnyGhostFlagEnabled
+        }
+        |> distinctUntilChanged
+
         let networkState: Signal<AccountNetworkState, NoError>
         #if DEBUG && false
         networkState = .single(AccountNetworkState.connecting(proxy: nil)) |> then(.single(AccountNetworkState.updating(proxy: nil)) |> delay(2.0, queue: .mainQueue())) |> then(.single(AccountNetworkState.online(proxy: nil)) |> delay(2.0, queue: .mainQueue())) |> then(.complete() |> delay(2.0, queue: .mainQueue())) |> restart
@@ -7083,8 +7089,9 @@ private final class ChatListLocationContext {
                     isReorderingTabs,
                     peerStatus,
                     parentController.updatedPresentationData.1,
-                    storyPostingAvailable
-                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable in
+                    storyPostingAvailable,
+                    solarShowsGhostMark
+                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable, solarShowsGhostMark in
                     guard let self else {
                         return
                     }
@@ -7097,7 +7104,8 @@ private final class ChatListLocationContext {
                         isReorderingTabs: isReorderingTabs,
                         peerStatus: peerStatus,
                         presentationData: presentationData,
-                        storyPostingAvailable: storyPostingAvailable
+                        storyPostingAvailable: storyPostingAvailable,
+                        solarShowsGhostMark: solarShowsGhostMark
                     )
                 })
             } else {
@@ -7366,13 +7374,14 @@ private final class ChatListLocationContext {
         isReorderingTabs: Bool,
         peerStatus: NetworkStatusTitle.Status?,
         presentationData: PresentationData,
-        storyPostingAvailable: Bool
+        storyPostingAvailable: Bool,
+        solarShowsGhostMark: Bool
     ) {
         let defaultTitle: String
         switch location {
         case let .chatList(groupId):
             if groupId == .root {
-                defaultTitle = presentationData.strings.DialogList_Title
+                defaultTitle = presentationData.strings.DialogList_Title + (solarShowsGhostMark ? " 👻" : "")
             } else {
                 defaultTitle = presentationData.strings.ChatList_ArchivedChatsTitle
             }
