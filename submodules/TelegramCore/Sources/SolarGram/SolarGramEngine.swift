@@ -258,8 +258,9 @@ public enum SolarLocalFolder: Int32, CaseIterable {
             title = solarText("Непрочитанные")
             excludeRead = true
         case .unmuted:
-            title = solarText("Со звуком")
+            title = solarText("Непрочитанные со звуком")
             excludeMuted = true
+            excludeRead = true
         case .groups:
             title = solarText("Группы")
             categories = .groups
