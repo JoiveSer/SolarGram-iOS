@@ -324,11 +324,12 @@ private enum SolarRadarEntry: ItemListNodeEntry {
     case header(Int)
     case event(Int32, SolarActivityEvent)
     case empty
+    case emptyHistory
     case clear
 
     var section: ItemListSectionId {
         switch self {
-        case .header, .event, .empty:
+        case .header, .event, .empty, .emptyHistory:
             return SolarRadarSection.events.rawValue
         case .clear:
             return SolarRadarSection.actions.rawValue
@@ -339,6 +340,7 @@ private enum SolarRadarEntry: ItemListNodeEntry {
         switch self {
         case .header: return 0
         case .empty: return 1
+        case .emptyHistory: return 2
         case let .event(idx, _): return 100 + idx
         case .clear: return 10000
         }
@@ -380,6 +382,8 @@ private enum SolarRadarEntry: ItemListNodeEntry {
             )
         case .empty:
             return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Событий пока нет. Здесь появятся входы в сеть и выходы из неё, срабатывания защиты кода входа и автобана.")), sectionId: self.section)
+        case .emptyHistory:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(solarText("Пока ничего не записано. Журнал ведётся, когда включён радар активности.")), sectionId: self.section)
         case .clear:
             return ItemListActionItem(
                 presentationData: presentationData,
@@ -397,7 +401,8 @@ private enum SolarRadarEntry: ItemListNodeEntry {
     }
 }
 
-public func solarActivityRadarController(context: AccountContext) -> ViewController {
+/// With `historyPeerId`, shows only when that person came online and went offline.
+public func solarActivityRadarController(context: AccountContext, historyPeerId: Int64? = nil) -> ViewController {
     let revisionPromise = ValuePromise<Int>(0, ignoreRepeated: false)
     let currentRevision = Atomic<Int>(value: 0)
 
@@ -405,6 +410,9 @@ public func solarActivityRadarController(context: AccountContext) -> ViewControl
 
     let arguments = SolarRadarArguments(
         openEvent: { event in
+            if historyPeerId != nil {
+                return
+            }
             UIPasteboard.general.string = "\(event.peerId)"
             presentUndoImpl?(.copy(text: solarText("ID %@ скопирован", "\(event.peerId)")))
         },
@@ -426,20 +434,25 @@ public func solarActivityRadarController(context: AccountContext) -> ViewControl
         updatedPresentationData = updatedPresentationData.withUpdated(theme: updatedPresentationData.theme.withModalBlocksBackground())
         let itemListPresentationData = ItemListPresentationData(updatedPresentationData)
 
-        let events = SolarActivityRadarStore.shared.events()
+        var events = SolarActivityRadarStore.shared.events(for: historyPeerId)
+        if historyPeerId != nil {
+            events.removeAll(where: { $0.kind != .online && $0.kind != .offline })
+        }
         var entries: [SolarRadarEntry] = [.header(events.count)]
         if events.isEmpty {
-            entries.append(.empty)
+            entries.append(historyPeerId != nil ? .emptyHistory : .empty)
         } else {
             for (idx, event) in events.prefix(150).enumerated() {
                 entries.append(.event(Int32(idx), event))
             }
         }
-        entries.append(.clear)
+        if historyPeerId == nil {
+            entries.append(.clear)
+        }
 
         let controllerState = ItemListControllerState(
             presentationData: itemListPresentationData,
-            title: .text(solarText("Радар активности")),
+            title: .text(historyPeerId != nil ? solarText("Когда был в сети") : solarText("Радар активности")),
             leftNavigationButton: nil,
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: updatedPresentationData.strings.Common_Back)

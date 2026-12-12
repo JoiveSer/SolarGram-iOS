@@ -66,7 +66,8 @@ extension ReplayContext {
                 }
             } else {
                 presences[peerId] = status
-                if SolarSettingsStore.shared.snapshot.activityRadarEnabled {
+                let solarSettings = SolarSettingsStore.shared.snapshot
+                if solarSettings.activityRadarEnabled || solarSettings.presenceOnlineAlerts || solarSettings.presenceWatchedPeerIds.contains(peerId.toInt64()) {
                     let peerTitle: String
                     if let user = transaction.getPeer(peerId) as? TelegramUser {
                         let parts = [user.firstName, user.lastName].compactMap { $0 }.filter { !$0.isEmpty }

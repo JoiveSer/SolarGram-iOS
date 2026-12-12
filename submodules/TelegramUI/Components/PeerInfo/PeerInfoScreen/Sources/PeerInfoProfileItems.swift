@@ -18,6 +18,7 @@ import PeerNameColorItem
 import BoostLevelIconComponent
 import UndoUI
 import PresentationDataUtils
+import SettingsUI
 
 private let enabledPublicBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag]
 private let enabledPrivateBioEntities: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
@@ -668,6 +669,7 @@ func infoItems(
                 let isStoryFeedHidden = settings.storyFeedHiddenPeerIds.contains(targetPeerId64)
                 let isChatHidden = settings.hiddenChatIds.contains(targetPeerId64)
                 let isShadowBanned = settings.shadowBannedPeerIds.contains(targetPeerId64)
+                let isPresenceWatched = settings.presenceWatchedPeerIds.contains(targetPeerId64)
                 let isSavingExcluded = SolarSettingsStore.shared.isSavingExcluded(targetPeerId64)
                 let readMode = SolarSettingsStore.shared.readExclusion(for: targetPeerId64)
                 let typingMode = SolarSettingsStore.shared.typingExclusion(for: targetPeerId64)
@@ -799,6 +801,32 @@ func infoItems(
                         controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isShadowBanned ? solarText("Сообщения снова видны") : solarText("Сообщения скрыты только у вас. Собеседник об этом не узнает."), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                     }
                 ))
+
+                if user.botInfo == nil && user.id != context.account.peerId {
+                    sheetItems.append(ActionSheetButtonItem(
+                        title: solarText("Когда был в сети"),
+                        color: .accent,
+                        action: { [weak actionSheet, weak controller] in
+                            actionSheet?.dismissAnimated()
+                            controller?.push(solarActivityRadarController(context: context, historyPeerId: targetPeerId64))
+                        }
+                    ))
+                    sheetItems.append(ActionSheetButtonItem(
+                        title: isPresenceWatched ? solarText("Не уведомлять, когда в сети") : solarText("Уведомлять, когда в сети"),
+                        color: .accent,
+                        action: { [weak actionSheet, weak controller] in
+                            actionSheet?.dismissAnimated()
+                            SolarSettingsStore.shared.update { s in
+                                if isPresenceWatched {
+                                    s.presenceWatchedPeerIds.removeAll { $0 == targetPeerId64 }
+                                } else if !s.presenceWatchedPeerIds.contains(targetPeerId64) {
+                                    s.presenceWatchedPeerIds.append(targetPeerId64)
+                                }
+                            }
+                            controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: isPresenceWatched ? solarText("Уведомления о входе в сеть выключены") : solarText("Вы узнаете, когда %@ появится в сети", peerTitle), timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        }
+                    ))
+                }
 
                 sheetItems.append(ActionSheetButtonItem(
                     title: solarText("Скопировать ID (%@)", "\(rawIdString)"),
