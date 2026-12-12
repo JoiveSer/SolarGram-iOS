@@ -12,7 +12,8 @@ private let titleFont = Font.regular(13.0)
 private let titleBoldFont = Font.bold(13.0)
 
 private func spoilerAttributes(primaryTextColor: UIColor) -> MarkdownAttributeSet {
-    return MarkdownAttributeSet(font: titleFont, textColor: primaryTextColor, additionalAttributes: [TelegramTextAttributes.Spoiler: true])
+    let additionalAttributes: [String: Any] = SolarSettingsStore.shared.opensSpoilers ? [:] : [TelegramTextAttributes.Spoiler: true]
+    return MarkdownAttributeSet(font: titleFont, textColor: primaryTextColor, additionalAttributes: additionalAttributes)
 }
 
 private func customEmojiAttributes(primaryTextColor: UIColor, emoji: ChatTextInputTextCustomEmojiAttribute) -> MarkdownAttributeSet {
@@ -46,7 +47,9 @@ private func addServiceMessageTextEntities(_ entities: [MessageTextEntity], to a
         let entityRange = NSRange(location: range.location + entity.range.lowerBound, length: length)
         switch entity.type {
         case .Spoiler:
-            attributedString.addAttribute(NSAttributedString.Key(rawValue: TelegramTextAttributes.Spoiler), value: true, range: entityRange)
+            if !SolarSettingsStore.shared.opensSpoilers {
+                attributedString.addAttribute(NSAttributedString.Key(rawValue: TelegramTextAttributes.Spoiler), value: true, range: entityRange)
+            }
         case let .CustomEmoji(_, fileId):
             attributedString.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: fileId, file: message.associatedMedia[EngineMedia.Id(namespace: Namespaces.Media.CloudFile, id: fileId)] as? TelegramMediaFile), range: entityRange)
         default:

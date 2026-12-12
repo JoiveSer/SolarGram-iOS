@@ -21,6 +21,6 @@ public func chatListPreviewTextEntities(_ entities: [MessageTextEntity]) -> [Mes
 /// A preview's text as the chat list draws it, from entities already narrowed to a preview's: bold in the
 /// regular face and links in the text colour, so of the styles only italic (in `italicFont`), strikethrough
 /// and underline show.
-public func chatListPreviewAttributedString(_ text: String, entities: [MessageTextEntity], strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, font: UIFont, italicFont: UIFont, textColor: UIColor, message: EngineRawMessage?) -> NSAttributedString {
-    return stringWithAppliedEntities(text, entities: entities, strings: strings, dateTimeFormat: dateTimeFormat, baseColor: textColor, linkColor: textColor, baseFont: font, linkFont: font, boldFont: font, italicFont: italicFont, boldItalicFont: font, fixedFont: font, blockQuoteFont: font, underlineLinks: false, message: message)
+public func chatListPreviewAttributedString(_ text: String, entities: [MessageTextEntity], strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, font: UIFont, italicFont: UIFont, textColor: UIColor, keepSpoilers: Bool = false, message: EngineRawMessage?) -> NSAttributedString {
+    return stringWithAppliedEntities(text, entities: entities, strings: strings, dateTimeFormat: dateTimeFormat, baseColor: textColor, linkColor: textColor, baseFont: font, linkFont: font, boldFont: font, italicFont: italicFont, boldItalicFont: font, fixedFont: font, blockQuoteFont: font, underlineLinks: false, keepSpoilers: keepSpoilers, message: message)
 }

@@ -136,6 +136,7 @@ private final class InstantPagePreviewBuilder {
         case let .italic(value): return self.attribute(instantPagePreviewItalic, true, self.rich(value, depth: depth + 1))
         case let .underline(value): return self.attribute(.underlineStyle, NSUnderlineStyle.single.rawValue, self.rich(value, depth: depth + 1))
         case let .strikethrough(value): return self.attribute(.strikethroughStyle, NSUnderlineStyle.single.rawValue, self.rich(value, depth: depth + 1))
+        case let .textSpoiler(value) where SolarSettingsStore.shared.opensSpoilers: return self.rich(value, depth: depth + 1)
         case let .textSpoiler(value): return self.attribute(NSAttributedString.Key(rawValue: TelegramTextAttributes.Spoiler), true, self.rich(value, depth: depth + 1))
         case let .textDate(value, date, format):
             let text: NSAttributedString

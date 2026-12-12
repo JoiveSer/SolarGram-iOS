@@ -573,7 +573,7 @@ public final class ChatInputMessageAccessoryPanel: Component {
                 if thumbnailDimensions == nil {
                     thumbnailMediaReference = nil
                 }
-                thumbnailHasSpoiler = message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute })
+                thumbnailHasSpoiler = message.solarHasClosedMediaSpoiler
                 thumbnailPeerId = message.id.peerId
                 if thumbnailMediaReference?.concrete(TelegramMediaImage.self) != nil {
                     isPhoto = true

@@ -1768,6 +1768,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
     case shadowBanList(Int)
 
     case contentHeader
+    case openSpoilers(Bool)
     case disableAds(Bool)
     case disableStories(Bool)
     case forcedCopy(Bool)
@@ -1782,7 +1783,7 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
         switch self {
         case .regexHeader, .regexEnabled, .regexIncludeChats, .regexCaseInsensitive, .managePatterns, .filterZalgo, .stripDisclaimer, .shadowBanList:
             return SolarFiltersSection.regex.rawValue
-        case .contentHeader, .disableAds, .disableStories, .forcedCopy, .localPremium, .streamerMode, .streamerMaskPrivacy, .streamerMaskNotifications, .streamerHideFromCapture, .contentFooter:
+        case .contentHeader, .openSpoilers, .disableAds, .disableStories, .forcedCopy, .localPremium, .streamerMode, .streamerMaskPrivacy, .streamerMaskNotifications, .streamerHideFromCapture, .contentFooter:
             return SolarFiltersSection.content.rawValue
         }
     }
@@ -1797,7 +1798,8 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
         case .filterZalgo: return 5
         case .stripDisclaimer: return 6
         case .shadowBanList: return 7
-        case .contentHeader: return 10
+        case .contentHeader: return 9
+        case .openSpoilers: return 10
         case .disableAds: return 11
         case .disableStories: return 12
         case .forcedCopy: return 13
@@ -1836,6 +1838,8 @@ private enum SolarFiltersEntry: ItemListNodeEntry {
 
         case .contentHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: solarText("КОНТЕНТ"), sectionId: self.section)
+        case let .openSpoilers(v):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Открывать спойлеры"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.openSpoilers, $0) })
         case let .disableAds(v):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: solarText("Убрать рекламу"), value: v, sectionId: self.section, style: .blocks, updated: { arguments.toggle(\.disableAds, $0) })
         case let .disableStories(v):
@@ -1902,6 +1906,7 @@ public func solarFiltersController(context: AccountContext) -> ViewController {
             .stripDisclaimer(settings.stripForeignAgentDisclaimer),
             .shadowBanList(settings.shadowBannedPeerIds.count),
             .contentHeader,
+            .openSpoilers(settings.openSpoilers),
             .disableAds(settings.disableAds),
             .disableStories(settings.disableStories),
             .forcedCopy(settings.forcedCopy),

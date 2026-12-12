@@ -202,6 +202,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
     public var onlineBlink: Bool
     public var duressAction: SolarDuressAction
     public var blockExternalLookups: Bool
+    public var openSpoilers: Bool
 
     public static let `default` = SolarSettings(
         ghostHideReadReceipts: false,
@@ -318,7 +319,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         useScheduledMessages: false,
         onlineBlink: false,
         duressAction: .decoy,
-        blockExternalLookups: true
+        blockExternalLookups: true,
+        openSpoilers: false
     )
 
     public init(
@@ -436,7 +438,8 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         useScheduledMessages: Bool = false,
         onlineBlink: Bool = false,
         duressAction: SolarDuressAction = .decoy,
-        blockExternalLookups: Bool = true
+        blockExternalLookups: Bool = true,
+        openSpoilers: Bool = false
     ) {
         self.ghostHideReadReceipts = ghostHideReadReceipts
         self.ghostHideStoryViews = ghostHideStoryViews
@@ -553,6 +556,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         self.onlineBlink = onlineBlink
         self.duressAction = duressAction
         self.blockExternalLookups = blockExternalLookups
+        self.openSpoilers = openSpoilers
     }
 
     public init(from decoder: Decoder) throws {
@@ -678,6 +682,7 @@ public struct SolarSettings: Codable, Equatable, Sendable {
         // An unreadable value must never mean "erase".
         self.duressAction = (try? c.decodeIfPresent(SolarDuressAction.self, forKey: .duressAction)) ?? .decoy
         self.blockExternalLookups = try c.decodeIfPresent(Bool.self, forKey: .blockExternalLookups) ?? d.blockExternalLookups
+        self.openSpoilers = try c.decodeIfPresent(Bool.self, forKey: .openSpoilers) ?? d.openSpoilers
     }
 
     /// What streamer mode hides. Each part does something only while the mode itself is on.
@@ -797,6 +802,13 @@ public final class SolarSettingsStore: @unchecked Sendable {
         self.lock.lock()
         defer { self.lock.unlock() }
         return self.currentValue.hidePremiumStatuses
+    }
+
+    /// Read for every spoiler that is drawn.
+    public var opensSpoilers: Bool {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.currentValue.openSpoilers
     }
 
     public func registerLocalAccountPeerId(_ peerId: Int64) {
